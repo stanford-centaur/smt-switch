@@ -70,7 +70,7 @@ State & state()
 void acquire()
 {
   State & s = state();
-  std::lock_guard lock(s.mutex);
+  std::lock_guard<std::mutex> lock(s.mutex);
   if (s.count++ == 0)
   {
     yices_init();
@@ -86,7 +86,7 @@ Yices2InstanceRef::Yices2InstanceRef(const Yices2InstanceRef &) { acquire(); }
 Yices2InstanceRef::~Yices2InstanceRef()
 {
   State & s = state();
-  std::lock_guard lock(s.mutex);
+  std::lock_guard<std::mutex> lock(s.mutex);
   if (--s.count == 0)
   {
     yices_exit();
@@ -97,14 +97,14 @@ Yices2InstanceRef::~Yices2InstanceRef()
 void Yices2InstanceRef::mark_function(term_t t)
 {
   State & s = state();
-  std::lock_guard lock(s.mutex);
+  std::lock_guard<std::mutex> lock(s.mutex);
   s.records.functions.insert(t);
 }
 
 bool Yices2InstanceRef::is_function(term_t t)
 {
   State & s = state();
-  std::lock_guard lock(s.mutex);
+  std::lock_guard<std::mutex> lock(s.mutex);
   return s.records.functions.count(t) != 0;
 }
 
@@ -113,21 +113,21 @@ void Yices2InstanceRef::add_constructor(std::int32_t id,
                                         std::uint32_t arity)
 {
   State & s = state();
-  std::lock_guard lock(s.mutex);
+  std::lock_guard<std::mutex> lock(s.mutex);
   s.records.constructors.insert_or_assign(id, SortConstructor{ name, arity });
 }
 
 std::string Yices2InstanceRef::get_constructor_name(std::int32_t id)
 {
   State & s = state();
-  std::lock_guard lock(s.mutex);
+  std::lock_guard<std::mutex> lock(s.mutex);
   return s.records.constructors.at(id).name;
 }
 
 std::uint32_t Yices2InstanceRef::get_constructor_arity(std::int32_t id)
 {
   State & s = state();
-  std::lock_guard lock(s.mutex);
+  std::lock_guard<std::mutex> lock(s.mutex);
   return s.records.constructors.at(id).arity;
 }
 
@@ -136,7 +136,7 @@ void Yices2InstanceRef::add_instance(type_t t,
                                      const std::vector<type_t> & params)
 {
   State & s = state();
-  std::lock_guard lock(s.mutex);
+  std::lock_guard<std::mutex> lock(s.mutex);
   s.records.instances.insert_or_assign(t,
                                        SortInstance{ constructor_id, params });
 }
@@ -144,7 +144,7 @@ void Yices2InstanceRef::add_instance(type_t t,
 std::int32_t Yices2InstanceRef::get_instance_constructor(type_t t)
 {
   State & s = state();
-  std::lock_guard lock(s.mutex);
+  std::lock_guard<std::mutex> lock(s.mutex);
   auto it = s.records.instances.find(t);
   return it == s.records.instances.end() ? -1 : it->second.constructor_id;
 }
@@ -152,14 +152,14 @@ std::int32_t Yices2InstanceRef::get_instance_constructor(type_t t)
 std::vector<type_t> Yices2InstanceRef::get_instance_params(type_t t)
 {
   State & s = state();
-  std::lock_guard lock(s.mutex);
+  std::lock_guard<std::mutex> lock(s.mutex);
   return s.records.instances.at(t).params;
 }
 
 term_t Yices2InstanceRef::get_index_variable(type_t index_type)
 {
   State & s = state();
-  std::lock_guard lock(s.mutex);
+  std::lock_guard<std::mutex> lock(s.mutex);
   auto it = s.records.index_variables.find(index_type);
   if (it != s.records.index_variables.end())
   {

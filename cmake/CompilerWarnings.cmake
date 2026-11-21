@@ -280,7 +280,7 @@ set(
   -Wcoverage-too-many-paths # a function exceeds the number of paths and path coverage give up
   -Wcovered-switch-default # default label in switch which covers all enumeration values
   -Wcpp # a #warning directive is encountered
-  # -Wctad-maybe-unsupported # class template argument deduction on a type with no deduction guides
+  -Wctad-maybe-unsupported # class template argument deduction on a type with no deduction guides
   -Wctor-dtor-privacy # all constructors and destructors are private
   -Wcxx-attribute-extension # ISO C++ does not allow an attribute list to appear here
   -Wdangling # temporary whose address is used as value of reference member of local variable X
