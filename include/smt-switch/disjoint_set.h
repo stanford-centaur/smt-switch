@@ -23,14 +23,14 @@ class DisjointSet
   explicit DisjointSet(bool (*c)(const Term & a, const Term & b));
 
   /** Add two terms a and b in the same set.
-   * @param Term a to be added in the same set
-   * @param Term b to be added in the same set
+   * @param a the first term to add
+   * @param b the term to add to the set of a
    */
   void add(const Term & a, const Term & b);
 
   /** Find the representative (leader) of the term t.
-   * @param Term t whose respresentative to be returned.
-   * returns the representative term.
+   * @param t the term whose representative is returned
+   * @return the representative term
    * @throws IncorrectUsageException if t was never added
    */
   Term find(const Term & t) const;

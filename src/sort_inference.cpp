@@ -126,9 +126,8 @@ bool check_one_of_sortkinds(const std::unordered_set<SortKind> & sks,
 
 /** Checks if the sorts are well-sorted for an apply operator
  *  @param sorts the vector of sorts
- *  @return true iff the first sort is a function sort
- *         and the rest of the sorts match the domain of the
- *         function
+ *  @return true iff the first sort is a function sort and the rest of the sorts
+ *          match the domain of the function
  */
 bool check_apply_sorts(const SortVec & sorts)
 {
@@ -161,8 +160,8 @@ bool check_apply_sorts(const SortVec & sorts)
 
 /** Checks if the sorts are well-sorted for a select operator
  *  @param sorts the vector of sorts
- *  @param returns true iff the first sort is an array sort
- *         and the second sort is the index sort
+ *  @return true iff the first sort is an array sort and the second sort is the
+ *          index sort
  */
 bool check_select_sorts(const SortVec & sorts)
 {
@@ -207,8 +206,8 @@ bool check_tester_sorts(const SortVec & sorts)
 
 /** Checks if the sorts are well-sorted for a store operator
  *  @param sorts the vector of sorts
- *  @param returns true iff the first sort is an array sort
- *         and the next two match the index and element sort
+ *  @return true iff the first sort is an array sort and the next two match the
+ *          index and element sort
  */
 bool check_store_sorts(const SortVec & sorts)
 {
@@ -237,8 +236,8 @@ bool check_store_sorts(const SortVec & sorts)
 
 /** Checks if the sorts are well-sorted for a substring operator
  *  @param sorts the vector of sorts
- *  @param returns true iff the first sort is the string sort
- *         and the next two match the int sort
+ *  @return true iff the first sort is the string sort and the next two match
+ *          the int sort
  */
 bool check_substr_sorts(const SortVec & sorts)
 {
@@ -267,8 +266,8 @@ bool check_substr_sorts(const SortVec & sorts)
 
 /** Checks if the sorts are well-sorted for a char at operator
  *  @param sorts the vector of sorts
- *  @param returns true iff the first sort is the string sort
- *         and the second is the int sort
+ *  @return true iff the first sort is the string sort and the second is the int
+ *          sort
  */
 bool check_charat_sorts(const SortVec & sorts)
 {
@@ -293,8 +292,8 @@ bool check_charat_sorts(const SortVec & sorts)
 
 /** Checks if the sorts are well-sorted for an index of operator
  *  @param sorts the vector of sorts
- *  @param returns true iff the first two sorts are the string sort
- *         and the third is the int sort
+ *  @return true iff the first two sorts are the string sort and the third is
+ *          the int sort
  */
 bool check_indexof_sorts(const SortVec & sorts)
 {
@@ -368,8 +367,7 @@ bool arithmetic_sorts(const SortVec & sorts)
  *  Checks that the sorts are either equivalent
  *  or at least all arithmetic sorts (e.g. real
  *  and integer).
- *  @return true iff they're all arithmetic sorts
- *          or exactly the same sort
+ *  @return true iff they're all arithmetic sorts or exactly the same sort
  */
 bool arith_equal_sorts(const SortVec & sorts)
 {

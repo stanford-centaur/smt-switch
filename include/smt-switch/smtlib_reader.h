@@ -106,8 +106,8 @@ class SmtLibReader
 
   /** Create a define-fun macro
    *  @param name the name of the define-fun
-   *  @param the definition
-   *  @param the arguments to the define-fun
+   *  @param def the definition
+   *  @param args the arguments to the define-fun
    *  stored in defs_ and def_args_
    */
   virtual void define_fun(const std::string & name,

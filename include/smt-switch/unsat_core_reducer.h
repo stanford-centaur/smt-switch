@@ -30,10 +30,10 @@ class UnsatCoreReducer
 
   /** The main method to reduce the assump (vector of assumptions). The method
    *  assumes that the conjunction of the formula and assump is unsatisfiable.
-   *  @param input formula
-   *  @param input vector of assumptions
-   *  @param output vector for the reduced assumptions
-   *  @param output vector for the removed assumptions
+   *  @param formula the formula
+   *  @param assump the assumptions
+   *  @param out_red output vector for the reduced assumptions
+   *  @param out_rem output vector for the removed assumptions
    *  @param iter is the number of iterations done in the method. Default is 0,
    *         and it means that the result in out_red will be minimal.
    *  @param rand_seed if strickly positive then assump will be shuffled.
@@ -52,10 +52,10 @@ class UnsatCoreReducer
    * method assumes that the conjunction of the formula and assump is
    * unsatisfiable. This will iterate through the assump and requires at most
    * size(assump) queries.
-   *  @param input formula
-   *  @param input vector of assumptions
-   *  @param output vector for the reduced assumptions
-   *  @param output vector for the removed assumptions
+   *  @param formula the formula
+   *  @param assump the assumptions
+   *  @param out_red output vector for the reduced assumptions
+   *  @param out_rem output vector for the removed assumptions
    *  @param iter is the number of iterations done in the method. Default is 0,
    *         and it means that the result in out_red will be minimal.
    *  returns false if the formula conjoined with the assump is satisfiable,
@@ -79,8 +79,8 @@ class UnsatCoreReducer
 
  private:
   /** returns a label that will be used to precondition the assumption term 't'
-   *  @param Input term t
-   *  return a boolean label for the term t
+   *  @param t the term to label
+   *  @return a boolean label for the term t
    */
   Term label(const Term & t);
 

@@ -25,7 +25,7 @@ class TermHashTable
  public:
   void insert(const Term & t);
   /** check if a term is in the table
-   *  @param the term to check
+   *  @param t the term to check
    *  @return true iff the term is already in the table
    */
   bool contains(const Term & t) const;
