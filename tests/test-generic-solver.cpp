@@ -1508,9 +1508,8 @@ TEST_P(GenericSolverTests, FormulaAssumptions)
 
 INSTANTIATE_TEST_SUITE_P(ParameterizedGenericSolverTests,
                          GenericSolverTests,
-                         testing::ValuesIn(params_where([](solvers::Kind) {
-                           return true;
-                         })),
+                         testing::ValuesIn(params_where(
+                             [](solvers::Kind) noexcept { return true; })),
                          param_name);
 
 INSTANTIATE_TEST_SUITE_P(

@@ -41,8 +41,8 @@ struct OwnRange
 {
   TermVec terms;
 
-  TermVec::const_iterator begin() const { return terms.begin(); }
-  TermVec::const_iterator end() const { return terms.end(); }
+  TermVec::const_iterator begin() const noexcept { return terms.begin(); }
+  TermVec::const_iterator end() const noexcept { return terms.end(); }
 };
 
 // What s writes to filename for an asserted x = y

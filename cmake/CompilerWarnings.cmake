@@ -692,7 +692,7 @@ set(
   -Wnew-returns-null # X should not return a null pointer
   -Wnewline-eof # no newline at end of file
   -Wnoderef # dereferencing expression marked as 'noderef'
-  # -Wnoexcept # a noexcept expression evaluates to false
+  -Wnoexcept # a noexcept expression evaluates to false
   -Wnon-c-typedef-for-linkage # non-C compatible unnamed classes with a typedef name for linkage
   # -Wnon-gcc # covers -Wsign-compare, -Wconversion, -Wliteral-range
   -Wnon-literal-null-conversion # expression evaluating to zero treated as a null pointer constant
