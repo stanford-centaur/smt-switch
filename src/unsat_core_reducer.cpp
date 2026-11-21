@@ -303,7 +303,7 @@ Term UnsatCoreReducer::label(const Term & t)
           reducer_->make_sort(SortKind::BOOL));
       break;
     }
-    catch (IncorrectUsageException & e)
+    catch (IncorrectUsageException &)
     {
       ++i;
     }

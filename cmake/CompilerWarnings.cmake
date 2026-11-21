@@ -1027,7 +1027,7 @@ set(
   -Wunused-comparison # equality comparison result unused
   -Wunused-const-variable # a const variable is unused
   -Wunused-const-variable=2 # a const variable is unused
-  # -Wunused-exception-parameter # unused exception parameter X
+  -Wunused-exception-parameter # unused exception parameter X
   -Wunused-function # a function is unused
   -Wunused-getter-return-value # property access result unused
   -Wunused-label # a label is unused
