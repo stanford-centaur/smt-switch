@@ -414,8 +414,8 @@ set(
   -Wflag-enum # enumeration value X is out of range of flags in enumeration type Y
   -Wflex-array-member-not-at-end # struct ending in a flexible array member is not last in another
   -Wflexible-array-extensions # X may not be nested in a struct due to flexible array member
-  # -Wfloat-conversion # implicit type conversions that cause loss of floating point precision
-  # -Wfloat-equal # testing floating point numbers for equality
+  -Wfloat-conversion # implicit type conversions that cause loss of floating point precision
+  -Wfloat-equal # testing floating point numbers for equality
   -Wfloat-overflow-conversion # implicit conversion of out of range value from X to Y is undefined
   -Wfloat-zero-conversion # implicit conversion from X to Y changes non-zero value from Z to W
   -Wfor-loop-analysis # variable X is decremented both in the loop header and in the loop body
@@ -934,7 +934,7 @@ set(
   -Wthread-safety-analysis # cannot resolve lock expression
   -Wthread-safety-attributes # ignoring X attribute because its argument is invalid
   -Wthread-safety-beta # thread safety beta warning
-  # -Wthread-safety-negative # acquiring X 'Y' requires negative capability 'Z'
+  -Wthread-safety-negative # acquiring X 'Y' requires negative capability 'Z'
   -Wthread-safety-pointer # passing pointer X requires holding Y 'Z'
   -Wthread-safety-precise # calling function X requires holding Y 'Z'
   -Wthread-safety-reference # passing variable X by reference requires holding Y 'Z'
@@ -997,7 +997,7 @@ set(
   -Wunreachable-code-fallthrough # fallthrough annotation in unreachable code
   -Wunreachable-code-generic-assoc # association of type X will never be selected
   -Wunreachable-code-loop-increment # loop will run at most once (loop increment never executed)
-  # -Wunreachable-code-return # 'return' will never be executed
+  -Wunreachable-code-return # 'return' will never be executed
   # -Wunsafe-buffer-usage # X is an unsafe pointer used for buffer access
   -Wunsafe-buffer-usage-in-container # the two-parameter std::span construction is unsafe
   -Wunsafe-buffer-usage-in-format-attr-call # formatting function X is unsafe
