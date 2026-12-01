@@ -251,6 +251,16 @@ jobs:
           pip install pysmt pytest
           cmake --install build --component python
           pytest tests/python
+      - name: Check C++ includes
+        if: env.DEPS_ENTRIES != '[]' && runner.os == 'Linux'
+        run: |
+          # Install pinned IWYU version from conda-forge with clang headers.
+          conda create -y -q -p .cenv -c conda-forge --override-channels \
+            include-what-you-use=0.27 clang-23
+          .cenv/bin/iwyu_tool.py -j "$(nproc)" -p build -e build/python \
+            -e build/_deps -- -Wno-unknown-warning-option -Wno-error \
+            -Xiwyu --mapping_file="$GITHUB_WORKSPACE/.iwyu-mapping.yaml" \
+            -Xiwyu --error -Xiwyu --no_fwd_decls
   full:
     needs: [plan, deps]
     if: >-
