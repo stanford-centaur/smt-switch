@@ -914,7 +914,7 @@ Term MsatSolver::make_term(int64_t i, const Sort & sort) const
       throw IncorrectUsageException("");
     }
   }
-  catch (IncorrectUsageException & e)
+  catch (IncorrectUsageException &)
   {
     std::string msg("Can't create value ");
     msg += std::to_string(i);
@@ -959,7 +959,7 @@ Term MsatSolver::make_term(const std::string val,
       throw IncorrectUsageException("");
     }
   }
-  catch (IncorrectUsageException & e)
+  catch (IncorrectUsageException &)
   {
     std::string msg("Can't create value ");
     msg += val;

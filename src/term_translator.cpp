@@ -312,7 +312,7 @@ Term TermTranslator::transfer_term(const Term & term)
         {
           sym = term_builder->get_symbol(name);
         }
-        catch (IncorrectUsageException & e)
+        catch (IncorrectUsageException &)
         {
           // not declared in this solver yet
         }
@@ -338,7 +338,7 @@ Term TermTranslator::transfer_term(const Term & term)
           {
             cast_sort = term_builder->cast_term(sym, s)->get_sort();
           }
-          catch (NotImplementedException & e)
+          catch (NotImplementedException &)
           {
             // not castable
           }

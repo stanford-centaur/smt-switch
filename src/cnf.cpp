@@ -238,7 +238,7 @@ class TseitinTraversal : public IdentityWalker
           return solver_->make_symbol("tseitin_to_cnf_" + std::to_string(pt),
                                       boolsort_);
         }
-        catch (IncorrectUsageException & e)
+        catch (IncorrectUsageException &)
         {
           pt++;
         }
