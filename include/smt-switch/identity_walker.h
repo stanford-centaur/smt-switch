@@ -60,7 +60,7 @@ class IdentityWalker
   virtual VisitResult visit_term(Term & term);
 
   /** Check if key is in cache
-   *  @param key
+   *  @param key the term to look up
    *  @return true iff the key is in the cache
    */
   bool in_cache(const Term & key) const;

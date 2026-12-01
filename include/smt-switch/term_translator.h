@@ -61,7 +61,7 @@ class TermTranslator
   /** @param s the solver or interpolator to translate terms to */
   explicit TermTranslator(const TermBuilder & s);
   /** Transfers a sort from the other solver to this solver
-   *  @param the sort transfer
+   *  @param sort the sort to transfer
    *  @return a sort belonging to this solver
    */
   Sort transfer_sort(const Sort & sort);
@@ -96,8 +96,7 @@ class TermTranslator
  protected:
   /** Creates a term value from a string of the given sort
    *  @param val the string representation of the value
-   *  @param orig_sort the sort from the original solver (transfer_sort is
-   *  called in this function)
+   *  @param sort the sort from the original solver (transfer_sort is called)
    *  @return a term with the given value
    */
   Term value_from_smt2(const std::string val, const Sort sort);

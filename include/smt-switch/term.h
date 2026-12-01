@@ -135,7 +135,7 @@ class AbsTerm : public internal::SharedBase<AbsTerm>
    *  to implement this method
    *
    *  @param sk the SortKind to print the term as
-   *  @param a string representation of the term
+   *  @return a string representation of the term
    *
    *  throws an exception if the term is not a value
    */
@@ -143,10 +143,10 @@ class AbsTerm : public internal::SharedBase<AbsTerm>
 
   // Queries of this term and its subterms
 
-  /** Collects the terms where the applications of o from this term down
-   *  stop: the arguments of the outermost application of o, split again where
-   *  they apply o themselves
-   *  @param o the operator
+  /** Collects the terms where the applications of kind from this term
+   *  down stop: the arguments of the outermost application of kind, split
+   *  again where they apply kind themselves
+   *  @param kind the operator kind
    *  @param out the vector the terms are added to
    */
   void op_partition(Op::Kind kind, TermVec & out);

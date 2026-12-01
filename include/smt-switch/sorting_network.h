@@ -65,7 +65,7 @@ class SortingNetwork
   /** Sorts vectors recursively
    *  Used as helper function for sorting_network
    *  @param unsorted a vector of boolean terms
-   *  @param symbolically sorted output
+   *  @return the symbolically sorted vector
    */
   TermVec sorting_network_rec(const TermVec & unsorted) const;
 
@@ -79,8 +79,8 @@ class SortingNetwork
 
   /** Merges two symbolically sorted vectors
    *  Used as helper in sorting_network_rec
-   *  @param sorted1
-   *  @param sorted2
+   *  @param sorted1 the first sorted vector
+   *  @param sorted2 the second sorted vector
    *  @return the combined vector
    */
   TermVec merge(const TermVec & sorted1, const TermVec & sorted2) const;

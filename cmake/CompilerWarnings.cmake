@@ -349,8 +349,8 @@ set(
   -Wdisabled-optimization # an optimization pass is disabled
   -Wdistributed-object-modifiers # conflicting distributed object modifiers on return type
   -Wdiv-by-zero # compile-time integer division by zero
-  # -Wdocumentation # not a Doxygen trailing comment
-  # -Wdocumentation-deprecated-sync # declaration is marked with '\\deprecated' command
+  -Wdocumentation # not a Doxygen trailing comment
+  -Wdocumentation-deprecated-sync # declaration is marked with '\\deprecated' command
   -Wdocumentation-html # HTML end tag does not match any start tag
   -Wdocumentation-pedantic # whitespace is not allowed in parameter passing direction
   -Wdocumentation-unknown-command # unknown command tag name

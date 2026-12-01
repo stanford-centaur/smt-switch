@@ -66,10 +66,9 @@ class TreeWalker
 
   /** Visit a term and every occurrence of its subterms, each before its
    *  children
-   *  @param term the term to visit
-   *  @return the value of cache[term]
-   *    if it has been cached and returns pair of the term itself and the empty
-   * path otherwise
+   *  @param node the term to visit
+   *  @return the value of cache[node] if it has been cached, the term itself
+   *          and the empty path otherwise
    */
   std::pair<Term, std::vector<int>> visit(Term & node);
 
@@ -108,7 +107,7 @@ class TreeWalker
                                  std::vector<int> & path);
 
   /** Check if key is in cache
-   *  @param key
+   *  @param key the term to look up
    *  @return true iff the key is in the cache
    */
   bool in_cache(const Term & key) const;
