@@ -67,7 +67,9 @@ cross-compilation, which describes where Homebrew puts things.
 ``-Wsuggest-final-methods`` and ``-Wsuggest-final-types`` judge each file
 alone, so they ask for ``final`` on abstract bases and on virtual functions
 meant to be overridden, and otherwise only on classes that external users of
-the installed headers may derive from.
+the installed headers may derive from.  ``-Wsign-promo`` reports overload
+resolution picking the signed overload for an unsigned or enumeration argument,
+which the standard requires and only pre-standard G++ did otherwise.
 
 Flags with no diagnostic behind them on *either* compiler are also excluded:
 clang keeps a number of groups that are empty, and GCC documents a few of its
@@ -851,7 +853,6 @@ set(
   -Wshorten-64-to-32 # implicit conversion loses integer precision: X to Y
   -Wsign-compare # signed-unsigned comparisons
   # -Wsign-conversion # implicit type conversions between signed and unsigned integers
-  # -Wsign-promo # overload promotes from unsigned to signed
   -Wsigned-unsigned-wchar # 'X' cannot be signed or unsigned
   -Wsimdlen # the clause simdlen(1) has no effect when targeting aarch64
   -Wsingle-bit-bitfield-constant-conversion # truncation to a one-bit wide bit-field changes value
