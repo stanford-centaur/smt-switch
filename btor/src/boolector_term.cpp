@@ -45,6 +45,7 @@ Op::Kind op_kind_of(BtorNodeKind k)
 {
   switch (k)
   {
+    case BTOR_INVALID_NODE: break;
     case BTOR_BV_CONST_NODE: return Op::NONE;
     case BTOR_VAR_NODE: return Op::NONE;
     case BTOR_PARAM_NODE: return Op::NONE;
@@ -64,14 +65,18 @@ Op::Kind op_kind_of(BtorNodeKind k)
     case BTOR_APPLY_NODE: return Op::Apply;
     case BTOR_FORALL_NODE: return Op::Forall;
     case BTOR_EXISTS_NODE: return Op::Exists;
-    case BTOR_COND_NODE: return Op::Ite;
-    case BTOR_UF_NODE: return Op::NONE;
-    case BTOR_UPDATE_NODE: return Op::Store;
-    default:
+    case BTOR_LAMBDA_NODE:
       throw NotImplementedException(
-          "smt-switch has no operator for the Boolector node kind "
-          + std::to_string(k));
+          "smt-switch has no operator for a Boolector lambda");
+    case BTOR_COND_NODE: return Op::Ite;
+    case BTOR_ARGS_NODE: break;
+    case BTOR_UPDATE_NODE: return Op::Store;
+    case BTOR_UF_NODE: return Op::NONE;
+    case BTOR_PROXY_NODE: break;
+    case BTOR_NUM_OPS_NODE: break;
   }
+  throw InternalException("Boolector gave a term of node kind "
+                          + std::to_string(k));
 }
 
 /** Returns the bits of a constant, most significant first */
