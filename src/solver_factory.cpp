@@ -33,10 +33,9 @@ namespace {
  * only finds the library already loaded. A static libsmt-switch loads
  * none.
  */
-[[maybe_unused]] const backend::Factory & load_backend(
-    const std::string & suffix)
-{
 #ifdef SMT_SWITCH_LOAD_BACKENDS
+const backend::Factory & load_backend(const std::string & suffix)
+{
   // an object in libsmt-switch, for dladdr to name the file that holds it
   static constexpr char library_locator = 0;
   const std::string entry = "smt_switch_backend_" + suffix;
@@ -79,11 +78,8 @@ namespace {
     }
   }
   return *static_cast<const backend::Factory *>(symbol);
-#else
-  throw NotImplementedException("smt-switch was built without the " + suffix
-                                + " backend");
-#endif
 }
+#endif
 
 /* The backend of a solver or its interpolator */
 const backend::Factory & factory_for(solvers::Kind kind)
@@ -94,45 +90,58 @@ const backend::Factory & factory_for(solvers::Kind kind)
     case solvers::BTOR:
 #ifdef SMT_SWITCH_STATIC_BACKEND_BTOR
       return backend::smt_switch_backend_btor;
-#else
+#elif defined(SMT_SWITCH_LOAD_BACKENDS)
       return load_backend("btor");
+#else
+      break;
 #endif
     case solvers::BZLA:
 #ifdef SMT_SWITCH_STATIC_BACKEND_BITWUZLA
       return backend::smt_switch_backend_bitwuzla;
-#else
+#elif defined(SMT_SWITCH_LOAD_BACKENDS)
       return load_backend("bitwuzla");
+#else
+      break;
 #endif
     case solvers::CVC5:
 #ifdef SMT_SWITCH_STATIC_BACKEND_CVC5
       return backend::smt_switch_backend_cvc5;
-#else
+#elif defined(SMT_SWITCH_LOAD_BACKENDS)
       return load_backend("cvc5");
+#else
+      break;
 #endif
     case solvers::MSAT:
 #ifdef SMT_SWITCH_STATIC_BACKEND_MSAT
       return backend::smt_switch_backend_msat;
-#else
+#elif defined(SMT_SWITCH_LOAD_BACKENDS)
       return load_backend("msat");
+#else
+      break;
 #endif
     case solvers::YICES2:
 #ifdef SMT_SWITCH_STATIC_BACKEND_YICES2
       return backend::smt_switch_backend_yices2;
-#else
+#elif defined(SMT_SWITCH_LOAD_BACKENDS)
       return load_backend("yices2");
+#else
+      break;
 #endif
     case solvers::Z3:
 #ifdef SMT_SWITCH_STATIC_BACKEND_Z3
       return backend::smt_switch_backend_z3;
-#else
+#elif defined(SMT_SWITCH_LOAD_BACKENDS)
       return load_backend("z3");
+#else
+      break;
 #endif
     case solvers::GENERIC:
       throw IncorrectUsageException(
           "A generic solver needs a solver binary; construct a GenericSolver "
           "instead");
   }
-  throw InternalException("Unknown solver kind: " + to_string(kind));
+  throw NotImplementedException("smt-switch was built without the "
+                                + to_string(kind) + " backend");
 }
 
 }  // namespace
