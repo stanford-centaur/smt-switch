@@ -798,7 +798,7 @@ set(
   -Wredundant-decls # multiple declarations of the same object
   -Wredundant-move # redundant calls to std::move
   -Wredundant-parens # redundant parentheses surrounding declarator
-  # -Wredundant-tags # a class or enumerated type is referenced using a redundant class-key
+  -Wredundant-tags # a class or enumerated type is referenced using a redundant class-key
   -Wreference-tu-local-entity-in-other-tu # instantiation of X references TU-local entity Y
   -Wregister # uses of register storage specifier
   -Wreinterpret-base-class # 'reinterpret_cast' to a virtual base differs from 'static_cast'

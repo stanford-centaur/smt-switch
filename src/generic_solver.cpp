@@ -648,7 +648,7 @@ void GenericSolver::await_response(
                        ? static_cast<int>(left)
                        : std::numeric_limits<int>::max();
     }
-    struct pollfd pfd;
+    pollfd pfd;
     pfd.fd = inpipefd[0];
     pfd.events = POLLIN;
     pfd.revents = 0;
