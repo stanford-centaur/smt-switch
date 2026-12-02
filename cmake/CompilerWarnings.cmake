@@ -239,7 +239,7 @@ set(
   -Wcast-function-type # casts between incompatible function types
   -Wcast-function-type-mismatch # cast from X to Y converts to incompatible function type
   -Wcast-function-type-strict # cast from X to Y converts to incompatible function type
-  # -Wcast-qual # casts which discard qualifiers
+  -Wcast-qual # casts which discard qualifiers
   -Wcast-qual-unrelated # ISO C++ does not allow const_cast from X to Y
   -Wcast-user-defined # a cast to reference type that does not use a related conversion function
   -Wcatch-value=3 # catch handlers of non-reference type

@@ -176,10 +176,11 @@ std::string failure(const Child & child)
   {
     reason = child.report.substr(1);
   }
-  else if (WIFSIGNALED(child.status))
+  // Not const: macOS's wait macros read the status through an int *.
+  else if (int status = child.status; WIFSIGNALED(status))
   {
-    reason = "terminated by signal " + std::to_string(WTERMSIG(child.status))
-             + " (" + strsignal(WTERMSIG(child.status)) + ")";
+    reason = "terminated by signal " + std::to_string(WTERMSIG(status)) + " ("
+             + strsignal(WTERMSIG(status)) + ")";
   }
   else
   {
