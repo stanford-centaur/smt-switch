@@ -75,7 +75,9 @@ The ``-Wsuggest-attribute=`` family ask for GCC's own function attributes, and
 and ``noescape`` attributes, none of which this tree uses.
 ``-Wlifetime-safety-suggestions`` and its cross-TU and intra-TU variants are out
 for the same reason, as they ask for ``[[clang::lifetimebound]]``, and so is
-``-Wlifetime-safety-all``, which turns them on.
+``-Wlifetime-safety-all``, which turns them on.  ``-Winline`` reports GCC
+declining to inline a function, a decision of its heuristics rather than a
+defect.
 
 Flags with no diagnostic behind them on *either* compiler are also excluded:
 clang keeps a number of groups that are empty, and GCC documents a few of its
@@ -562,7 +564,6 @@ set(
   -Winit-priority-reserved # requested 'init_priority' X is reserved for internal use
   -Winit-self # variables which are initialized to themselves
   -Winjected-class-name # ISO C++ specifies that qualified reference to X is a constructor name
-  # -Winline # an inlined function cannot be inlined
   -Winline-asm # a problem inside an asm statement
   -Winline-namespace-reopened-noninline # inline namespace reopened as a non-inline namespace
   -Winline-new-delete # replacement function X cannot be declared 'inline'
