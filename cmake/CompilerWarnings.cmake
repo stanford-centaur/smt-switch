@@ -876,7 +876,7 @@ set(
   -Wstdlibcxx-not-found # include path for libstdc++ headers not found
   -Wstrict-aliasing=2 # 1 is stronger but reports Boolector's own type punning
   -Wstrict-null-sentinel # uncasted NULL used as sentinel
-  # -Wstrict-overflow=5 # optimizations that assume that signed overflow is undefined
+  -Wstrict-overflow=5 # optimizations that assume that signed overflow is undefined
   -Wstrict-primary-template-shadow # declaration of X shadows template parameter
   -Wstring-compare # calls to strcmp and strncmp used in equality expressions
   -Wstring-concatenation # suspicious concatenation of string literals in an array initialization
@@ -941,7 +941,7 @@ set(
   -Wthread-safety-reference # passing variable X by reference requires holding Y 'Z'
   -Wthread-safety-reference-return # returning variable X by reference requires holding Y 'Z'
   -Wthread-safety-verbose # thread safety verbose warning
-  # -Wtrailing-whitespace # trailing whitespace on lines except when in raw string literals
+  -Wtrailing-whitespace # trailing whitespace on lines except when in raw string literals
   -Wtrampolines # a trampoline is generated
   -Wtrigraphs # trigraphs are encountered that might affect the meaning of the program
   -Wtrivial-auto-var-init # cases where -ftrivial-auto-var-init cannot initialize an auto variable
@@ -992,9 +992,9 @@ set(
   -Wunneeded-internal-declaration # 'static' function X declared in header file
   -Wunneeded-member-function # member function X is not needed and will not be emitted
   -Wunqualified-std-cast-call # unqualified call to 'X'
-  # -Wunreachable-code # code will never be executed
-  # -Wunreachable-code-aggressive # covers -Wunreachable-code
-  # -Wunreachable-code-break # 'break' will never be executed
+  -Wunreachable-code # code will never be executed
+  -Wunreachable-code-aggressive # covers -Wunreachable-code
+  -Wunreachable-code-break # 'break' will never be executed
   -Wunreachable-code-fallthrough # fallthrough annotation in unreachable code
   -Wunreachable-code-generic-assoc # association of type X will never be selected
   -Wunreachable-code-loop-increment # loop will run at most once (loop increment never executed)
@@ -1034,7 +1034,7 @@ set(
   -Wunused-label # a label is unused
   -Wunused-lambda-capture # lambda capture X is not used
   -Wunused-local-typedefs # typedefs locally defined in a function are not used
-  # -Wunused-macros # macros defined in the main file that are not used
+  -Wunused-macros # macros defined in the main file that are not used
   -Wunused-member-function # unused member function X
   -Wunused-parameter # a function parameter is unused
   -Wunused-private-field # private field X is not used
@@ -1045,7 +1045,7 @@ set(
   -Wunused-volatile-lvalue # expression result unused
   -Wuse-after-free=3 # uses of pointers to deallocated storage
   -Wused-but-marked-unused # X was marked unused but was used
-  # -Wuseless-cast # useless casts
+  -Wuseless-cast # useless casts
   -Wuser-defined-literals # user-defined literal suffixes not starting with '_' are reserved
   -Wuser-defined-warnings # whatever #pragma clang warning prints
   -Wvarargs # questionable usage of the macros used to retrieve variable arguments
