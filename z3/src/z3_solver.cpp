@@ -1142,7 +1142,7 @@ try
         throw IncorrectUsageException("Can't apply " + op.to_string()
                                       + " to a function");
       }
-      res = Z3_mk_app(*ctx, zterm->get_z3_func_decl(), 0, 0);
+      res = Z3_mk_app(*ctx, zterm->get_z3_func_decl(), 0, nullptr);
     }
     else
     {
