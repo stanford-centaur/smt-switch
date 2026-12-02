@@ -27,15 +27,18 @@ namespace {
 /** How many values the sort holds, or 0 if it holds infinitely many. */
 uint64_t domain_size(const Sort & sort)
 {
-  switch (sort->get_kind())
+  SortKind sk = sort->get_kind();
+  if (sk == SortKind::BOOL)
   {
-    case SortKind::BOOL: return 2;
-    // a wide vector is far past anything worth enumerating, and a width of
-    // 64 or more would not fit the count below
-    case SortKind::BV:
-      return sort->get_width() < 32 ? uint64_t(1) << sort->get_width() : 0;
-    default: return 0;
+    return 2;
   }
+  // a wide vector is far past anything worth enumerating, and a width of
+  // 64 or more would not fit the count below
+  if (sk == SortKind::BV && sort->get_width() < 32)
+  {
+    return uint64_t(1) << sort->get_width();
+  }
+  return 0;
 }
 
 /** The product of the symbols' domain sizes, or 0 when some sort is infinite
