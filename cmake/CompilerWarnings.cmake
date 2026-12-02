@@ -55,15 +55,16 @@ Whole families that cannot fire here are left out too: Objective-C and ARC,
 OpenMP and OpenACC, CUDA, HIP, OpenCL and SYCL, targets this project is not
 built for, MSVC compatibility mode, clang modules, nullability attributes, and
 warnings only C has -- the flags are attached to ``CXX`` sources alone.  GCC's
-``-Wanalyzer-`` family says nothing without ``-fanalyzer``.
-``-Waggregate-return``, ``-Wnamespaces``, ``-Wtemplates``,
-``-Wmultiple-inheritance`` and ``-Wvirtual-inheritance`` enforce a restricted
-C++ subset this tree does not follow, which GCC documents as their purpose;
-``-Wabi-tag`` is for shipping both libstdc++ ABIs at once, and ``-Wpadded``
-treats padding as a defect rather than a layout choice.  ``-Wabi`` is out
-because without a version to compare against GCC rejects it outright, and
-``-Wpoison-system-directories`` because it reports an include path unsafe for
-cross-compilation, which describes where Homebrew puts things.
+``-Wanalyzer-`` family says nothing without ``-fanalyzer``.  ``-Wnamespaces``,
+``-Wtemplates``, ``-Waggregate-return``, ``-Wmultiple-inheritance`` and
+``-Wvirtual-inheritance`` enforce a restricted C++ subset this tree does not
+follow, which GCC documents as their purpose; ``-Wabi-tag`` is for shipping both
+libstdc++ ABIs at once, and ``-Wpadded`` treats padding as a defect rather than
+a layout choice.  ``-Wabi`` is left out because without a version to compare
+against GCC rejects it outright, and ``-Wpoison-system-directories`` because it
+reports an include path unsafe for cross-compilation, which describes where
+Homebrew puts things.
+
 ``-Wsuggest-final-methods`` and ``-Wsuggest-final-types`` judge each file
 alone, so they ask for ``final`` on abstract bases and on virtual functions
 meant to be overridden, and otherwise only on classes that external users of
@@ -77,7 +78,9 @@ and ``noescape`` attributes, none of which this tree uses.
 for the same reason, as they ask for ``[[clang::lifetimebound]]``, and so is
 ``-Wlifetime-safety-all``, which turns them on.  ``-Winline`` reports GCC
 declining to inline a function, a decision of its heuristics rather than a
-defect.
+defect.  ``-Wmissing-noreturn`` and its GCC synonym
+``-Wsuggest-attribute=noreturn`` are left out, because GCC and clang suggest
+``[[noreturn]]`` for virtual functions too, where it would bind every override.
 
 Flags with no diagnostic behind them on *either* compiler are also excluded:
 clang keeps a number of groups that are empty, and GCC documents a few of its
@@ -98,8 +101,7 @@ Spellings
 ^^^^^^^^^
 
 Where two spellings name the same warning, only one is listed, preferring the
-one both compilers accept: hence ``-Wmissing-noreturn`` over its GCC-only
-synonym ``-Wsuggest-attribute=noreturn``, and ``-Wnarrowing`` over clang's
+one both compilers accept: hence ``-Wnarrowing`` over clang's
 ``-Wc++11-narrowing``.  Failing that, clang's canonical group name is kept,
 since that is the name it prints in brackets after the diagnostic.  One pair is
 deliberately left doubled: clang makes ``-Weffc++`` an alias for
@@ -669,7 +671,6 @@ set(
   -Wmissing-include-dirs # user-specified include directories that do not exist
   -Wmissing-method-return-type # method has no return type specified
   -Wmissing-multilib # no multilib found matching flags: X
-  # -Wmissing-noreturn # block could be declared with attribute 'noreturn'
   -Wmissing-profile # profiles in -fprofile-use do not exist
   -Wmissing-requires # likely missing requires keyword
   -Wmissing-sysroot # no such sysroot directory: 'X'
