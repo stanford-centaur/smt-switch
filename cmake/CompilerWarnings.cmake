@@ -1071,7 +1071,7 @@ set(
   -Wweak-vtables # X has no out-of-line virtual method definitions
   -Wwrite-strings # deprecated conversion from string literals to 'char *'
   -Wxor-used-as-pow # xor operators where it appears the user meant exponentiation
-  # -Wzero-as-null-pointer-constant # a literal '0' is used as null pointer
+  -Wzero-as-null-pointer-constant # a literal '0' is used as null pointer
   -Wzero-length-array # zero size arrays are an extension
   -Wzero-length-bounds # accesses to interior zero-length array members
 )

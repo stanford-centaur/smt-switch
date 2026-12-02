@@ -81,6 +81,7 @@ set_property(
       -Wno-sign-compare
       -Wno-strict-overflow
       -Wno-unused-macros
+      -Wno-zero-as-null-pointer-constant
       $<$<CXX_COMPILER_ID:AppleClang,Clang>:-Wno-extra-semi-stmt>
       $<$<CXX_COMPILER_ID:GNU>:-Wno-effc++>
       $<$<CXX_COMPILER_ID:GNU>:-Wno-trailing-whitespace>
