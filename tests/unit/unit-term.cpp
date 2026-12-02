@@ -189,6 +189,16 @@ TEST_P(UnitTermTests, BVSorts)
             s->make_sort(SortKind::BV, 5));
 }
 
+TEST_P(UnitTermTests, BVValuesHaveNullOp)
+{
+  // an odd and an even value, which some solvers store differently
+  for (int v : { 4, 5 })
+  {
+    Term c = s->make_term(v, bvsort);
+    EXPECT_TRUE(c->get_op().is_null()) << c;
+  }
+}
+
 TEST_P(UnitTermTests, Array)
 {
   Term arr = s->make_symbol("arr", arrsort);
