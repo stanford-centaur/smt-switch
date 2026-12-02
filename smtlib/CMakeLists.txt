@@ -84,6 +84,7 @@ set_property(
       -Wno-zero-as-null-pointer-constant
       $<$<CXX_COMPILER_ID:AppleClang,Clang>:-Wno-extra-semi-stmt>
       $<$<CXX_COMPILER_ID:GNU>:-Wno-effc++>
+      $<$<CXX_COMPILER_ID:GNU>:-Wno-redundant-tags>
       $<$<CXX_COMPILER_ID:GNU>:-Wno-trailing-whitespace>
       $<$<CXX_COMPILER_ID:GNU>:-Wno-useless-cast>
 )
