@@ -84,7 +84,6 @@ const backend::Factory & load_backend(const std::string & suffix)
 /* The backend of a solver or its interpolator */
 const backend::Factory & factory_for(solvers::Kind kind)
 {
-  // no default, so that -Wswitch reports an enumerator without a case
   switch (kind)
   {
     case solvers::BTOR:

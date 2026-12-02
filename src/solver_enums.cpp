@@ -18,7 +18,6 @@ namespace solvers {
 
 std::ostream & operator<<(std::ostream & o, Kind kind)
 {
-  // no default, so that -Wswitch reports an enumerator without a case
   switch (kind)
   {
     case BTOR: return o << "BTOR";
@@ -45,7 +44,6 @@ namespace interpolators {
 
 solvers::Kind solver_kind(Kind kind)
 {
-  // no default, so that -Wswitch reports an enumerator without a case
   switch (kind)
   {
     case BZLA: return solvers::BZLA;

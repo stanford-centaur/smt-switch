@@ -846,7 +846,6 @@ void GenericSolver::require_mode(Mode needed,
 std::string GenericSolver::run_command(const std::string & cmd,
                                        CommandKind kind) const
 {
-  // no default, so that -Wswitch reports an enumerator without a case
   switch (kind)
   {
     case CommandKind::LOGIC:

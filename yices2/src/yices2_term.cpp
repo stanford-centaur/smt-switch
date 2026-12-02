@@ -269,8 +269,6 @@ Op Yices2Term::get_op() const
     // reported for a term that is not valid, which this one is
     case YICES_CONSTRUCTOR_ERROR: Yices2InstanceRef::throw_error();
   }
-  // unreachable, and here so that a constructor Yices adds is a -Wswitch
-  // warning rather than a term silently without an op
   throw InternalException(
       "smt-switch has no operator for the Yices2 term constructor "
       + std::to_string(static_cast<int>(tc)));
