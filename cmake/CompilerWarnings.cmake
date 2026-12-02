@@ -70,6 +70,12 @@ meant to be overridden, and otherwise only on classes that external users of
 the installed headers may derive from.  ``-Wsign-promo`` reports overload
 resolution picking the signed overload for an unsigned or enumeration argument,
 which the standard requires and only pre-standard G++ did otherwise.
+The ``-Wsuggest-attribute=`` family ask for GCC's own function attributes, and
+``-Wmissing-format-attribute`` and ``-Wmissing-noescape`` for the ``format``
+and ``noescape`` attributes, none of which this tree uses.
+``-Wlifetime-safety-suggestions`` and its cross-TU and intra-TU variants are out
+for the same reason, as they ask for ``[[clang::lifetimebound]]``, and so is
+``-Wlifetime-safety-all``, which turns them on.
 
 Flags with no diagnostic behind them on *either* compiler are also excluded:
 clang keeps a number of groups that are empty, and GCC documents a few of its
@@ -598,20 +604,15 @@ set(
   -Wlarge-by-value-copy # X is a large (Y bytes) pass-by-value argument
   -Wlegacy-constant-register-binding # binding type 'i' ignored
   # -Wlifetime-safety # covers -Wlifetime-safety-permissive, -Wlifetime-safety-strict
-  # -Wlifetime-safety-all # covers -Wlifetime-safety
   -Wlifetime-safety-annotation-placement # covers -Wlifetime-safety-inapplicable-lifetimebound
   -Wlifetime-safety-annotation-verification # covers -Wlifetime-safety-noescape
-  # -Wlifetime-safety-cross-tu-constructor-suggestions # parameter should be marked lifetimebound
   -Wlifetime-safety-cross-tu-misplaced-lifetimebound # 'lifetimebound' is not visible to other TUs
-  # -Wlifetime-safety-cross-tu-suggestions # parameter should be marked [[clang::lifetimebound]]
   -Wlifetime-safety-dangling-field # stack memory associated with X escapes to the Y
   -Wlifetime-safety-dangling-field-moved # stack memory associated with X may escape to the Y
   -Wlifetime-safety-dangling-global # stack memory associated with X escapes to the Y
   -Wlifetime-safety-dangling-global-moved # stack memory associated with X may escape to the Y
   -Wlifetime-safety-inapplicable-lifetimebound # 'lifetimebound' attribute has no effect
-  # -Wlifetime-safety-intra-tu-constructor-suggestions # parameter should be marked lifetimebound
   -Wlifetime-safety-intra-tu-misplaced-lifetimebound # 'lifetimebound' is not visible to callers
-  # -Wlifetime-safety-intra-tu-suggestions # parameter should be marked [[clang::lifetimebound]]
   # -Wlifetime-safety-invalidation # X is later invalidated
   -Wlifetime-safety-lifetimebound-violation # return value could not be verified as lifetime bound
   -Wlifetime-safety-misplaced-lifetimebound # covers the cross-TU and intra-TU variants
@@ -620,7 +621,6 @@ set(
   -Wlifetime-safety-return-stack-addr # stack memory associated with X is returned
   -Wlifetime-safety-return-stack-addr-moved # stack memory associated with X may be returned later
   # -Wlifetime-safety-strict # covers -Wlifetime-safety-permissive
-  # -Wlifetime-safety-suggestions # covers -Wlifetime-safety-cross-tu-suggestions
   -Wlifetime-safety-use-after-free # X does not live long enough
   -Wlifetime-safety-use-after-scope # X does not live long enough
   -Wlifetime-safety-use-after-scope-moved # X may not live long enough
@@ -665,11 +665,9 @@ set(
   -Wmissing-designated-field-initializers # missing field X initializer
   -Wmissing-exception-spec # X is missing exception specification 'Y'
   -Wmissing-field-initializers # missing fields in struct initializers
-  -Wmissing-format-attribute # diagnostic behavior may be improved by adding the 'X' attribute
   -Wmissing-include-dirs # user-specified include directories that do not exist
   -Wmissing-method-return-type # method has no return type specified
   -Wmissing-multilib # no multilib found matching flags: X
-  -Wmissing-noescape # parameter of overriding method should have __attribute__((noescape))
   # -Wmissing-noreturn # block could be declared with attribute 'noreturn'
   -Wmissing-profile # profiles in -fprofile-use do not exist
   -Wmissing-requires # likely missing requires keyword
@@ -889,10 +887,6 @@ set(
   -Wstrlcpy-strlcat-size # size argument in X call appears to be size of the source
   -Wstrncat-size # the value of the size argument to 'strncat' is wrong
   -Wsubobject-linkage # a class type has a base or a field whose type uses the anonymous namespace
-  # -Wsuggest-attribute=cold # functions which might be candidates for __attribute__((cold))
-  # -Wsuggest-attribute=const # functions which might be candidates for __attribute__((const))
-  -Wsuggest-attribute=malloc # functions which might be candidates for __attribute__((malloc))
-  # -Wsuggest-attribute=pure # functions which might be candidates for __attribute__((pure))
   -Wsuggest-destructor-override # X overrides a destructor but is not marked 'override'
   -Wsuggest-override # suggest the override keyword when a virtual function overrides another
   -Wsuspicious-bzero # 'size' argument to bzero is '0'
