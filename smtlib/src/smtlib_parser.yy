@@ -74,12 +74,6 @@ class SmtLibScanner
   std::unique_ptr<Lexer> lexer;
 };
 
-/** The parser's yylex, renamed by the prefix */
-inline SmtLibParser::symbol_type smtliblex(SmtLibScanner & scanner)
-{
-  return scanner.next_token();
-}
-
 }  // namespace smt
 }
 
@@ -107,6 +101,12 @@ std::uint64_t to_nat(const SmtLibParser::location_type & l,
   {
     throw SmtLibParser::syntax_error(l, "Numeral out of range: " + s);
   }
+}
+
+/** The parser's yylex, renamed by the prefix */
+SmtLibParser::symbol_type smtliblex(SmtLibScanner & scanner)
+{
+  return scanner.next_token();
 }
 
 }  // namespace
