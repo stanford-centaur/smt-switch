@@ -71,10 +71,10 @@ set_property(
   SOURCE ${FLEX_SmtLibScanner_OUTPUTS}
   PROPERTY
     COMPILE_OPTIONS
-      -Wno-extra-semi-stmt
       -Wno-implicit-fallthrough
       -Wno-old-style-cast
       -Wno-sign-compare
+      $<$<CXX_COMPILER_ID:AppleClang,Clang>:-Wno-extra-semi-stmt>
       $<$<CXX_COMPILER_ID:GNU>:-Wno-effc++>
 )
 
