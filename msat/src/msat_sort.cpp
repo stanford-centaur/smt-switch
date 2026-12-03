@@ -9,6 +9,7 @@
 
 #include <mathsat.h>
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <functional>
@@ -102,10 +103,9 @@ SortVec MsatSort::get_domain_sorts() const
   }
   SortVec sorts;
   sorts.reserve(arity);
-  for (std::size_t i = 0; i < arity; i++)
-  {
-    sorts.push_back(std::make_shared<MsatSort>(env, param_types[i]));
-  }
+  std::for_each_n(param_types, arity, [&](msat_type t) {
+    sorts.push_back(std::make_shared<MsatSort>(env, t));
+  });
   msat_free(param_types);
   return sorts;
 }

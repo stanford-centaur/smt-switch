@@ -10,6 +10,7 @@
 #include <gmp.h>
 #include <mathsat.h>
 
+#include <algorithm>
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
@@ -726,16 +727,14 @@ void MsatSolver::get_unsat_assumptions(UnorderedTermSet & out) const
         std::string("MathSAT gave no unsat assumptions: ")
         + msat_last_error_message(*env));
   }
-  for (size_t i = 0; i < core_size; ++i)
-  {
-    msat_term assumption = mcore.get()[i];
+  std::for_each_n(mcore.get(), core_size, [&](msat_term assumption) {
     if (MSAT_ERROR_TERM(assumption))
     {
       throw SolverException("MathSAT gave an error term in the unsat core");
     }
     out.insert(std::make_shared<MsatTerm>(
         env, assumption_map_.at(msat_term_id(assumption))));
-  }
+  });
 }
 
 Sort MsatSolver::make_sort(const std::string name, uint64_t arity) const
@@ -1229,10 +1228,9 @@ void MsatSolver::dump_smt2(std::string filename) const
     throw SolverException("Failed to gather all assertions");
   }
   msat_term all_asserts = msat_make_true(*env);
-  for (size_t i = 0; i < num_asserted; ++i)
-  {
-    all_asserts = msat_make_and(*env, all_asserts, assertions[i]);
-  }
+  std::for_each_n(assertions, num_asserted, [&](msat_term a) {
+    all_asserts = msat_make_and(*env, all_asserts, a);
+  });
   msat_free(assertions);
   if (MSAT_ERROR_TERM(all_asserts))
   {
