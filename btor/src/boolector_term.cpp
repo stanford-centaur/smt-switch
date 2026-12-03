@@ -124,7 +124,7 @@ Op lookup_op(Btor * btor, BoolectorNode * n)
 {
   Op op;
 
-  BtorNode * bn = BTOR_IMPORT_BOOLECTOR_NODE(n);
+  BtorNode * bn = btor_node_real_addr(BTOR_IMPORT_BOOLECTOR_NODE(n));
   if (btor_node_is_proxy(bn))
   {
     bn = btor_node_real_addr(btor_node_get_simplified(btor, bn));
