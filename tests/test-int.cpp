@@ -7,6 +7,7 @@
  */
 #include <gtest/gtest.h>
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <iterator>
@@ -56,10 +57,16 @@ struct DivModCase
  */
 void check_div_mod_cases(const SmtSolver & s, bool by_symbol)
 {
-  constexpr DivModCase cases[] = {
-    { 7, 3, 2, 1 }, { -7, 3, -3, 2 }, { 7, -3, -2, 1 }, { -7, -3, 3, 2 },
-    { 6, 3, 2, 0 }, { -6, 3, -2, 0 }, { 6, -3, -2, 0 }, { -6, -3, 2, 0 },
-  };
+  constexpr std::array<DivModCase, 8> cases = { {
+      { 7, 3, 2, 1 },
+      { -7, 3, -3, 2 },
+      { 7, -3, -2, 1 },
+      { -7, -3, 3, 2 },
+      { 6, 3, 2, 0 },
+      { -6, 3, -2, 0 },
+      { 6, -3, -2, 0 },
+      { -6, -3, 2, 0 },
+  } };
   Sort intsort = s->make_sort(SortKind::INT);
   TermVec divs, mods;
   for (size_t i = 0; i < std::size(cases); ++i)

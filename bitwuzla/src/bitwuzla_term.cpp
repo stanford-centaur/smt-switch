@@ -16,7 +16,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <functional>
-#include <iterator>
 #include <memory>
 #include <optional>
 #include <string>
@@ -37,57 +36,72 @@ namespace {
 //
 // Both lookups index an array built from this table rather than search it,
 // as get_op runs for every node a traversal visits.
-constexpr std::pair<Op::Kind, bitwuzla::Kind> kind_pairs[] = {
-  { Op::And, bitwuzla::Kind::AND },
-  { Op::Or, bitwuzla::Kind::OR },
-  { Op::Xor, bitwuzla::Kind::XOR },
-  { Op::Not, bitwuzla::Kind::NOT },
-  { Op::Implies, bitwuzla::Kind::IMPLIES },
-  { Op::Ite, bitwuzla::Kind::ITE },
-  { Op::Equal, bitwuzla::Kind::EQUAL },
-  { Op::Distinct, bitwuzla::Kind::DISTINCT },
-  { Op::Apply, bitwuzla::Kind::APPLY },
-  { Op::Concat, bitwuzla::Kind::BV_CONCAT },
-  { Op::Extract, bitwuzla::Kind::BV_EXTRACT },
-  { Op::BVNot, bitwuzla::Kind::BV_NOT },
-  { Op::BVNeg, bitwuzla::Kind::BV_NEG },
-  { Op::BVAnd, bitwuzla::Kind::BV_AND },
-  { Op::BVOr, bitwuzla::Kind::BV_OR },
-  { Op::BVXor, bitwuzla::Kind::BV_XOR },
-  { Op::BVNand, bitwuzla::Kind::BV_NAND },
-  { Op::BVNor, bitwuzla::Kind::BV_NOR },
-  { Op::BVXnor, bitwuzla::Kind::BV_XNOR },
-  { Op::BVAdd, bitwuzla::Kind::BV_ADD },
-  { Op::BVSub, bitwuzla::Kind::BV_SUB },
-  { Op::BVMul, bitwuzla::Kind::BV_MUL },
-  { Op::BVUdiv, bitwuzla::Kind::BV_UDIV },
-  { Op::BVSdiv, bitwuzla::Kind::BV_SDIV },
-  { Op::BVUrem, bitwuzla::Kind::BV_UREM },
-  { Op::BVSrem, bitwuzla::Kind::BV_SREM },
-  { Op::BVSmod, bitwuzla::Kind::BV_SMOD },
-  { Op::BVShl, bitwuzla::Kind::BV_SHL },
-  { Op::BVAshr, bitwuzla::Kind::BV_ASHR },
-  { Op::BVLshr, bitwuzla::Kind::BV_SHR },
-  { Op::BVComp, bitwuzla::Kind::BV_COMP },
-  { Op::BVUlt, bitwuzla::Kind::BV_ULT },
-  { Op::BVUle, bitwuzla::Kind::BV_ULE },
-  { Op::BVUgt, bitwuzla::Kind::BV_UGT },
-  { Op::BVUge, bitwuzla::Kind::BV_UGE },
-  { Op::BVSlt, bitwuzla::Kind::BV_SLT },
-  { Op::BVSle, bitwuzla::Kind::BV_SLE },
-  { Op::BVSgt, bitwuzla::Kind::BV_SGT },
-  { Op::BVSge, bitwuzla::Kind::BV_SGE },
-  { Op::Zero_Extend, bitwuzla::Kind::BV_ZERO_EXTEND },
-  { Op::Sign_Extend, bitwuzla::Kind::BV_SIGN_EXTEND },
-  { Op::Repeat, bitwuzla::Kind::BV_REPEAT },
-  { Op::Rotate_Left, bitwuzla::Kind::BV_ROLI },
-  { Op::Rotate_Right, bitwuzla::Kind::BV_RORI },
-  { Op::Select, bitwuzla::Kind::ARRAY_SELECT },
-  { Op::Store, bitwuzla::Kind::ARRAY_STORE },
-  { Op::Forall, bitwuzla::Kind::FORALL },
-  { Op::Exists, bitwuzla::Kind::EXISTS },
-  { Op::Equal, bitwuzla::Kind::IFF },
-};
+constexpr std::array<std::pair<Op::Kind, bitwuzla::Kind>, 49> kind_pairs = { {
+    { Op::And, bitwuzla::Kind::AND },
+    { Op::Or, bitwuzla::Kind::OR },
+    { Op::Xor, bitwuzla::Kind::XOR },
+    { Op::Not, bitwuzla::Kind::NOT },
+    { Op::Implies, bitwuzla::Kind::IMPLIES },
+    { Op::Ite, bitwuzla::Kind::ITE },
+    { Op::Equal, bitwuzla::Kind::EQUAL },
+    { Op::Distinct, bitwuzla::Kind::DISTINCT },
+    { Op::Apply, bitwuzla::Kind::APPLY },
+    { Op::Concat, bitwuzla::Kind::BV_CONCAT },
+    { Op::Extract, bitwuzla::Kind::BV_EXTRACT },
+    { Op::BVNot, bitwuzla::Kind::BV_NOT },
+    { Op::BVNeg, bitwuzla::Kind::BV_NEG },
+    { Op::BVAnd, bitwuzla::Kind::BV_AND },
+    { Op::BVOr, bitwuzla::Kind::BV_OR },
+    { Op::BVXor, bitwuzla::Kind::BV_XOR },
+    { Op::BVNand, bitwuzla::Kind::BV_NAND },
+    { Op::BVNor, bitwuzla::Kind::BV_NOR },
+    { Op::BVXnor, bitwuzla::Kind::BV_XNOR },
+    { Op::BVAdd, bitwuzla::Kind::BV_ADD },
+    { Op::BVSub, bitwuzla::Kind::BV_SUB },
+    { Op::BVMul, bitwuzla::Kind::BV_MUL },
+    { Op::BVUdiv, bitwuzla::Kind::BV_UDIV },
+    { Op::BVSdiv, bitwuzla::Kind::BV_SDIV },
+    { Op::BVUrem, bitwuzla::Kind::BV_UREM },
+    { Op::BVSrem, bitwuzla::Kind::BV_SREM },
+    { Op::BVSmod, bitwuzla::Kind::BV_SMOD },
+    { Op::BVShl, bitwuzla::Kind::BV_SHL },
+    { Op::BVAshr, bitwuzla::Kind::BV_ASHR },
+    { Op::BVLshr, bitwuzla::Kind::BV_SHR },
+    { Op::BVComp, bitwuzla::Kind::BV_COMP },
+    { Op::BVUlt, bitwuzla::Kind::BV_ULT },
+    { Op::BVUle, bitwuzla::Kind::BV_ULE },
+    { Op::BVUgt, bitwuzla::Kind::BV_UGT },
+    { Op::BVUge, bitwuzla::Kind::BV_UGE },
+    { Op::BVSlt, bitwuzla::Kind::BV_SLT },
+    { Op::BVSle, bitwuzla::Kind::BV_SLE },
+    { Op::BVSgt, bitwuzla::Kind::BV_SGT },
+    { Op::BVSge, bitwuzla::Kind::BV_SGE },
+    { Op::Zero_Extend, bitwuzla::Kind::BV_ZERO_EXTEND },
+    { Op::Sign_Extend, bitwuzla::Kind::BV_SIGN_EXTEND },
+    { Op::Repeat, bitwuzla::Kind::BV_REPEAT },
+    { Op::Rotate_Left, bitwuzla::Kind::BV_ROLI },
+    { Op::Rotate_Right, bitwuzla::Kind::BV_RORI },
+    { Op::Select, bitwuzla::Kind::ARRAY_SELECT },
+    { Op::Store, bitwuzla::Kind::ARRAY_STORE },
+    { Op::Forall, bitwuzla::Kind::FORALL },
+    { Op::Exists, bitwuzla::Kind::EXISTS },
+    { Op::Equal, bitwuzla::Kind::IFF },
+} };
+
+constexpr bool rows_name_operators()
+{
+  for (const std::pair<Op::Kind, bitwuzla::Kind> & row : kind_pairs)
+  {
+    if (row.first == Op::NONE)
+    {
+      return false;
+    }
+  }
+  return true;
+}
+static_assert(rows_name_operators(),
+              "kind_pairs has fewer rows than its size, or a row for "
+              "Op::NONE");
 
 /** One more than the largest kind in the table, which Bitwuzla's own count
  *  of kinds cannot give, as its release builds leave that out
@@ -103,28 +117,25 @@ constexpr std::size_t table_kinds()
 }
 constexpr std::size_t num_kinds = table_kinds();
 
-// The row of each operator kind, the first that has it, or -1 for one
-// Bitwuzla does not support, and the operator of each Bitwuzla kind, from the
+// Whether Bitwuzla supports each operator kind and its Bitwuzla kind, from
+// the first row that has it, and the operator of each Bitwuzla kind, from the
 // last row that has it, or Op::NONE for one that no operator stands for
 struct KindTables
 {
   constexpr KindTables()
   {
-    for (int & row : rows)
+    for (const std::pair<Op::Kind, bitwuzla::Kind> & row : kind_pairs)
     {
-      row = -1;
-    }
-    for (std::size_t i = 0; i < std::size(kind_pairs); ++i)
-    {
-      const std::pair<Op::Kind, bitwuzla::Kind> & row = kind_pairs[i];
-      if (rows[row.first] < 0)
+      if (!supported[row.first])
       {
-        rows[row.first] = static_cast<int>(i);
+        supported[row.first] = true;
+        bitwuzla_kinds[row.first] = row.second;
       }
       op_kinds[static_cast<std::size_t>(row.second)] = row.first;
     }
   }
-  std::array<int, Op::num_kinds> rows = {};
+  std::array<bool, Op::num_kinds> supported = {};
+  std::array<bitwuzla::Kind, Op::num_kinds> bitwuzla_kinds = {};
   std::array<Op::Kind, num_kinds> op_kinds = {};
 };
 constexpr KindTables kind_tables;
@@ -155,12 +166,12 @@ bitwuzla::Kind to_bitwuzla_kind(Op::Kind k)
     throw IncorrectUsageException("Can't make a term with the operator kind "
                                   + std::to_string(static_cast<int>(k)));
   }
-  if (kind_tables.rows[k] < 0)
+  if (!kind_tables.supported[k])
   {
     throw NotImplementedException("Bitwuzla does not support the operator "
                                   + smt::to_string(k));
   }
-  return kind_pairs[kind_tables.rows[k]].second;
+  return kind_tables.bitwuzla_kinds[k];
 }
 
 }  // namespace

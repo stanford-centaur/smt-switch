@@ -13,7 +13,6 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
-#include <iterator>
 #include <memory>
 #include <string>
 #include <utility>
@@ -29,100 +28,103 @@ namespace smt {
 namespace {
 
 // Each operator with the cvc5 kind of its applications, a row per kind but
-// Op::NONE in the order of the enum, then the kinds only ever looked up from
-// the cvc5 kind
+// Op::NONE in the order of the enum
 //
 // Both lookups index an array rather than search this table. get_op runs
 // for every node a traversal visits, and a linear search made it about a
 // third slower than the hash map these replace.
-constexpr std::pair<Op::Kind, cvc5::Kind> kind_pairs[] = {
-  { Op::And, cvc5::Kind::AND },
-  { Op::Or, cvc5::Kind::OR },
-  { Op::Xor, cvc5::Kind::XOR },
-  { Op::Not, cvc5::Kind::NOT },
-  { Op::Implies, cvc5::Kind::IMPLIES },
-  { Op::Ite, cvc5::Kind::ITE },
-  { Op::Equal, cvc5::Kind::EQUAL },
-  { Op::Distinct, cvc5::Kind::DISTINCT },
-  { Op::Apply, cvc5::Kind::APPLY_UF },
-  { Op::Plus, cvc5::Kind::ADD },
-  { Op::Minus, cvc5::Kind::SUB },
-  { Op::Negate, cvc5::Kind::NEG },
-  { Op::Mult, cvc5::Kind::MULT },
-  { Op::Div, cvc5::Kind::DIVISION },
-  { Op::Lt, cvc5::Kind::LT },
-  { Op::Le, cvc5::Kind::LEQ },
-  { Op::Gt, cvc5::Kind::GT },
-  { Op::Ge, cvc5::Kind::GEQ },
-  { Op::Mod, cvc5::Kind::INTS_MODULUS },
-  { Op::Abs, cvc5::Kind::ABS },
-  { Op::Pow, cvc5::Kind::POW },
-  { Op::IntDiv, cvc5::Kind::INTS_DIVISION },
-  { Op::Divisible, cvc5::Kind::DIVISIBLE },
-  { Op::To_Real, cvc5::Kind::TO_REAL },
-  { Op::To_Int, cvc5::Kind::TO_INTEGER },
-  { Op::Is_Int, cvc5::Kind::IS_INTEGER },
-  { Op::Concat, cvc5::Kind::BITVECTOR_CONCAT },
-  { Op::Extract, cvc5::Kind::BITVECTOR_EXTRACT },
-  { Op::BVNot, cvc5::Kind::BITVECTOR_NOT },
-  { Op::BVNeg, cvc5::Kind::BITVECTOR_NEG },
-  { Op::BVAnd, cvc5::Kind::BITVECTOR_AND },
-  { Op::BVOr, cvc5::Kind::BITVECTOR_OR },
-  { Op::BVXor, cvc5::Kind::BITVECTOR_XOR },
-  { Op::BVNand, cvc5::Kind::BITVECTOR_NAND },
-  { Op::BVNor, cvc5::Kind::BITVECTOR_NOR },
-  { Op::BVXnor, cvc5::Kind::BITVECTOR_XNOR },
-  { Op::BVAdd, cvc5::Kind::BITVECTOR_ADD },
-  { Op::BVSub, cvc5::Kind::BITVECTOR_SUB },
-  { Op::BVMul, cvc5::Kind::BITVECTOR_MULT },
-  { Op::BVUdiv, cvc5::Kind::BITVECTOR_UDIV },
-  { Op::BVSdiv, cvc5::Kind::BITVECTOR_SDIV },
-  { Op::BVUrem, cvc5::Kind::BITVECTOR_UREM },
-  { Op::BVSrem, cvc5::Kind::BITVECTOR_SREM },
-  { Op::BVSmod, cvc5::Kind::BITVECTOR_SMOD },
-  { Op::BVShl, cvc5::Kind::BITVECTOR_SHL },
-  { Op::BVAshr, cvc5::Kind::BITVECTOR_ASHR },
-  { Op::BVLshr, cvc5::Kind::BITVECTOR_LSHR },
-  { Op::BVComp, cvc5::Kind::BITVECTOR_COMP },
-  { Op::BVUlt, cvc5::Kind::BITVECTOR_ULT },
-  { Op::BVUle, cvc5::Kind::BITVECTOR_ULE },
-  { Op::BVUgt, cvc5::Kind::BITVECTOR_UGT },
-  { Op::BVUge, cvc5::Kind::BITVECTOR_UGE },
-  { Op::BVSlt, cvc5::Kind::BITVECTOR_SLT },
-  { Op::BVSle, cvc5::Kind::BITVECTOR_SLE },
-  { Op::BVSgt, cvc5::Kind::BITVECTOR_SGT },
-  { Op::BVSge, cvc5::Kind::BITVECTOR_SGE },
-  { Op::Zero_Extend, cvc5::Kind::BITVECTOR_ZERO_EXTEND },
-  { Op::Sign_Extend, cvc5::Kind::BITVECTOR_SIGN_EXTEND },
-  { Op::Repeat, cvc5::Kind::BITVECTOR_REPEAT },
-  { Op::Rotate_Left, cvc5::Kind::BITVECTOR_ROTATE_LEFT },
-  { Op::Rotate_Right, cvc5::Kind::BITVECTOR_ROTATE_RIGHT },
-  { Op::UBV_To_Int, cvc5::Kind::BITVECTOR_UBV_TO_INT },
-  { Op::SBV_To_Int, cvc5::Kind::BITVECTOR_SBV_TO_INT },
-  { Op::Int_To_BV, cvc5::Kind::INT_TO_BITVECTOR },
-  { Op::StrLt, cvc5::Kind::STRING_LT },
-  { Op::StrLeq, cvc5::Kind::STRING_LEQ },
-  { Op::StrLen, cvc5::Kind::STRING_LENGTH },
-  { Op::StrConcat, cvc5::Kind::STRING_CONCAT },
-  { Op::StrSubstr, cvc5::Kind::STRING_SUBSTR },
-  { Op::StrAt, cvc5::Kind::STRING_CHARAT },
-  { Op::StrContains, cvc5::Kind::STRING_CONTAINS },
-  { Op::StrIndexof, cvc5::Kind::STRING_INDEXOF },
-  { Op::StrReplace, cvc5::Kind::STRING_REPLACE },
-  { Op::StrReplaceAll, cvc5::Kind::STRING_REPLACE_ALL },
-  { Op::StrPrefixof, cvc5::Kind::STRING_PREFIX },
-  { Op::StrSuffixof, cvc5::Kind::STRING_SUFFIX },
-  { Op::StrIsDigit, cvc5::Kind::STRING_IS_DIGIT },
-  { Op::Select, cvc5::Kind::SELECT },
-  { Op::Store, cvc5::Kind::STORE },
-  { Op::Forall, cvc5::Kind::FORALL },
-  { Op::Exists, cvc5::Kind::EXISTS },
-  { Op::Apply_Selector, cvc5::Kind::APPLY_SELECTOR },
-  { Op::Apply_Tester, cvc5::Kind::APPLY_TESTER },
-  { Op::Apply_Constructor, cvc5::Kind::APPLY_CONSTRUCTOR },
-  // The deprecated cvc5 kind for UBV_To_Int, only ever looked up from the kind
-  { Op::UBV_To_Int, cvc5::Kind::BITVECTOR_TO_NAT },
-};
+using KindPair = std::pair<Op::Kind, cvc5::Kind>;
+constexpr std::array<KindPair, Op::num_kinds - 1> kind_pairs = { {
+    { Op::And, cvc5::Kind::AND },
+    { Op::Or, cvc5::Kind::OR },
+    { Op::Xor, cvc5::Kind::XOR },
+    { Op::Not, cvc5::Kind::NOT },
+    { Op::Implies, cvc5::Kind::IMPLIES },
+    { Op::Ite, cvc5::Kind::ITE },
+    { Op::Equal, cvc5::Kind::EQUAL },
+    { Op::Distinct, cvc5::Kind::DISTINCT },
+    { Op::Apply, cvc5::Kind::APPLY_UF },
+    { Op::Plus, cvc5::Kind::ADD },
+    { Op::Minus, cvc5::Kind::SUB },
+    { Op::Negate, cvc5::Kind::NEG },
+    { Op::Mult, cvc5::Kind::MULT },
+    { Op::Div, cvc5::Kind::DIVISION },
+    { Op::Lt, cvc5::Kind::LT },
+    { Op::Le, cvc5::Kind::LEQ },
+    { Op::Gt, cvc5::Kind::GT },
+    { Op::Ge, cvc5::Kind::GEQ },
+    { Op::Mod, cvc5::Kind::INTS_MODULUS },
+    { Op::Abs, cvc5::Kind::ABS },
+    { Op::Pow, cvc5::Kind::POW },
+    { Op::IntDiv, cvc5::Kind::INTS_DIVISION },
+    { Op::Divisible, cvc5::Kind::DIVISIBLE },
+    { Op::To_Real, cvc5::Kind::TO_REAL },
+    { Op::To_Int, cvc5::Kind::TO_INTEGER },
+    { Op::Is_Int, cvc5::Kind::IS_INTEGER },
+    { Op::Concat, cvc5::Kind::BITVECTOR_CONCAT },
+    { Op::Extract, cvc5::Kind::BITVECTOR_EXTRACT },
+    { Op::BVNot, cvc5::Kind::BITVECTOR_NOT },
+    { Op::BVNeg, cvc5::Kind::BITVECTOR_NEG },
+    { Op::BVAnd, cvc5::Kind::BITVECTOR_AND },
+    { Op::BVOr, cvc5::Kind::BITVECTOR_OR },
+    { Op::BVXor, cvc5::Kind::BITVECTOR_XOR },
+    { Op::BVNand, cvc5::Kind::BITVECTOR_NAND },
+    { Op::BVNor, cvc5::Kind::BITVECTOR_NOR },
+    { Op::BVXnor, cvc5::Kind::BITVECTOR_XNOR },
+    { Op::BVAdd, cvc5::Kind::BITVECTOR_ADD },
+    { Op::BVSub, cvc5::Kind::BITVECTOR_SUB },
+    { Op::BVMul, cvc5::Kind::BITVECTOR_MULT },
+    { Op::BVUdiv, cvc5::Kind::BITVECTOR_UDIV },
+    { Op::BVSdiv, cvc5::Kind::BITVECTOR_SDIV },
+    { Op::BVUrem, cvc5::Kind::BITVECTOR_UREM },
+    { Op::BVSrem, cvc5::Kind::BITVECTOR_SREM },
+    { Op::BVSmod, cvc5::Kind::BITVECTOR_SMOD },
+    { Op::BVShl, cvc5::Kind::BITVECTOR_SHL },
+    { Op::BVAshr, cvc5::Kind::BITVECTOR_ASHR },
+    { Op::BVLshr, cvc5::Kind::BITVECTOR_LSHR },
+    { Op::BVComp, cvc5::Kind::BITVECTOR_COMP },
+    { Op::BVUlt, cvc5::Kind::BITVECTOR_ULT },
+    { Op::BVUle, cvc5::Kind::BITVECTOR_ULE },
+    { Op::BVUgt, cvc5::Kind::BITVECTOR_UGT },
+    { Op::BVUge, cvc5::Kind::BITVECTOR_UGE },
+    { Op::BVSlt, cvc5::Kind::BITVECTOR_SLT },
+    { Op::BVSle, cvc5::Kind::BITVECTOR_SLE },
+    { Op::BVSgt, cvc5::Kind::BITVECTOR_SGT },
+    { Op::BVSge, cvc5::Kind::BITVECTOR_SGE },
+    { Op::Zero_Extend, cvc5::Kind::BITVECTOR_ZERO_EXTEND },
+    { Op::Sign_Extend, cvc5::Kind::BITVECTOR_SIGN_EXTEND },
+    { Op::Repeat, cvc5::Kind::BITVECTOR_REPEAT },
+    { Op::Rotate_Left, cvc5::Kind::BITVECTOR_ROTATE_LEFT },
+    { Op::Rotate_Right, cvc5::Kind::BITVECTOR_ROTATE_RIGHT },
+    { Op::UBV_To_Int, cvc5::Kind::BITVECTOR_UBV_TO_INT },
+    { Op::SBV_To_Int, cvc5::Kind::BITVECTOR_SBV_TO_INT },
+    { Op::Int_To_BV, cvc5::Kind::INT_TO_BITVECTOR },
+    { Op::StrLt, cvc5::Kind::STRING_LT },
+    { Op::StrLeq, cvc5::Kind::STRING_LEQ },
+    { Op::StrLen, cvc5::Kind::STRING_LENGTH },
+    { Op::StrConcat, cvc5::Kind::STRING_CONCAT },
+    { Op::StrSubstr, cvc5::Kind::STRING_SUBSTR },
+    { Op::StrAt, cvc5::Kind::STRING_CHARAT },
+    { Op::StrContains, cvc5::Kind::STRING_CONTAINS },
+    { Op::StrIndexof, cvc5::Kind::STRING_INDEXOF },
+    { Op::StrReplace, cvc5::Kind::STRING_REPLACE },
+    { Op::StrReplaceAll, cvc5::Kind::STRING_REPLACE_ALL },
+    { Op::StrPrefixof, cvc5::Kind::STRING_PREFIX },
+    { Op::StrSuffixof, cvc5::Kind::STRING_SUFFIX },
+    { Op::StrIsDigit, cvc5::Kind::STRING_IS_DIGIT },
+    { Op::Select, cvc5::Kind::SELECT },
+    { Op::Store, cvc5::Kind::STORE },
+    { Op::Forall, cvc5::Kind::FORALL },
+    { Op::Exists, cvc5::Kind::EXISTS },
+    { Op::Apply_Selector, cvc5::Kind::APPLY_SELECTOR },
+    { Op::Apply_Tester, cvc5::Kind::APPLY_TESTER },
+    { Op::Apply_Constructor, cvc5::Kind::APPLY_CONSTRUCTOR },
+} };
+
+// Operators with a deprecated cvc5 kind, only ever looked up from that kind
+constexpr std::array<KindPair, 1> deprecated_kind_pairs = { {
+    { Op::UBV_To_Int, cvc5::Kind::BITVECTOR_TO_NAT },
+} };
 
 constexpr bool rows_follow_enum()
 {
@@ -135,7 +137,7 @@ constexpr bool rows_follow_enum()
   }
   return true;
 }
-static_assert(std::size(kind_pairs) >= Op::num_kinds - 1 && rows_follow_enum(),
+static_assert(rows_follow_enum(),
               "kind_pairs needs a row per kind but Op::NONE, in the order "
               "of the enum");
 
@@ -150,7 +152,12 @@ struct OpKindTable
 {
   constexpr OpKindTable()
   {
-    for (const std::pair<Op::Kind, cvc5::Kind> & row : kind_pairs)
+    for (const KindPair & row : kind_pairs)
+    {
+      op_kinds[static_cast<std::size_t>(static_cast<int>(row.second)
+                                        - first_kind)] = row.first;
+    }
+    for (const KindPair & row : deprecated_kind_pairs)
     {
       op_kinds[static_cast<std::size_t>(static_cast<int>(row.second)
                                         - first_kind)] = row.first;
