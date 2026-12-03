@@ -287,30 +287,27 @@ void UnsatCoreReducer::clear_term_translation_cache()
 Term UnsatCoreReducer::label(const Term & t)
 {
   auto it = labels_.find(t);
-  if (it != labels_.end())
+  if (it == labels_.end())
   {
-    return labels_.at(t);
-  }
-
-  unsigned i = 0;
-  Term l;
-  while (true)
-  {
-    try
+    unsigned i = 0;
+    Term l;
+    while (true)
     {
-      l = reducer_->make_symbol(
-          "assump_" + std::to_string(t->hash()) + "_" + std::to_string(i),
-          reducer_->make_sort(SortKind::BOOL));
-      break;
+      try
+      {
+        l = reducer_->make_symbol(
+            "assump_" + std::to_string(t->hash()) + "_" + std::to_string(i),
+            reducer_->make_sort(SortKind::BOOL));
+        break;
+      }
+      catch (IncorrectUsageException &)
+      {
+        ++i;
+      }
     }
-    catch (IncorrectUsageException &)
-    {
-      ++i;
-    }
+    it = labels_.emplace(t, l).first;
   }
-
-  labels_[t] = l;
-  return l;
+  return it->second;
 }
 
 }  // namespace smt

@@ -211,49 +211,51 @@ Term AbsSmtSolver::make_nary_term(const Op & op, const TermVec & terms) const
     throw IncorrectUsageException("Can't apply " + op.to_string() + " to "
                                   + std::to_string(size) + " terms.");
   }
+  Term res;
   if (op.is_left_assoc())
   {
-    Term res = terms[0];
+    res = terms[0];
     for (std::size_t i = 1; i < size; ++i)
     {
       res = make_term(op, res, terms[i]);
     }
-    return res;
   }
   else if (op.is_right_assoc())
   {
-    Term res = terms[size - 1];
+    res = terms[size - 1];
     for (std::size_t i = 1; i < size; ++i)
     {
       res = make_term(op, terms[size - 1 - i], res);
     }
-    return res;
-  }
-
-  TermVec conjuncts;
-  if (op.is_chainable())
-  {
-    for (std::size_t i = 0; i + 1 < size; ++i)
-    {
-      conjuncts.push_back(make_term(op, terms[i], terms[i + 1]));
-    }
-  }
-  else if (op.is_pairwise())
-  {
-    for (std::size_t i = 0; i < size; ++i)
-    {
-      for (std::size_t j = i + 1; j < size; ++j)
-      {
-        conjuncts.push_back(make_term(op, terms[i], terms[j]));
-      }
-    }
   }
   else
   {
-    throw IncorrectUsageException("Can't apply " + op.to_string() + " to "
-                                  + std::to_string(size) + " terms.");
+    TermVec conjuncts;
+    if (op.is_chainable())
+    {
+      for (std::size_t i = 0; i + 1 < size; ++i)
+      {
+        conjuncts.push_back(make_term(op, terms[i], terms[i + 1]));
+      }
+    }
+    else if (op.is_pairwise())
+    {
+      for (std::size_t i = 0; i < size; ++i)
+      {
+        for (std::size_t j = i + 1; j < size; ++j)
+        {
+          conjuncts.push_back(make_term(op, terms[i], terms[j]));
+        }
+      }
+    }
+    else
+    {
+      throw IncorrectUsageException("Can't apply " + op.to_string() + " to "
+                                    + std::to_string(size) + " terms.");
+    }
+    res = conjuncts.size() == 1 ? conjuncts[0] : make_term(Op::And, conjuncts);
   }
-  return conjuncts.size() == 1 ? conjuncts[0] : make_term(Op::And, conjuncts);
+  return res;
 }
 
 void AbsSmtSolver::check_quantifier_binders(const Op & op,

@@ -167,15 +167,14 @@ SortVec Cvc5Sort::get_uninterpreted_param_sorts() const
     throw IncorrectUsageException("Sort of kind " + smt::to_string(get_kind())
                                   + " has no uninterpreted param sorts");
   }
-  // cvc5 refuses getInstantiatedParameters on a sort that was not applied
-  if (!sort.isInstantiated())
-  {
-    return {};
-  }
   SortVec param_sorts;
-  for (auto cs : sort.getInstantiatedParameters())
+  // cvc5 refuses getInstantiatedParameters on a sort that was not applied
+  if (sort.isInstantiated())
   {
-    param_sorts.push_back(std::make_shared<Cvc5Sort>(cs));
+    for (auto cs : sort.getInstantiatedParameters())
+    {
+      param_sorts.push_back(std::make_shared<Cvc5Sort>(cs));
+    }
   }
   return param_sorts;
 }

@@ -90,7 +90,7 @@ Result Cvc5Interpolator::compute_interpolant(const Term & A,
   solver->pop();
   if (r.is_sat())
   {
-    return r;
+    return Result::sat();
   }
   if (I.isNull())
   {

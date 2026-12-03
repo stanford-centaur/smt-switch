@@ -71,16 +71,15 @@ z3::sort Z3Context::add_instance(const std::string & name,
     key.second.push_back(p.id());
   }
   auto it = uninterp_sort_cache.find(key);
-  if (it != uninterp_sort_cache.end())
+  if (it == uninterp_sort_cache.end())
   {
-    return it->second;
+    std::string symbol = backend::internal_name("sort", count++);
+    z3::sort sort = uninterpreted_sort(symbol.c_str());
+    it = uninterp_sort_cache.emplace(std::move(key), sort).first;
+    uninterp_sort_info.emplace(sort.id(), SortInstance{ name, params });
+    instance_text.emplace(symbol, text);
   }
-  std::string symbol = backend::internal_name("sort", count++);
-  z3::sort sort = uninterpreted_sort(symbol.c_str());
-  uninterp_sort_cache.emplace(std::move(key), sort);
-  uninterp_sort_info.emplace(sort.id(), SortInstance{ name, params });
-  instance_text.emplace(symbol, text);
-  return sort;
+  return it->second;
 }
 
 bool Z3Context::is_instance(const z3::sort & sort) const
@@ -203,7 +202,8 @@ std::string Z3Context::print_term(const z3::expr & term) const
       i = end;
     }
   }
-  return res;
+  text = std::move(res);
+  return text;
 }
 
 void Z3Context::rethrow(const z3::exception & e) const

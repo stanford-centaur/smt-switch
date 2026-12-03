@@ -185,7 +185,7 @@ Result MsatInterpolator::compute_seq_interpolants(const TermVec & formulae,
         with_error("Interpolation failure", msat_last_error_message(*env)));
   }
 
-  Result r = Result::unsat();
+  std::string failure;
   for (size_t i = 1; i < itp_grps_.size(); ++i)
   {
     msat_term mI = msat_get_interpolant(*env, itp_grps_.data(), i);
@@ -196,12 +196,12 @@ Result MsatInterpolator::compute_seq_interpolants(const TermVec & formulae,
       out_I.push_back(nullterm);
       // MathSAT reports the error behind an error term, and the first
       // failure's report explains the result
-      if (r.is_unsat())
+      if (failure.empty())
       {
-        r = Result::unknown(
-            with_error("Had at least one interpolation failure in "
-                       "get_sequence_interpolants",
-                       msat_last_error_message(*env)));
+        failure = with_error(
+            "Had at least one interpolation failure in "
+            "get_sequence_interpolants",
+            msat_last_error_message(*env));
       }
     }
     else
@@ -210,7 +210,7 @@ Result MsatInterpolator::compute_seq_interpolants(const TermVec & formulae,
     }
   }
 
-  return r;
+  return failure.empty() ? Result::unsat() : Result::unknown(failure);
 }
 
 void MsatInterpolator::forget_queries()

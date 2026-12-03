@@ -312,17 +312,16 @@ bool Op::is_variadic() const
 
 std::string Op::to_string() const
 {
-  if (indices.empty())
+  std::string res = smt::to_string(kind_);
+  if (!indices.empty())
   {
-    return smt::to_string(kind_);
+    res = "(_ " + res;
+    for (const auto index : indices)
+    {
+      res += " " + std::to_string(index);
+    }
+    res += ")";
   }
-
-  std::string res = "(_ " + smt::to_string(kind_);
-  for (const auto index : indices)
-  {
-    res += " " + std::to_string(index);
-  }
-  res += ")";
   return res;
 }
 

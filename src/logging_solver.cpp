@@ -539,7 +539,31 @@ Term LoggingSolver::wrap_value(const Term & wrapped_val,
                                const Sort & sort) const
 {
   Op op = wrapped_val->get_op();
-  if (op.kind() == Op::Apply_Constructor)
+  // A value other than a leaf or a constructor application was not created
+  // through the smt-switch API, so the LoggingSolver cannot recover an Op or
+  // children for it
+  if (!op.is_null() && op.kind() != Op::Apply_Constructor)
+  {
+    throw NotImplementedException(
+        "LoggingSolver does not support get_value for a "
+        + to_string(sort->get_kind()) + " value that is not a leaf");
+  }
+  Term res;
+  if (op.is_null())
+  {
+    res = std::make_shared<LoggingTerm>(
+        wrapped_val, sort, Op(), TermVec{}, next_term_id);
+    // check hash table
+    // lookup modifies res in place and returns true if it's a known term
+    // i.e. returns existing term and destroying the unnecessary new one
+    if (!hashtable->lookup(res))
+    {
+      // this is the first time this term was created
+      hashtable->insert(res);
+      next_term_id++;
+    }
+  }
+  else
   {
     // the constructor comes first, then its arguments in selector order
     TermVec wrapped_children(wrapped_val->begin(), wrapped_val->end());
@@ -552,27 +576,7 @@ Term LoggingSolver::wrap_value(const Term & wrapped_val,
       children.push_back(wrap_value(
           wrapped_children[i], dt->get_selector_sort(cons, selectors[i - 1])));
     }
-    return make_term(op, children);
-  }
-  // The value was not created through the smt-switch API, so the
-  // LoggingSolver cannot recover an Op or children for it
-  if (!op.is_null())
-  {
-    throw NotImplementedException(
-        "LoggingSolver does not support get_value for a "
-        + to_string(sort->get_kind()) + " value that is not a leaf");
-  }
-  Term res = std::make_shared<LoggingTerm>(
-      wrapped_val, sort, Op(), TermVec{}, next_term_id);
-
-  // check hash table
-  // lookup modifies res in place and returns true if it's a known term
-  // i.e. returns existing term and destroying the unnecessary new one
-  if (!hashtable->lookup(res))
-  {
-    // this is the first time this term was created
-    hashtable->insert(res);
-    next_term_id++;
+    res = make_term(op, children);
   }
   return res;
 }

@@ -133,20 +133,19 @@ bool GenericTerm::compare(const Term & t) const
 
 std::string GenericTerm::compute_string() const
 {
-  if (!repr.empty())
+  std::string result = repr;
+  if (result.empty())
   {
-    return repr;
-  }
-  std::string result = "(";
-  result += op.to_string();
-  if (children)
-  {
-    for (auto c : *children)
+    result = "(" + op.to_string();
+    if (children)
     {
-      result += " " + c->to_string();
+      for (auto c : *children)
+      {
+        result += " " + c->to_string();
+      }
     }
+    result += ")";
   }
-  result += ")";
   return result;
 }
 

@@ -101,6 +101,7 @@ Result PrintingInterpolator::compute_seq_interpolants(const TermVec & formulae,
 Result PrintingInterpolator::print_query(const TermVec & formulae,
                                          TermVec & out_I) const
 {
+  Result r;
   switch (get_kind())
   {
     case interpolators::BZLA:
@@ -149,8 +150,7 @@ Result PrintingInterpolator::print_query(const TermVec & formulae,
         asserted_names.push_back(name);
       }
       out_stream.get() << "(" << smtlib::CHECK_SAT_STR << ")" << std::endl;
-      Result r =
-          wrapped_interpolator->get_sequence_interpolants(formulae, out_I);
+      r = wrapped_interpolator->get_sequence_interpolants(formulae, out_I);
       // the interpolants are asked for only after an unsat answer
       if (r.is_unsat() && msat)
       {
@@ -181,7 +181,7 @@ Result PrintingInterpolator::print_query(const TermVec & formulae,
       // A get_interpolant query, printed once it is answered: cvc5 asks for
       // an interpolant of the assertions and the negation of B
       Term I;
-      Result r = wrapped_interpolator->get_interpolant(
+      r = wrapped_interpolator->get_interpolant(
           formulae.front(), formulae.back(), I);
       out_I.push_back(I);
       out_stream.get() << "(" << smtlib::PUSH_STR << " 1)" << std::endl;
@@ -206,7 +206,7 @@ Result PrintingInterpolator::print_query(const TermVec & formulae,
       {
         TermsPairVec model;
         Term model_interpolant;
-        Result r = wrapped_interpolator->refute_model(
+        r = wrapped_interpolator->refute_model(
             A, B, solver_a, solver_b, model, model_interpolant);
         for (const auto & [symbol, value] : model)
         {

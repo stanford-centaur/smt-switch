@@ -1028,10 +1028,10 @@ bool GenericSolver::uses_held_back_sort(const Sort & sort) const
 std::string GenericSolver::query_text(const Term & term,
                                       const std::string & operation) const
 {
-  std::string name = term_name(term);
+  std::string text = term_name(term);
   if (pending_commands_.empty())
   {
-    return name;
+    return text;
   }
 
   // Collect the held-back definitions `term` depends on, each after the
@@ -1089,7 +1089,6 @@ std::string GenericSolver::query_text(const Term & term,
 
   // Bind them with nested lets, the first one outermost, since a let's
   // bindings cannot refer to one another.
-  std::string text = name;
   for (auto it = used.rbegin(); it != used.rend(); ++it)
   {
     text = "(let ((" + term_name(*it) + " " + to_smtlib_def(*it) + ")) " + text
@@ -1186,13 +1185,7 @@ Sort GenericSolver::make_sort(const Sort & sort_con,
   const std::string name = sort->to_string();
   // Applying the same constructor to the same sorts twice names the same
   // sort, so unlike declare-sort this is not a clash.
-  auto known = name_sort_map.find(name);
-  if (known != name_sort_map.end())
-  {
-    return known->second;
-  }
-  name_sort_map[name] = sort;
-  return sort;
+  return name_sort_map.emplace(name, sort).first->second;
 }
 
 Sort GenericSolver::make_sort(const std::string name, std::uint64_t arity) const
@@ -1233,15 +1226,7 @@ Sort GenericSolver::make_sort(const SortKind sk) const
   // as in this case the sort is built in.
 
   // store in local maps if needed, and return the sort
-  if (name_sort_map.find(name) == name_sort_map.end())
-  {
-    name_sort_map[name] = sort;
-    return sort;
-  }
-  else
-  {
-    return name_sort_map.at(name);
-  }
+  return name_sort_map.emplace(name, sort).first->second;
 }
 
 Sort GenericSolver::make_sort(const SortKind sk, std::uint64_t size) const
@@ -1260,15 +1245,7 @@ Sort GenericSolver::make_sort(const SortKind sk, std::uint64_t size) const
   // as in this case the sort is built in.
 
   // store in maps if needed and return the sort
-  if (name_sort_map.find(name) == name_sort_map.end())
-  {
-    name_sort_map[name] = sort;
-    return sort;
-  }
-  else
-  {
-    return name_sort_map.at(name);
-  }
+  return name_sort_map.emplace(name, sort).first->second;
 }
 
 Sort GenericSolver::make_sort(SortKind sk, const SortVec & sorts) const
@@ -1304,15 +1281,7 @@ Sort GenericSolver::make_sort(SortKind sk, const SortVec & sorts) const
   // by combining sorts that were already defined.
 
   // store in maps if needed and return the sort
-  if (name_sort_map.find(name) == name_sort_map.end())
-  {
-    name_sort_map[name] = sort;
-    return sort;
-  }
-  else
-  {
-    return name_sort_map.at(name);
-  }
+  return name_sort_map.emplace(name, sort).first->second;
 }
 
 SortVec GenericSolver::make_datatype_sorts(
@@ -1676,19 +1645,17 @@ Term GenericSolver::make_value(std::int64_t i, const Sort & sort) const
 {
   SortKind sk = sort->get_kind();
   check_value_sort_kind(sk);
+  std::string repr;
   if (sk == SortKind::INT || sk == SortKind::REAL)
   {
-    std::string repr = smtlib::arith_value(sk, std::to_string(i));
-    Term term = std::make_shared<GenericTerm>(sort, Op(), TermVec{}, repr);
-    return term;
+    repr = smtlib::arith_value(sk, std::to_string(i));
   }
   else
   {
     // sk == BV
-    std::string repr = "#b" + bv_value_to_bits(std::to_string(i), 10, sort);
-    Term term = std::make_shared<GenericTerm>(sort, Op(), TermVec{}, repr);
-    return term;
+    repr = "#b" + bv_value_to_bits(std::to_string(i), 10, sort);
   }
+  return std::make_shared<GenericTerm>(sort, Op(), TermVec{}, repr);
 }
 
 Term GenericSolver::make_term(const std::string val,
@@ -1720,16 +1687,13 @@ Term GenericSolver::make_value(const std::string val,
       throw IncorrectUsageException("Value " + val + " divides by zero");
     }
     repr = smtlib::arith_value(sk, number);
-    Term term = std::make_shared<GenericTerm>(sort, Op(), TermVec{}, repr);
-    return term;
   }
   else
   {
     // sk == BV
     repr = "#b" + bv_value_to_bits(val, base, sort);
-    Term term = std::make_shared<GenericTerm>(sort, Op(), TermVec{}, repr);
-    return term;
   }
+  return std::make_shared<GenericTerm>(sort, Op(), TermVec{}, repr);
 }
 
 Term GenericSolver::make_term(const Term & val, const Sort & sort) const
@@ -1856,12 +1820,11 @@ Term GenericSolver::make_term(const Op op, const TermVec & terms) const
   // is made as `forall x . forall y . body`
   if ((op.kind() == Op::Forall || op.kind() == Op::Exists) && terms.size() > 2)
   {
-    Term body = terms.back();
-    for (auto it = std::next(terms.rbegin()); it != terms.rend(); ++it)
-    {
-      body = make_term(op, TermVec{ *it, body });
-    }
-    return body;
+    return make_term(
+        op,
+        TermVec{
+            terms[0],
+            make_term(op, TermVec(std::next(terms.begin()), terms.end())) });
   }
   Sort sort = op.compute_sort(shared_from_this(), terms);
   std::string repr = "(" + op.to_string();
@@ -2281,41 +2244,39 @@ std::string GenericSolver::assumption_name(const Term & assumption)
                                   + ": it was not made by this solver");
   }
   std::string name = name_it->second;
-  bool is_literal = assumption->is_symbolic_const()
-                    || (assumption->get_op() == Op::Not
-                        && (*assumption->begin())->is_symbolic_const());
-  if (is_literal)
+  if (!assumption->is_symbolic_const()
+      && (assumption->get_op() != Op::Not
+          || !(*assumption->begin())->is_symbolic_const()))
   {
-    return name;
-  }
-
-  // SMT-LIB takes only literals as assumptions, and some binaries report a
-  // defined name back as its definition, rewritten. So any other formula is
-  // assumed through a label of its own, which the binary reports by name.
-  auto it = assumption_labels.find(assumption);
-  if (it == assumption_labels.end())
-  {
-    std::string label_name =
-        backend::internal_name("assump", assumption_labels.size() + 1);
-    Term label = std::make_shared<GenericTerm>(
-        assumption->get_sort(), Op(), TermVec{}, label_name, true);
-    name_term_map[label_name] = label;
-    term_name_map[label] = label_name;
-    // global-declarations keeps the label once its scope is popped
+    // SMT-LIB takes only literals as assumptions, and some binaries report a
+    // defined name back as its definition, rewritten. So any other formula is
+    // assumed through a label of its own, which the binary reports by name.
+    auto it = assumption_labels.find(assumption);
+    if (it == assumption_labels.end())
+    {
+      std::string label_name =
+          backend::internal_name("assump", assumption_labels.size() + 1);
+      Term label = std::make_shared<GenericTerm>(
+          assumption->get_sort(), Op(), TermVec{}, label_name, true);
+      name_term_map[label_name] = label;
+      term_name_map[label] = label_name;
+      // global-declarations keeps the label once its scope is popped
+      run_command(CommandKind::ASSERTION,
+                  smtlib::DECLARE_FUN_STR,
+                  label_name,
+                  "()",
+                  sort_name(assumption->get_sort()));
+      it = assumption_labels.emplace(assumption, label).first;
+      labelled_assumptions[label] = assumption;
+    }
+    std::string label_name = term_name(it->second);
+    // a pop takes the implication with it, so it goes in again every time
     run_command(CommandKind::ASSERTION,
-                smtlib::DECLARE_FUN_STR,
-                label_name,
-                "()",
-                sort_name(assumption->get_sort()));
-    it = assumption_labels.emplace(assumption, label).first;
-    labelled_assumptions[label] = assumption;
+                smtlib::ASSERT_STR,
+                "(=> " + label_name + " " + name + ")");
+    name = label_name;
   }
-  std::string label_name = term_name(it->second);
-  // a pop takes the implication with it, so it goes in again every time
-  run_command(CommandKind::ASSERTION,
-              smtlib::ASSERT_STR,
-              "(=> " + label_name + " " + name + ")");
-  return label_name;
+  return name;
 }
 
 void GenericSolver::do_push(std::uint64_t num)

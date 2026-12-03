@@ -335,8 +335,6 @@ bool BoolectorTerm::is_value() const
 
 std::string BoolectorTerm::to_string() const
 {
-  std::string sres;
-
   // don't pointer chase!
   char * sym =
       btor_node_get_symbol(btor.get(), BTOR_IMPORT_BOOLECTOR_NODE(node));
@@ -354,15 +352,8 @@ std::string BoolectorTerm::to_string() const
   if (sym)
   {
     // has a symbol
-    if (is_negated())
-    {
-      sres = "(bvnot " + smtlib::quote_symbol(sym) + ")";
-    }
-    else
-    {
-      sres = smtlib::quote_symbol(sym);
-    }
-    return sres;
+    return is_negated() ? "(bvnot " + smtlib::quote_symbol(sym) + ")"
+                        : smtlib::quote_symbol(sym);
   }
   else if (btor_node_is_bv_const(simplified))
   {

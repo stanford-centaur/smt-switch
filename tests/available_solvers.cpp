@@ -48,11 +48,8 @@ SmtSolver create_solver(SolverConfiguration sc)
   const std::chrono::seconds response_timeout(2);
   SmtSolver generic_solver =
       std::make_shared<GenericSolver>(path, args, response_timeout, 5);
-  if (sc.is_logging_solver)
-  {
-    return std::make_shared<LoggingSolver>(generic_solver);
-  }
-  return generic_solver;
+  return sc.is_logging_solver ? std::make_shared<LoggingSolver>(generic_solver)
+                              : generic_solver;
 }
 
 bool solver_has_attribute(solvers::Kind kind, SolverAttribute sa)

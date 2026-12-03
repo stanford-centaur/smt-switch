@@ -33,6 +33,41 @@
 
 namespace smt {
 
+namespace {
+
+/** The free symbols of A that B has too
+ *  @throws NotImplementedException for one of a sort MCSAT cannot fix to a
+ *          value
+ */
+TermVec shared_symbols(const Term & A, const Term & B)
+{
+  UnorderedTermSet symbols_a, symbols_b;
+  A->get_free_symbols(symbols_a);
+  B->get_free_symbols(symbols_b);
+  TermVec shared;
+  for (const Term & symbol : symbols_a)
+  {
+    if (!symbols_b.count(symbol))
+    {
+      continue;
+    }
+    SortKind sk = symbol->get_sort()->get_kind();
+    if (sk != SortKind::BOOL && sk != SortKind::BV && sk != SortKind::INT
+        && sk != SortKind::REAL)
+    {
+      throw NotImplementedException(
+          "Yices2 interpolator cannot interpolate over " + symbol->to_string()
+          + ", which both sides share: MCSAT fixes the shared symbols to "
+            "their values in a model, and cannot fix a "
+          + symbol->get_sort()->to_string());
+    }
+    shared.push_back(symbol);
+  }
+  return shared;
+}
+
+}  // namespace
+
 Yices2Interpolator::Yices2Interpolator()
     : AbsSmtInterpolator(interpolators::YICES2,
                          std::make_shared<Yices2Solver>())
@@ -142,33 +177,12 @@ Result Yices2Interpolator::refute_model(const Term & A,
   {
     throw IncorrectUsageException("get_interpolant requires boolean terms");
   }
-  auto yices2_term = [](const Term & t) {
-    return std::static_pointer_cast<Yices2Term>(t)->term;
-  };
-
-  UnorderedTermSet symbols_a, symbols_b;
-  A->get_free_symbols(symbols_a);
-  B->get_free_symbols(symbols_b);
-  TermVec shared_symbols;
+  TermVec symbols = shared_symbols(A, B);
   std::vector<term_t> shared;
-  for (const Term & symbol : symbols_a)
+  shared.reserve(symbols.size());
+  for (const Term & symbol : symbols)
   {
-    if (!symbols_b.count(symbol))
-    {
-      continue;
-    }
-    SortKind sk = symbol->get_sort()->get_kind();
-    if (sk != SortKind::BOOL && sk != SortKind::BV && sk != SortKind::INT
-        && sk != SortKind::REAL)
-    {
-      throw NotImplementedException(
-          "Yices2 interpolator cannot interpolate over " + symbol->to_string()
-          + ", which both sides share: MCSAT fixes the shared symbols to "
-            "their values in a model, and cannot fix a "
-          + symbol->get_sort()->to_string());
-    }
-    shared_symbols.push_back(symbol);
-    shared.push_back(yices2_term(symbol));
+    shared.push_back(std::static_pointer_cast<Yices2Term>(symbol)->term);
   }
 
   if (!solver_a)
@@ -184,10 +198,11 @@ Result Yices2Interpolator::refute_model(const Term & A,
   context_t * ctx_b =
       std::static_pointer_cast<Yices2Solver>(solver_b)->get_context().get();
 
-  Result r_b = solver_b->check_sat();
-  if (!r_b.is_sat())
+  // B's answer if it has no model
+  Result r = solver_b->check_sat();
+  if (!r.is_sat())
   {
-    return r_b;
+    return r;
   }
   std::unique_ptr<model_t, decltype(&yices_free_model)> model_b(
       yices_get_model(ctx_b, 1), &yices_free_model);
@@ -206,37 +221,43 @@ Result Yices2Interpolator::refute_model(const Term & A,
       yices_clear_error();
     }
     model.emplace_back(
-        shared_symbols[i],
+        symbols[i],
         value == NULL_TERM ? Term() : std::make_shared<Yices2Term>(value));
   }
 
+  // and otherwise A's, with the shared symbols fixed to their values in it
   smt_status_t status_a = yices_check_context_with_model(
       ctx_a,
       nullptr,
       model_b.get(),
       backend::narrow<uint32_t>(shared.size(), "a number of shared symbols"),
       shared.data());
-  if (status_a == YICES_STATUS_SAT)
-  {
-    return Result::sat();
-  }
   if (status_a == YICES_STATUS_ERROR)
   {
     Yices2InstanceRef::throw_error();
   }
-  if (status_a != YICES_STATUS_UNSAT)
+  if (status_a == YICES_STATUS_SAT)
   {
-    return Result::unknown(
-        "Yices2 could not decide a check while interpolating");
+    r = Result::sat();
   }
-  term_t refutation = yices_get_model_interpolant(ctx_a);
-  if (refutation == NULL_TERM)
+  else if (status_a == YICES_STATUS_UNSAT)
   {
-    Yices2InstanceRef::throw_error();
+    // A refutes the model, so what A implies and the model falsifies goes to
+    // B for the next round
+    term_t refutation = yices_get_model_interpolant(ctx_a);
+    if (refutation == NULL_TERM)
+    {
+      Yices2InstanceRef::throw_error();
+    }
+    model_interpolant = std::make_shared<Yices2Term>(refutation);
+    solver_b->assert_formula(model_interpolant);
+    r = Result::unsat();
   }
-  model_interpolant = std::make_shared<Yices2Term>(refutation);
-  solver_b->assert_formula(model_interpolant);
-  return Result::unsat();
+  else
+  {
+    r = Result::unknown("Yices2 could not decide a check while interpolating");
+  }
+  return r;
 }
 
 Result Yices2Interpolator::compute_seq_interpolants(const TermVec & formulae,
