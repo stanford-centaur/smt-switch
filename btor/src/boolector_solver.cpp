@@ -224,7 +224,7 @@ BoolectorSort BoolectorSolver::btor_sort(const Sort & s) const
       backend::pointer_cast<BoolectorSortBase>(s);
   if (bs->btor != btor)
   {
-    backend::throw_foreign_pointer(s);
+    backend::throw_bad_pointer(s);
   }
   return bs->sort;
 }

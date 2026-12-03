@@ -156,14 +156,14 @@ std::chrono::duration<double> parse_time_limit(const std::string & value);
 int make_cloexec_pipe(int (&fds)[2]);
 
 /** Throws the IncorrectUsageException that pointer_cast raises for
- *  a pointer made by another solver
- *  @param h the foreign pointer, named in the message
+ *  a null pointer or one made by another solver
+ *  @param p the pointer, named in the message unless null
  */
-[[noreturn]] void throw_foreign_pointer(const Term & h);
-[[noreturn]] void throw_foreign_pointer(const Sort & h);
-[[noreturn]] void throw_foreign_pointer(const DatatypeDecl & h);
-[[noreturn]] void throw_foreign_pointer(const DatatypeConstructorDecl & h);
-[[noreturn]] void throw_foreign_pointer(const Datatype & h);
+[[noreturn]] void throw_bad_pointer(const Term & p);
+[[noreturn]] void throw_bad_pointer(const Sort & p);
+[[noreturn]] void throw_bad_pointer(const DatatypeDecl & p);
+[[noreturn]] void throw_bad_pointer(const DatatypeConstructorDecl & p);
+[[noreturn]] void throw_bad_pointer(const Datatype & p);
 
 /** Mixes a part's hash into one being built up, as Boost's hash_combine
  *  does: 0x9e3779b9 is 2^32 / golden ratio, whose irregular bits spread
@@ -178,19 +178,19 @@ void hash_combine(std::size_t & h, const T & v)
   h ^= std::hash<T>{}(v) + 0x9e3779b9 + (h << 6) + (h >> 2);
 }
 
-/** Casts a handle to the class the solver made it as
- *  @param h the handle a caller passed to the solver
- *  @return h as a T, or null for a null handle
- *  @throws IncorrectUsageException if h was made by another solver, or by a
- *          wrapper around this one
+/** Casts a pointer to the class the solver made it as
+ *  @param p the pointer a caller passed to the solver
+ *  @return p as a T
+ *  @throws IncorrectUsageException if p is null, or was made by another
+ *          solver or by a wrapper around this one
  */
 template <class T, class Base>
-std::shared_ptr<T> pointer_cast(const std::shared_ptr<Base> & h)
+std::shared_ptr<T> pointer_cast(const std::shared_ptr<Base> & p)
 {
-  std::shared_ptr<T> cast = std::dynamic_pointer_cast<T>(h);
-  if (h && !cast)
+  std::shared_ptr<T> cast = std::dynamic_pointer_cast<T>(p);
+  if (!cast)
   {
-    throw_foreign_pointer(h);
+    throw_bad_pointer(p);
   }
   return cast;
 }

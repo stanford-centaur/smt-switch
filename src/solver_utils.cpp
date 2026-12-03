@@ -116,34 +116,56 @@ int make_cloexec_pipe(int (&fds)[2])
   return 0;
 }
 
-void throw_foreign_pointer(const Term & h)
+void throw_bad_pointer(const Term & p)
 {
-  throw IncorrectUsageException("Term " + h->to_string()
+  if (!p)
+  {
+    throw IncorrectUsageException("Cannot pass a null term to a solver");
+  }
+  throw IncorrectUsageException("Term " + p->to_string()
                                 + " was made by another solver");
 }
 
-void throw_foreign_pointer(const Sort & h)
+void throw_bad_pointer(const Sort & p)
 {
-  throw IncorrectUsageException("Sort " + h->to_string()
+  if (!p)
+  {
+    throw IncorrectUsageException("Cannot pass a null sort to a solver");
+  }
+  throw IncorrectUsageException("Sort " + p->to_string()
                                 + " was made by another solver");
 }
 
-void throw_foreign_pointer(const DatatypeDecl & h)
+void throw_bad_pointer(const DatatypeDecl & p)
 {
-  throw IncorrectUsageException("Datatype declaration " + h->get_name()
+  if (!p)
+  {
+    throw IncorrectUsageException(
+        "Cannot pass a null datatype declaration to a solver");
+  }
+  throw IncorrectUsageException("Datatype declaration " + p->get_name()
                                 + " was made by another solver");
 }
 
-void throw_foreign_pointer(const DatatypeConstructorDecl & h)
+void throw_bad_pointer(const DatatypeConstructorDecl & p)
 {
+  if (!p)
+  {
+    throw IncorrectUsageException(
+        "Cannot pass a null datatype constructor declaration to a solver");
+  }
   throw IncorrectUsageException("Datatype constructor declaration "
-                                + h->get_name()
+                                + p->get_name()
                                 + " was made by another solver");
 }
 
-void throw_foreign_pointer(const Datatype & h)
+void throw_bad_pointer(const Datatype & p)
 {
-  throw IncorrectUsageException("Datatype " + h->get_name()
+  if (!p)
+  {
+    throw IncorrectUsageException("Cannot pass a null datatype to a solver");
+  }
+  throw IncorrectUsageException("Datatype " + p->get_name()
                                 + " was made by another solver");
 }
 

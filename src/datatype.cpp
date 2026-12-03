@@ -60,9 +60,10 @@ bool operator!=(const DatatypeConstructorDecl & d1,
 }
 
 // Declarations of different classes never compare equal, so they order by
-// class, and less sees only its own. Handles of two solvers of one backend
-// never compare equal either, but can tie on every key here, so the order is
-// consistent only among the handles of one solver and its wrappers.
+// class, and less sees only its own. Declarations of two solvers of one
+// backend never compare equal either, but can tie on every key here, so the
+// order is consistent only among the declarations of one solver and its
+// wrappers.
 bool operator<(const DatatypeConstructorDecl & d1,
                const DatatypeConstructorDecl & d2)
 {
