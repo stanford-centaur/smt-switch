@@ -84,6 +84,16 @@ class SortingNetwork
    *  @return the combined vector
    */
   TermVec merge(const TermVec & sorted1, const TermVec & sorted2) const;
+
+  /** Interleaves the merges of the elements at odd and at even positions of
+   *  two sorted vectors, counting from one, into their merge
+   *  Used as helper in merge
+   *  @param merged_odd the merge of the elements at odd positions
+   *  @param merged_even the merge of the elements at even positions
+   *  @return the merge of the two vectors
+   */
+  TermVec combine(const TermVec & merged_odd,
+                  const TermVec & merged_even) const;
 };
 
 }  // namespace smt

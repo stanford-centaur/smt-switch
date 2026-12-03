@@ -718,7 +718,7 @@ set(
   -Wnontrivial-memaccess # destination for this X call is a pointer to record Y
   -Wnontrivial-memcall # first argument in call to X is a pointer to non-trivially copyable type Y
   -Wnormalized # non-normalized Unicode strings
-  # -Wnrvo # the named return value optimization is not performed although it is allowed
+  -Wnrvo # the named return value optimization is not performed although it is allowed
   -Wnsreturns-mismatch # overriding method has mismatched ns_returns_not_retained attributes
   -Wnull-arithmetic # use of NULL in arithmetic operation
   -Wnull-character # null character ignored
