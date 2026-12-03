@@ -939,19 +939,16 @@ UnorderedTermMap Yices2Solver::get_array_values(const Term & arr,
   try
   {
     out_const_base = term_from_yval(*this, model.get(), def, elemsort);
-    for (uint32_t m = 0; m < mappings.size; m++)
-    {
+    std::for_each_n(mappings.data, mappings.size, [&](yval_t & mapping) {
       yval_t index;
       yval_t value;
-      if (yices_val_expand_mapping(
-              model.get(), &mappings.data[m], &index, &value)
-          < 0)
+      if (yices_val_expand_mapping(model.get(), &mapping, &index, &value) < 0)
       {
         Yices2InstanceRef::throw_error();
       }
       assignments[term_from_yval(*this, model.get(), index, idxsort)] =
           term_from_yval(*this, model.get(), value, elemsort);
-    }
+    });
   }
   catch (...)
   {
@@ -983,14 +980,13 @@ void Yices2Solver::get_unsat_assumptions(UnorderedTermSet & out) const
 
   try
   {
-    for (size_t i = 0; i < ycore.size; ++i)
-    {
-      if (!ycore.data[i])
+    std::for_each_n(ycore.data, ycore.size, [&](term_t t) {
+      if (!t)
       {
         throw SolverException("Yices2 gave an empty term in the unsat core");
       }
-      out.insert(std::make_shared<Yices2Term>(ycore.data[i]));
-    }
+      out.insert(std::make_shared<Yices2Term>(t));
+    });
   }
   catch (...)
   {

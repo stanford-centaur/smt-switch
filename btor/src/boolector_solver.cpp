@@ -14,6 +14,7 @@ extern "C" {
 #include <btornode.h>
 }
 
+#include <algorithm>
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
@@ -582,21 +583,26 @@ UnorderedTermMap BoolectorSolver::get_array_values(const Term & arr,
       backend::pointer_cast<BoolectorTerm>(arr);
 
   ScopedArrayModel model(btor.get(), barr->node);
-  for (uint32_t i = 0; i < model.size; i++)
-  {
-    Term value = std::make_shared<BoolectorTerm>(
-        btor, boolector_const(btor.get(), model.values[i]));
-    if (std::string(model.indices[i]) == "*")
+  TermVec values;
+  values.reserve(model.size);
+  std::for_each_n(model.values, model.size, [&](const char * v) {
+    values.push_back(
+        std::make_shared<BoolectorTerm>(btor, boolector_const(btor.get(), v)));
+  });
+  auto value = values.begin();
+  std::for_each_n(model.indices, model.size, [&](const char * i) {
+    if (std::string(i) == "*")
     {
-      out_const_base = value;
+      out_const_base = *value;
     }
     else
     {
-      Term index = std::make_shared<BoolectorTerm>(
-          btor, boolector_const(btor.get(), model.indices[i]));
-      assignments[index] = value;
+      Term index =
+          std::make_shared<BoolectorTerm>(btor, boolector_const(btor.get(), i));
+      assignments[index] = *value;
     }
-  }
+    ++value;
+  });
   return assignments;
 }
 
