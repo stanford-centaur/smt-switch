@@ -11,7 +11,6 @@
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
-#include <array>
 #include <cstdio>
 #include <fstream>
 #include <memory>
@@ -37,16 +36,15 @@ struct PipeCloser
  */
 std::string exec(const char * cmd)
 {
-  std::array<char, 128> buffer;
   std::string result;
   std::unique_ptr<FILE, PipeCloser> pipe(popen(cmd, "r"));
   if (!pipe)
   {
     throw std::runtime_error("popen() failed!");
   }
-  while (fgets(buffer.data(), buffer.size(), pipe.get()) != nullptr)
+  for (int c = std::fgetc(pipe.get()); c != EOF; c = std::fgetc(pipe.get()))
   {
-    result += buffer.data();
+    result.push_back(static_cast<char>(c));
   }
   return result;
 }

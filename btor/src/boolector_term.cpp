@@ -577,12 +577,19 @@ void BoolectorTerm::collect_children() const
     return;
   }
 
-  BtorNode * tmp;
   // don't expose the parameter node of the lambda -- start at 1 instead of 0
   size_t start_idx = is_const_array() ? 1 : 0;
-  for (size_t i = start_idx; i < bn->arity; ++i)
+  size_t i = 0;
+  for (BtorNode * tmp : bn->e)
   {
-    tmp = bn->e[i];
+    if (i == bn->arity)
+    {
+      break;
+    }
+    if (i++ < start_idx)
+    {
+      continue;
+    }
     if (btor_node_real_addr(tmp)->kind == BTOR_ARGS_NODE)
     {
       btor_iter_args_init(&ait, tmp);

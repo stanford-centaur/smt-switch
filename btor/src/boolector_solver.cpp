@@ -815,10 +815,8 @@ Term BoolectorSolver::make_term(Op op, const TermVec & terms) const
   else if (op.kind() == Op::Apply)
   {
     // the first term is the function, applied to the rest
-    btor_res = boolector_apply(btor.get(),
-                               nodes.data() + 1,
-                               backend::narrow_num_args(size - 1),
-                               nodes[0]);
+    btor_res = boolector_apply(
+        btor.get(), &nodes[1], backend::narrow_num_args(size - 1), nodes[0]);
   }
   else if (op.kind() == Op::Forall || op.kind() == Op::Exists)
   {

@@ -49,11 +49,10 @@ constexpr char unknown_letter = 'k';
 // Writes all of data to fd, as far as the pipe lets it.
 void write_all(int fd, const std::string & data)
 {
-  const char * next = data.data();
-  std::size_t left = data.size();
-  while (left > 0)
+  std::size_t done = 0;
+  while (done < data.size())
   {
-    ssize_t written = write(fd, next, left);
+    ssize_t written = write(fd, &data[done], data.size() - done);
     if (written < 0)
     {
       if (errno == EINTR)
@@ -62,8 +61,7 @@ void write_all(int fd, const std::string & data)
       }
       return;
     }
-    next += written;
-    left -= static_cast<std::size_t>(written);
+    done += static_cast<std::size_t>(written);
   }
 }
 

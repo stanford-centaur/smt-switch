@@ -445,25 +445,27 @@ Term variadic_term(const Op & op, std::vector<term_t> & args)
   switch (op.kind())
   {
     case Op::And:
-      res = n == 3 ? yices_and3(a[0], a[1], a[2]) : yices_and(n, a);
+      res = n == 3 ? yices_and3(args[0], args[1], args[2]) : yices_and(n, a);
       break;
     case Op::Or:
-      res = n == 3 ? yices_or3(a[0], a[1], a[2]) : yices_or(n, a);
+      res = n == 3 ? yices_or3(args[0], args[1], args[2]) : yices_or(n, a);
       break;
     case Op::Xor:
-      res = n == 3 ? yices_xor3(a[0], a[1], a[2]) : yices_xor(n, a);
+      res = n == 3 ? yices_xor3(args[0], args[1], args[2]) : yices_xor(n, a);
       break;
     case Op::Distinct: res = yices_distinct(n, a); break;
     case Op::Plus: res = yices_sum(n, a); break;
     case Op::Mult: res = yices_product(n, a); break;
     case Op::BVAnd:
-      res = n == 3 ? yices_bvand3(a[0], a[1], a[2]) : yices_bvand(n, a);
+      res =
+          n == 3 ? yices_bvand3(args[0], args[1], args[2]) : yices_bvand(n, a);
       break;
     case Op::BVOr:
-      res = n == 3 ? yices_bvor3(a[0], a[1], a[2]) : yices_bvor(n, a);
+      res = n == 3 ? yices_bvor3(args[0], args[1], args[2]) : yices_bvor(n, a);
       break;
     case Op::BVXor:
-      res = n == 3 ? ext_yices_bvxor3(a[0], a[1], a[2]) : yices_bvxor(n, a);
+      res = n == 3 ? ext_yices_bvxor3(args[0], args[1], args[2])
+                   : yices_bvxor(n, a);
       break;
     case Op::BVAdd: res = yices_bvsum(n, a); break;
     case Op::BVMul: res = yices_bvproduct(n, a); break;
@@ -1234,7 +1236,7 @@ Term Yices2Solver::make_term(Op op, const TermVec & terms) const
     }
     // the first term is the function, applied to the rest
     res = yices_application(
-        yterms[0], backend::narrow_num_args(size - 1), yterms.data() + 1);
+        yterms[0], backend::narrow_num_args(size - 1), &yterms[1]);
   }
   else if (size == 2)
   {
