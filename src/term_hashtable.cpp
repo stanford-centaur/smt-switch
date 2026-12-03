@@ -9,6 +9,7 @@
 
 #include <cstddef>
 #include <unordered_set>
+#include <utility>
 
 #include "smt-switch/term.h"
 
@@ -27,15 +28,21 @@ bool TermHashTable::contains(const Term & t) const
 
 bool TermHashTable::lookup(Term & t) const
 {
-  if (contains(t))
+  auto bucket = table.find(t->hash());
+  if (bucket == table.end())
   {
-    // reassign t
-    // should destroy the previous Term
-    // when reference counter goes to zero
-    t = *(table.at(t->hash()).find(t));
-    return true;
+    return false;
   }
-  return false;
+  auto it = bucket->second.find(t);
+  if (it == bucket->second.end())
+  {
+    return false;
+  }
+  // reassign t
+  // should destroy the previous Term
+  // when reference counter goes to zero
+  t = *it;
+  return true;
 }
 
 void TermHashTable::erase(const Term & t)

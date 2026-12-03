@@ -87,11 +87,11 @@ void UnorderedScopedSymbolMap::pop_scope()
   }
   for (const auto & sym : symbols_.back())
   {
-    auto it = symbol_map_.find(sym);
-    it->second.pop_back();
-    if (it->second.empty())
+    auto & terms = symbol_map_.at(sym);
+    terms.pop_back();
+    if (terms.empty())
     {
-      symbol_map_.erase(it);
+      symbol_map_.erase(sym);
     }
   }
   symbols_.pop_back();
