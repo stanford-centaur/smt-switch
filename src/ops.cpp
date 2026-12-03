@@ -234,9 +234,15 @@ std::uint64_t Op::Indices::operator[](std::size_t i) const
   return values[i];
 }
 
-const std::uint64_t * Op::Indices::begin() const { return values.data(); }
+std::array<std::uint64_t, 2>::const_iterator Op::Indices::begin() const
+{
+  return values.cbegin();
+}
 
-const std::uint64_t * Op::Indices::end() const { return values.data() + count; }
+std::array<std::uint64_t, 2>::const_iterator Op::Indices::end() const
+{
+  return std::next(values.cbegin(), count);
+}
 
 bool Op::Indices::operator==(const Indices & other) const
 {

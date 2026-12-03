@@ -166,8 +166,8 @@ class Op
     bool empty() const;
     /** @throws IncorrectUsageException at or past size() */
     std::uint64_t operator[](std::size_t i) const;
-    const std::uint64_t * begin() const;
-    const std::uint64_t * end() const;
+    std::array<std::uint64_t, 2>::const_iterator begin() const;
+    std::array<std::uint64_t, 2>::const_iterator end() const;
     bool operator==(const Indices & other) const;
     bool operator!=(const Indices & other) const;
 
