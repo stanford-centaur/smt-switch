@@ -722,7 +722,7 @@ set(
   -Wnsreturns-mismatch # overriding method has mismatched ns_returns_not_retained attributes
   -Wnull-arithmetic # use of NULL in arithmetic operation
   -Wnull-character # null character ignored
-  # -Wnull-dereference # dereferencing a NULL pointer may lead to erroneous or undefined behavior
+  -Wnull-dereference # dereferencing a NULL pointer may lead to erroneous or undefined behavior
   -Wnull-pointer-arithmetic # performing pointer arithmetic on a null pointer
   -Wnull-pointer-subtraction # performing pointer subtraction with a null pointer
   -Wnullable-to-nonnull-conversion # implicit conversion from nullable to non-nullable pointer

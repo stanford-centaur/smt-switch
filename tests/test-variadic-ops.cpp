@@ -139,7 +139,7 @@ class NaryTests : public testing::Test,
       }
       return result;
     }
-    Term conjunction = conjuncts[0];
+    Term conjunction = conjuncts.at(0);
     for (std::size_t i = 1; i < conjuncts.size(); ++i)
     {
       conjunction = s->make_term(Op::And, conjunction, conjuncts[i]);

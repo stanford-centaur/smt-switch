@@ -1591,7 +1591,8 @@ Term GenericSolver::store_term(Term term) const
   // cast the term to a GenericTerm
   std::shared_ptr<GenericTerm> gterm = backend::pointer_cast<GenericTerm>(term);
   // store the term in the maps in case it is not there already
-  if (term_name_map.find(gterm) == term_name_map.end())
+  auto it = term_name_map.find(gterm);
+  if (it == term_name_map.end())
   {
     std::string name;
     // ground terms are communicated to the binary
@@ -1634,10 +1635,10 @@ Term GenericSolver::store_term(Term term) const
     {
       name = to_smtlib_def(gterm);
     }
-    term_name_map[gterm] = name;
+    it = term_name_map.insert_or_assign(gterm, name).first;
   }
   // The term stored first, which an equal term made later stands for
-  return term_name_map.find(gterm)->first;
+  return it->first;
 }
 
 Term GenericSolver::make_non_negative_bv_const(std::string abs_decimal,
