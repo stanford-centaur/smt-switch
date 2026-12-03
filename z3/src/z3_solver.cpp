@@ -1343,7 +1343,7 @@ std::shared_ptr<Z3Sort> Z3Solver::get_z3_sort(const Sort & s) const
   std::shared_ptr<Z3Sort> zs = backend::pointer_cast<Z3Sort>(s);
   if (zs->ctx != ctx)
   {
-    backend::throw_foreign_pointer(s);
+    backend::throw_bad_pointer(s);
   }
   return zs;
 }
@@ -1353,7 +1353,7 @@ std::shared_ptr<Z3Term> Z3Solver::get_z3_term(const Term & t) const
   std::shared_ptr<Z3Term> zt = backend::pointer_cast<Z3Term>(t);
   if (zt->ctx != ctx)
   {
-    backend::throw_foreign_pointer(t);
+    backend::throw_bad_pointer(t);
   }
   return zt;
 }

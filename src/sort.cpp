@@ -68,9 +68,9 @@ bool operator!=(const Sort & s1, const Sort & s2) { return !(s1 == s2); }
 // before the class, the printed sort, the kind and, for a datatype
 // component, which prints as its name, its datatype's name, as compare
 // checks it.
-// Handles of two solvers of one backend never compare equal, but can tie
-// on every key here, so the order is consistent only among the handles of
-// one solver and its wrappers.
+// Sorts of two solvers of one backend never compare equal, but can tie on
+// every key here, so the order is consistent only among the sorts of one
+// solver and its wrappers.
 bool operator<(const Sort & s1, const Sort & s2)
 {
   if (!s1 || !s2)

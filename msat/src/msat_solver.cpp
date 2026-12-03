@@ -1336,7 +1336,7 @@ std::shared_ptr<MsatTerm> MsatSolver::get_msat_term(const Term & t) const
   std::shared_ptr<MsatTerm> mterm = backend::pointer_cast<MsatTerm>(t);
   if (!env_wrapper_.owns(mterm->env))
   {
-    backend::throw_foreign_pointer(t);
+    backend::throw_bad_pointer(t);
   }
   return mterm;
 }
@@ -1346,7 +1346,7 @@ std::shared_ptr<MsatSort> MsatSolver::get_msat_sort(const Sort & s) const
   std::shared_ptr<MsatSort> msort = backend::pointer_cast<MsatSort>(s);
   if (!env_wrapper_.owns(msort->env))
   {
-    backend::throw_foreign_pointer(s);
+    backend::throw_bad_pointer(s);
   }
   return msort;
 }

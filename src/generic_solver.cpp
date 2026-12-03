@@ -1342,7 +1342,7 @@ SortVec GenericSolver::make_datatype_sorts(
     auto dt_it = decl_datatype_map.find(gdt_decl);
     if (dt_it == decl_datatype_map.end())
     {
-      backend::throw_foreign_pointer(d);
+      backend::throw_bad_pointer(d);
     }
     auto name = gdt_decl->get_name();
     if (name_sort_map.find(name) != name_sort_map.end()
@@ -1444,7 +1444,7 @@ void GenericSolver::add_constructor(DatatypeDecl & dt,
   auto dt_it = decl_datatype_map.find(gdt_decl);
   if (dt_it == decl_datatype_map.end())
   {
-    backend::throw_foreign_pointer(dt);
+    backend::throw_bad_pointer(dt);
   }
   // a sort the datatype was used for holds this same datatype, and the
   // binary has its declaration already
