@@ -64,7 +64,6 @@ bool solver_has_attribute(solvers::Kind kind, SolverAttribute sa)
 
 std::unordered_set<SolverAttribute> get_solver_attributes(solvers::Kind kind)
 {
-  // no default, so that -Wswitch reports an enumerator without a case
   switch (kind)
   {
     // Boolector throws on a positive equality between two different
@@ -166,7 +165,6 @@ std::vector<solvers::Kind> available_solver_kinds_with_generic()
 
 std::string_view solver_binary(solvers::Kind kind)
 {
-  // no default, so that -Wswitch reports an enumerator without a case
   switch (kind)
   {
     case solvers::BTOR: return boolector_binary;

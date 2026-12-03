@@ -97,7 +97,6 @@ void collect_declared_sorts(const Sort & s,
                             std::map<std::string, SortVec> & sorts,
                             std::map<std::string, Sort> & datatypes)
 {
-  // no default, so that -Wswitch reports an enumerator without a case
   switch (s->get_kind())
   {
     case SortKind::ARRAY:

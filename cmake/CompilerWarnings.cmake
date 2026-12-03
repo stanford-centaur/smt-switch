@@ -82,6 +82,11 @@ defect.  ``-Wmissing-noreturn`` and its GCC synonym
 ``-Wsuggest-attribute=noreturn`` are left out, because GCC and clang suggest
 ``[[noreturn]]`` for virtual functions too, where it would bind every override.
 
+``-Wswitch-default`` and ``-Wswitch-enum`` are left out too: the first asks for
+a ``default:`` in a switch that covers every enumerator, where
+``-Wcovered-switch-default`` reports it, and the second for every enumerator in
+a switch that picks out a few, including over a solver's own enumerations.
+
 Flags with no diagnostic behind them on *either* compiler are also excluded:
 clang keeps a number of groups that are empty, and GCC documents a few of its
 own as doing nothing.  A flag empty on one compiler is often real on the other,
@@ -896,8 +901,6 @@ set(
   -Wswift-name-attribute # X attribute is missing parameter label clause
   -Wswitch # enumerated switches, with no default, missing a case
   -Wswitch-bool # switches with boolean controlling expression
-  # -Wswitch-default # enumerated switches missing a 'default:' statement
-  # -Wswitch-enum # all enumerated switches missing a specific case
   -Wswitch-outside-range # switch values that are outside of the switch's type range
   -Wswitch-unreachable # statements between switch's controlling expression and the first case
   -Wsync-alignment # __sync builtin operation must have natural alignment (consider using __atomic)
