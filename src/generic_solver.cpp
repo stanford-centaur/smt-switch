@@ -491,22 +491,11 @@ void GenericSolver::launch_binary() const
     // this is a forked copy of the parent, so it must not throw: report
     // the errno and _exit(), exit() flushing its stdio into the pipe
     int exec_errno = errno;
-    const char * reason = reinterpret_cast<const char *>(&exec_errno);
-    size_t left = sizeof(exec_errno);
-    while (left > 0)
+    // A write of at most PIPE_BUF bytes to a pipe is all or nothing. If it
+    // fails, the parent still sees a short read, and still reports a failure.
+    while (write(execpipefd[1], &exec_errno, sizeof(exec_errno)) < 0
+           && errno == EINTR)
     {
-      ssize_t just_written = write(execpipefd[1], reason, left);
-      if (just_written < 0)
-      {
-        if (errno == EINTR)
-        {
-          continue;
-        }
-        // the parent still sees a short read, and still reports a failure
-        break;
-      }
-      reason += just_written;
-      left -= just_written;
     }
     _exit(EXIT_FAILURE);
   }
@@ -571,8 +560,8 @@ void GenericSolver::write_internal(std::string str) const
   std::string::size_type written_chars = 0;
   while (written_chars < str.size())
   {
-    ssize_t just_written = write(
-        outpipefd[1], str.data() + written_chars, str.size() - written_chars);
+    ssize_t just_written =
+        write(outpipefd[1], &str[written_chars], str.size() - written_chars);
     if (just_written < 0)
     {
       if (errno == EINTR)
