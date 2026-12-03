@@ -433,7 +433,11 @@ void BoolectorSolver::do_assert(const Term & t)
   assertions.push_back(t);
 }
 
-Result BoolectorSolver::check_sat() { return solve(); }
+Result BoolectorSolver::check_sat()
+{
+  last_assumptions.clear();
+  return solve();
+}
 
 Result BoolectorSolver::do_check_sat_assuming(const TermVec & assumptions)
 {
@@ -603,12 +607,19 @@ void BoolectorSolver::get_unsat_assumptions(UnorderedTermSet & out) const
     throw IncorrectUsageException(
         "get_unsat_assumptions needs produce-unsat-assumptions");
   }
-  BoolectorNode ** bcore = boolector_get_failed_assumptions(btor.get());
-  while (*bcore)
+  // an assertion after the check invalidates its assignments
+  if (btor->last_sat_result != BTOR_RESULT_UNSAT || !btor->valid_assignments)
   {
-    out.insert(std::make_shared<BoolectorTerm>(
-        btor, boolector_copy(btor.get(), *bcore)));
-    ++bcore;
+    throw IncorrectUsageException(
+        "Boolector has no unsat assumptions unless the last check was unsat");
+  }
+  for (const Term & a : last_assumptions)
+  {
+    if (boolector_failed(btor.get(),
+                         backend::pointer_cast<BoolectorTerm>(a)->node))
+    {
+      out.insert(a);
+    }
   }
 }
 

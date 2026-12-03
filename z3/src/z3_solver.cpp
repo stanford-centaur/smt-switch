@@ -720,6 +720,7 @@ void Z3Solver::do_assert(const Term & t)
 try
 {
   get_z3_solver()->add(get_z3_term(t)->term);
+  last_unsat = false;
 }
 catch (const z3::exception & e)
 {
