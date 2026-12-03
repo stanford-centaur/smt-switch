@@ -108,37 +108,36 @@ get-unsat-assumptions { return SmtLibParser::make_GETUNSATASSUMP(yytext, loc); }
 echo                  { return SmtLibParser::make_ECHO(yytext, loc); }
 
 \"(\\.|[^\"\\])*\"    {
-                        char * noquotes = yytext;
-                        noquotes++;
-                        noquotes[std::strlen(noquotes) - 1] = 0;
+                        std::string text(yytext);
                         // increment location for each line
-                        for (const char * c = noquotes; *c; ++c)
+                        for (char c : text)
                         {
-                          if (*c == '\n')
+                          if (c == '\n')
                           {
                             loc.lines(1);
                           }
                         }
                         loc.step();
-                        return SmtLibParser::make_QUOTESTRING(noquotes, loc);
+                        return SmtLibParser::make_QUOTESTRING(
+                            text.substr(1, text.size() - 2), loc);
                       }
 
 [0-9]+                { return SmtLibParser::make_NAT(yytext, loc); }
 [0-9]+\.[0-9]+        { return SmtLibParser::make_FLOAT(yytext, loc); }
-#b[01]+               { yytext = yytext + 2; return SmtLibParser::make_BITSTR(yytext, loc); }
-#x[0-9a-fA-F]+        { yytext = yytext + 2; return SmtLibParser::make_HEXSTR(yytext, loc); }
+#b[01]+               { return SmtLibParser::make_BITSTR(std::string(yytext).substr(2), loc); }
+#x[0-9a-fA-F]+        { return SmtLibParser::make_HEXSTR(std::string(yytext).substr(2), loc); }
 as[ \t\r\n]+const     { return SmtLibParser::make_ASCONST("as const", loc); }
 let                   { return SmtLibParser::make_LET(yytext, loc); }
 
-\:{simplesymbol}      { return SmtLibParser::make_KEYWORD(++yytext, loc); }
+\:{simplesymbol}      { return SmtLibParser::make_KEYWORD(std::string(yytext).substr(1), loc); }
 
 (forall|exists)       { return SmtLibParser::make_QUANTIFIER(yytext, loc); }
 
 \|([^|\\])*\|         {
                         // increment location for each line
-                        for (const char * c = yytext; *c; ++c)
+                        for (char c : std::string(yytext))
                         {
-                          if (*c == '\n')
+                          if (c == '\n')
                           {
                             loc.lines(1);
                           }
