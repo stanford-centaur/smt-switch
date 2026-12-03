@@ -131,6 +131,23 @@ TEST_P(Misuse, UnsatAssumptionsAfterSatCheck)
   EXPECT_THROW(s->get_unsat_assumptions(core), IncorrectUsageException);
 }
 
+TEST_P(Misuse, UnsatAssumptionsAfterAssert)
+{
+  if (GetParam().solver_kind == solvers::CVC5)
+  {
+    GTEST_SKIP() << "cvc5 stays unsat after an assertion and aborts when "
+                    "asked for the unsat assumptions";
+  }
+  s->set_opt("incremental", "true");
+  s->set_opt("produce-unsat-assumptions", "true");
+  Term b = s->make_symbol("b", s->make_sort(SortKind::BOOL));
+  ASSERT_TRUE(
+      s->check_sat_assuming(TermVec{ b, s->make_term(Op::Not, b) }).is_unsat());
+  s->assert_formula(s->make_term(true));
+  UnorderedTermSet core;
+  EXPECT_THROW(s->get_unsat_assumptions(core), IncorrectUsageException);
+}
+
 TEST_P(Misuse, ZeroWidthBitVector)
 {
   solvers::Kind kind = GetParam().solver_kind;

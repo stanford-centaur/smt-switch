@@ -514,6 +514,7 @@ void MsatSolver::do_assert(const Term & t)
     // keep track of base-level assertions
     base_assertions_.push_back(mterm->term);
   }
+  last_unsat = false;
 }
 
 Result MsatSolver::check_sat()
