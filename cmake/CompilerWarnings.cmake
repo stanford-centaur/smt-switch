@@ -998,10 +998,10 @@ set(
   -Wunreachable-code-generic-assoc # association of type X will never be selected
   -Wunreachable-code-loop-increment # loop will run at most once (loop increment never executed)
   -Wunreachable-code-return # 'return' will never be executed
-  # -Wunsafe-buffer-usage # X is an unsafe pointer used for buffer access
+  -Wunsafe-buffer-usage # X is an unsafe pointer used for buffer access
   -Wunsafe-buffer-usage-in-container # the two-parameter std::span construction is unsafe
   -Wunsafe-buffer-usage-in-format-attr-call # formatting function X is unsafe
-  # -Wunsafe-buffer-usage-in-libc-call # function X is unsafe
+  -Wunsafe-buffer-usage-in-libc-call # function X is unsafe
   -Wunsafe-buffer-usage-in-static-sized-array # direct access on T[N] lacks bounds checking
   -Wunsafe-buffer-usage-in-unique-ptr-array-access # operator[] on std::unique_ptr<T[]> is unsafe
   -Wunsupported-abi # float ABI 'X' is not supported by current library

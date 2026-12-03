@@ -70,6 +70,7 @@ set_property(
       -Wno-unused-but-set-variable
       -Wno-unused-macros
       $<$<CXX_COMPILER_ID:AppleClang,Clang>:-Wno-unreachable-code-break>
+      $<$<CXX_COMPILER_ID:AppleClang,Clang>:-Wno-unsafe-buffer-usage>
       $<$<CXX_COMPILER_ID:GNU>:-Wno-effc++>
 )
 set_property(
@@ -83,6 +84,7 @@ set_property(
       -Wno-unused-macros
       -Wno-zero-as-null-pointer-constant
       $<$<CXX_COMPILER_ID:AppleClang,Clang>:-Wno-extra-semi-stmt>
+      $<$<CXX_COMPILER_ID:AppleClang,Clang>:-Wno-unsafe-buffer-usage>
       $<$<CXX_COMPILER_ID:GNU>:-Wno-effc++>
       $<$<CXX_COMPILER_ID:GNU>:-Wno-redundant-tags>
       $<$<CXX_COMPILER_ID:GNU>:-Wno-trailing-whitespace>
