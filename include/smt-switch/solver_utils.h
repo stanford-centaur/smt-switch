@@ -130,6 +130,27 @@ T narrow(U value, const char * what)
   return static_cast<T>(value);
 }
 
+/** Convert an integer a solver API returned, such as a count or an index,
+ *  to the type smt-switch keeps it as. Without this a solver that breaks
+ *  its own contract, with a negative count for instance, passes on an
+ *  unrelated value.
+ *  @param value the value the solver returned, of any integer type
+ *  @param what what value is, as "a number of children", used in the error
+ *         message
+ *  @return value as a T
+ *  @throws SolverException if value does not fit
+ */
+template <typename T, typename U>
+T from_solver(U value, const char * what)
+{
+  if (!fits_in<T>(value))
+  {
+    throw SolverException("The solver returned " + std::string(what) + " of "
+                          + std::to_string(value) + ", which is out of range");
+  }
+  return static_cast<T>(value);
+}
+
 /** The value of a Boolean option that smt-switch interprets itself, such as
  *  produce-models or incremental
  *  @param option the option, used in the error message
