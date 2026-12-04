@@ -21,6 +21,21 @@
 
 namespace smt {
 
+namespace {
+
+/** The elements of v at first, first + 2 and so on */
+TermVec every_other(const TermVec & v, std::size_t first)
+{
+  TermVec res;
+  for (std::size_t i = first; i < v.size(); i += 2)
+  {
+    res.push_back(v[i]);
+  }
+  return res;
+}
+
+}  // namespace
+
 // implementation based on SortingNetwork in the predecessor, CoSA:
 // https://github.com/cristian-mattarei/CoSA/blob/141be4b23f4012c6ad5676907d7c211ae2b6614a/cosa/utils/formula_mngm.py#L198
 
@@ -74,111 +89,45 @@ TermVec SortingNetwork::merge(const TermVec & sorted1,
     return sort_two(sorted1[0], sorted2[0]);
   }
 
-  bool sorted1_is_even = (len1 % 2) == 0;
-  bool sorted2_is_even = (len2 % 2) == 0;
-
-  if (!sorted1_is_even and sorted2_is_even)
+  if (len1 % 2 == 1 && len2 % 2 == 0)
   {
     // normalize so we don't have to do all cases
     return merge(sorted2, sorted1);
   }
 
-  TermVec even_sorted1;
-  TermVec odd_sorted1;
+  // Batcher's odd-even merge, counting positions from one: the elements at
+  // odd positions merge, those at even positions merge, and combine
+  // interleaves the two
+  TermVec merged_even = merge(every_other(sorted1, 1), every_other(sorted2, 1));
+  TermVec merged_odd = merge(every_other(sorted1, 0), every_other(sorted2, 0));
+  return combine(merged_odd, merged_even);
+}
 
-  for (std::size_t i = 0; i < len1; ++i)
-  {
-    if (i % 2 == 0)
-    {
-      odd_sorted1.push_back(sorted1[i]);
-    }
-    else
-    {
-      even_sorted1.push_back(sorted1[i]);
-    }
-  }
-
-  TermVec even_sorted2;
-  TermVec odd_sorted2;
-
-  for (std::size_t i = 0; i < len2; ++i)
-  {
-    if (i % 2 == 0)
-    {
-      odd_sorted2.push_back(sorted2[i]);
-    }
-    else
-    {
-      even_sorted2.push_back(sorted2[i]);
-    }
-  }
-
-  TermVec res_even = merge(even_sorted1, even_sorted2);
-  TermVec res_odd = merge(odd_sorted1, odd_sorted2);
-  std::size_t len_res_even = res_even.size();
-  std::size_t len_res_odd = res_odd.size();
-
+TermVec SortingNetwork::combine(const TermVec & merged_odd,
+                                const TermVec & merged_even) const
+{
+  // The first odd element is already in place, and each later one is sorted
+  // with the even element before it. What is left after the pairs, at most
+  // one element, goes last: the last even one if both inputs were even, the
+  // last odd one if both were odd.
   TermVec res;
-  res.reserve(len1 + len2);
-
-  if (sorted1_is_even && sorted2_is_even)
+  res.reserve(merged_odd.size() + merged_even.size());
+  res.push_back(merged_odd[0]);
+  std::size_t i = 0;
+  for (; i + 1 < merged_odd.size() && i < merged_even.size(); ++i)
   {
-    // if both inputs were even, they have same number of elements
-    // need to interleave and compare all inner elements
-    // the first odd result and last even result have already
-    // been compared via the base case of merge (two length 1
-    // lists)
-
-    Term first_res_odd = res_odd[0];
-    res.push_back(first_res_odd);
-    for (std::size_t i = 0; i < len_res_odd - 1; ++i)
-    {
-      const TermVec & two_sorted = sort_two(res_odd[i + 1], res_even[i]);
-      res.push_back(two_sorted[0]);
-      res.push_back(two_sorted[1]);
-    }
-
-    Term last_res_even = res_even.back();
-    res.push_back(last_res_even);
+    const TermVec & two_sorted = sort_two(merged_odd[i + 1], merged_even[i]);
+    res.push_back(two_sorted[0]);
+    res.push_back(two_sorted[1]);
   }
-  else if (sorted1_is_even && !sorted2_is_even)
+  if (i + 1 < merged_odd.size())
   {
-    // if first element was even and second was odd,
-    //   then there's one extra element in the merged
-    //   odd list
-    // the first odd element has already been fully
-    //   processed down to the base case of merge
-    Term first_res_odd = res_odd[0];
-    res.push_back(first_res_odd);
-    for (std::size_t i = 0; i < len_res_even; ++i)
-    {
-      const TermVec & two_sorted = sort_two(res_odd[i + 1], res_even[i]);
-      res.push_back(two_sorted[0]);
-      res.push_back(two_sorted[1]);
-    }
+    res.push_back(merged_odd.back());
   }
-  else
+  if (i < merged_even.size())
   {
-    // if both inputs were odd, then there are
-    // two more elements in the odd merged list
-    // the first and last elements have already
-    // been fully processed down to the base
-    // case of merge
-    // the rest need to be merged with the even
-    // merged list
-    Term first_res_odd = res_odd[0];
-    Term last_res_odd = res_odd.back();
-
-    res.push_back(first_res_odd);
-    for (std::size_t i = 0; i < len_res_even; ++i)
-    {
-      const TermVec & two_sorted = sort_two(res_odd[i + 1], res_even[i]);
-      res.push_back(two_sorted[0]);
-      res.push_back(two_sorted[1]);
-    }
-    res.push_back(last_res_odd);
+    res.push_back(merged_even.back());
   }
-
   return res;
 }
 
