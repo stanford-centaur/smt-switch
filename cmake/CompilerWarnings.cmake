@@ -621,7 +621,6 @@ set(
   -Wlifetime-safety-dangling-global-moved # stack memory associated with X may escape to the Y
   -Wlifetime-safety-inapplicable-lifetimebound # 'lifetimebound' attribute has no effect
   -Wlifetime-safety-intra-tu-misplaced-lifetimebound # 'lifetimebound' is not visible to callers
-  # -Wlifetime-safety-invalidation # X is later invalidated
   -Wlifetime-safety-lifetimebound-violation # return value could not be verified as lifetime bound
   -Wlifetime-safety-misplaced-lifetimebound # covers the cross-TU and intra-TU variants
   -Wlifetime-safety-noescape # parameter is marked [[clang::noescape]] but escapes
