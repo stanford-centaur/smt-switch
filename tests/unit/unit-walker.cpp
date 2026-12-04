@@ -96,7 +96,7 @@ class IndicatorTreeWalker : public TreeWalker
         path_fits = false;
         break;
       }
-      at_path = children[child_no];
+      at_path = children[static_cast<std::size_t>(child_no)];
     }
     EXPECT_TRUE(path_fits) << "path leaves " << formula;
     if (path_fits)

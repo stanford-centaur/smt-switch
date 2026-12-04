@@ -285,7 +285,7 @@ set(
   -Wconstant-evaluated # 'X' will always evaluate to 'true' in a constant-evaluated expression
   -Wconstant-logical-operand # use of logical 'X' with constant operand
   -Wconsumed # return state set for an unconsumable type 'X'
-  # -Wconversion # implicit type conversions that may change a value
+  -Wconversion # implicit type conversions that may change a value
   -Wconversion-null # converting NULL from/to a non-pointer type
   -Wcoro-non-aligned-allocation-function # non-aligned allocation function for X takes precedence
   -Wcoro-type-aware-allocation-function # type aware X will not be used for coroutine allocation
@@ -700,7 +700,7 @@ set(
   -Wnoderef # dereferencing expression marked as 'noderef'
   -Wnoexcept # a noexcept expression evaluates to false
   -Wnon-c-typedef-for-linkage # non-C compatible unnamed classes with a typedef name for linkage
-  # -Wnon-gcc # covers -Wsign-compare, -Wconversion, -Wliteral-range
+  -Wnon-gcc # covers -Wsign-compare, -Wconversion, -Wliteral-range
   -Wnon-literal-null-conversion # expression evaluating to zero treated as a null pointer constant
   -Wnon-pod-varargs # cannot pass object of non-POD type X through variadic function
   -Wnon-power-of-two-alignment # requested alignment is not a power of 2
@@ -856,7 +856,7 @@ set(
   -Wshift-sign-overflow # signed shift result sets the sign bit and becomes negative
   -Wshorten-64-to-32 # implicit conversion loses integer precision: X to Y
   -Wsign-compare # signed-unsigned comparisons
-  # -Wsign-conversion # implicit type conversions between signed and unsigned integers
+  -Wsign-conversion # implicit type conversions between signed and unsigned integers
   -Wsigned-unsigned-wchar # 'X' cannot be signed or unsigned
   -Wsimdlen # the clause simdlen(1) has no effect when targeting aarch64
   -Wsingle-bit-bitfield-constant-conversion # truncation to a one-bit wide bit-field changes value

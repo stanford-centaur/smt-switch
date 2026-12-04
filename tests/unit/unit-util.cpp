@@ -572,7 +572,7 @@ class ToCnf : public testing::Test,
     for (int bits = 0; bits < 8; ++bits)
     {
       TermVec assumptions{ formula };
-      for (int i = 0; i < 3; ++i)
+      for (std::size_t i = 0; i < 3; ++i)
       {
         Term v = TermVec{ p, q, r }[i];
         assumptions.push_back((bits >> i) & 1 ? v : s->make_term(Op::Not, v));

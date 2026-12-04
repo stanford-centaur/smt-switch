@@ -571,7 +571,7 @@ void GenericSolver::write_internal(std::string str) const
       write_errno = errno;
       break;
     }
-    written_chars += just_written;
+    written_chars += static_cast<std::string::size_type>(just_written);
   }
 
   if (write_errno == EPIPE && !sigpipe_was_pending)
@@ -702,7 +702,8 @@ std::string GenericSolver::read_internal(const std::string & cmd) const
       response_buffer.clear();
       break;
     }
-    response_buffer.append(read_buf.data(), just_read);
+    response_buffer.append(read_buf.data(),
+                           static_cast<std::size_t>(just_read));
   }
   // normalize output of solver:
   // - no newlines in the middle of the content

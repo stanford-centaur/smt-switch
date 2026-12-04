@@ -97,13 +97,13 @@ term_t extract_argument(term_t term, uint32_t & low, uint32_t & high)
       low = static_cast<uint32_t>(index);
     }
     else if (bit_argument != argument
-             || static_cast<uint32_t>(index) != low + i)
+             || static_cast<uint32_t>(index) != low + static_cast<uint32_t>(i))
     {
       // a different bitvector, or a gap: not one contiguous extract
       return NULL_TERM;
     }
   }
-  high = low + num_bits - 1;
+  high = low + static_cast<uint32_t>(num_bits) - 1;
   return argument;
 }
 
@@ -161,10 +161,10 @@ Yices2Term::Yices2Term(term_t t) : term(t) {}
 size_t Yices2Term::hash() const
 {
   // term_t is a unique id for the term.
-  return term;
+  return static_cast<size_t>(term);
 }
 
-size_t Yices2Term::get_id() const { return term; }
+size_t Yices2Term::get_id() const { return static_cast<size_t>(term); }
 
 bool Yices2Term::compare(const Term & absterm) const
 {
