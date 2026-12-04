@@ -159,14 +159,13 @@ SortVec Yices2Sort::get_uninterpreted_param_sorts() const
     throw IncorrectUsageException("Sort of kind " + smt::to_string(get_kind())
                                   + " has no uninterpreted param sorts");
   }
-  if (Yices2InstanceRef::get_instance_constructor(type) < 0)
-  {
-    return {};
-  }
   SortVec params;
-  for (type_t p : Yices2InstanceRef::get_instance_params(type))
+  if (Yices2InstanceRef::get_instance_constructor(type) >= 0)
   {
-    params.push_back(std::make_shared<Yices2Sort>(p));
+    for (type_t p : Yices2InstanceRef::get_instance_params(type))
+    {
+      params.push_back(std::make_shared<Yices2Sort>(p));
+    }
   }
   return params;
 }

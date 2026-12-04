@@ -65,21 +65,17 @@ std::string GenericSort::compute_string() const
   }
   else if (get_kind() == SortKind::FUNCTION)
   {
-    std::string name = "(";
     std::vector<Sort> domain_sorts = get_domain_sorts();
-    Sort codomain_sort = get_codomain_sort();
-    std::size_t num_args = domain_sorts.size();
-    for (std::size_t i = 0; i < num_args; i++)
+    std::string domain;
+    for (std::size_t i = 0; i < domain_sorts.size(); i++)
     {
       if (i > 0)
       {
-        name += " ";
+        domain += " ";
       }
-      name += domain_sorts[i]->to_string();
+      domain += domain_sorts[i]->to_string();
     }
-    name += ") ";
-    name += codomain_sort->to_string();
-    return name;
+    return "(" + domain + ") " + get_codomain_sort()->to_string();
   }
   else if (get_kind() == SortKind::UNINTERPRETED)
   {

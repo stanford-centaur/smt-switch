@@ -459,8 +459,6 @@ std::size_t SmtLibReader::current_scope() const
 
 Term SmtLibReader::lookup_symbol(const std::string & sym) const
 {
-  Term symbol_term;
-
   if (sym == "true")
   {
     return solver_->make_term(true);
@@ -470,19 +468,14 @@ Term SmtLibReader::lookup_symbol(const std::string & sym) const
     return solver_->make_term(false);
   }
 
+  // check scoped variables before global symbols
+  // shadowing semantics
+  Term symbol_term;
   if (current_scope())
   {
-    // check scoped variables before global symbols
-    // shadowing semantics
     symbol_term = arg_param_map_.get_symbol(sym);
-    if (symbol_term)
-    {
-      return symbol_term;
-    }
   }
-
-  symbol_term = global_symbols_.get_symbol(sym);
-  return symbol_term;
+  return symbol_term ? symbol_term : global_symbols_.get_symbol(sym);
 }
 
 void SmtLibReader::new_symbol(const std::string & name, const Sort & sort)

@@ -156,7 +156,6 @@ Result BzlaInterpolator::compute_seq_interpolants(
     return Result::unknown("Interpolation failure");
   }
 
-  Result r = Result::unsat();
   std::vector<std::vector<bitwuzla::Term>> partitions;
   for (size_t i = 0, n = formulae.size() - 1; i < n; ++i)
   {
@@ -175,15 +174,14 @@ Result BzlaInterpolator::compute_seq_interpolants(
   // the interpolants belong to the term manager of the formulae
   const std::shared_ptr<BzlaTermManager> & formulae_tm =
       backend::pointer_cast<BzlaTerm>(formulae.at(0))->tm;
+  bool failed = false;
   for (const auto & itp : itps)
   {
     if (itp.is_null())
     {
       Term nullterm;
       out_I.push_back(nullterm);
-      r = Result::unknown(
-          "Had at least one interpolation failure in "
-          "get_sequence_interpolants.");
+      failed = true;
     }
     else
     {
@@ -191,7 +189,10 @@ Result BzlaInterpolator::compute_seq_interpolants(
     }
   }
 
-  return r;
+  return failed ? Result::unknown(
+                      "Had at least one interpolation failure in "
+                      "get_sequence_interpolants.")
+                : Result::unsat();
 #endif
 }
 

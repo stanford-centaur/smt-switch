@@ -849,7 +849,35 @@ Term Yices2Solver::get_value(const Term & t) const
         "Last call to check_sat was not sat, cannot get a model");
   }
 
-  if (!yices_term_is_function(yterm->term))
+  Term res;
+  if (yices_term_is_function(yterm->term))
+  {
+    Sort sort = t->get_sort();
+    if (sort->get_kind() != SortKind::ARRAY)
+    {
+      throw NotImplementedException(
+          "Yices2 can't turn the value of a function into a term, as "
+          "yices_get_value_as_term fails for a function type; use get_value "
+          "on an application of it instead");
+    }
+    // an array is a function to Yices, so yices_get_value_as_term refuses it
+    // too, but its model can be read entry by entry
+    if (t->is_value())
+    {
+      res = t;
+    }
+    else
+    {
+      Term base;
+      UnorderedTermMap entries = get_array_values(t, base);
+      res = make_term(base, sort);
+      for (const auto & [index, element] : entries)
+      {
+        res = make_term(Op::Store, res, index, element);
+      }
+    }
+  }
+  else
   {
     term_t value = yices_get_value_as_term(model.get(), yterm->term);
     if (value == NULL_TERM)
@@ -860,28 +888,7 @@ Term Yices2Solver::get_value(const Term & t) const
                                     + yterm->to_string()
                                     + " in a model: " + get_yices2_error());
     }
-    return std::make_shared<Yices2Term>(value);
-  }
-  Sort sort = t->get_sort();
-  if (sort->get_kind() != SortKind::ARRAY)
-  {
-    throw NotImplementedException(
-        "Yices2 can't turn the value of a function into a term, as "
-        "yices_get_value_as_term fails for a function type; use get_value on "
-        "an application of it instead");
-  }
-  // an array is a function to Yices, so yices_get_value_as_term refuses it
-  // too, but its model can be read entry by entry
-  if (t->is_value())
-  {
-    return t;
-  }
-  Term base;
-  UnorderedTermMap entries = get_array_values(t, base);
-  Term res = make_term(base, sort);
-  for (const auto & [index, element] : entries)
-  {
-    res = make_term(Op::Store, res, index, element);
+    res = std::make_shared<Yices2Term>(value);
   }
   return res;
 }

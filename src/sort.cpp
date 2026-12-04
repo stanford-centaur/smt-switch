@@ -146,32 +146,21 @@ std::string AbsSort::to_string() const
   }
   else if (sk == SortKind::BV)
   {
-    std::string res("(_ BitVec ");
-    res += std::to_string(get_width());
-    res += ")";
-    return res;
+    return "(_ BitVec " + std::to_string(get_width()) + ")";
   }
   else if (sk == SortKind::ARRAY)
   {
-    std::string res("(Array ");
-    res += get_indexsort()->to_string();
-    res += " ";
-    res += get_elemsort()->to_string();
-    res += ")";
-    return res;
+    return "(Array " + get_indexsort()->to_string() + " "
+           + get_elemsort()->to_string() + ")";
   }
   else if (sk == SortKind::FUNCTION)
   {
-    std::string res("(");
+    std::string domain;
     for (auto arg : get_domain_sorts())
     {
-      res += " ";
-      res += arg->to_string();
+      domain += " " + arg->to_string();
     }
-    res += ") -> (";
-    res += get_codomain_sort()->to_string();
-    res += ")";
-    return res;
+    return "(" + domain + ") -> (" + get_codomain_sort()->to_string() + ")";
   }
   else if (sk == SortKind::UNINTERPRETED)
   {
@@ -181,15 +170,12 @@ std::string AbsSort::to_string() const
     {
       return smtlib::quote_symbol(get_uninterpreted_name());
     }
-    std::string res("(");
-    res += smtlib::quote_symbol(get_uninterpreted_name());
+    std::string params;
     for (const Sort & s : param_sorts)
     {
-      res += " ";
-      res += s->to_string();
+      params += " " + s->to_string();
     }
-    res += ")";
-    return res;
+    return "(" + smtlib::quote_symbol(get_uninterpreted_name()) + params + ")";
   }
   else if (sk == SortKind::UNINTERPRETED_CONS)
   {

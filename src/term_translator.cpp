@@ -179,8 +179,7 @@ Sort TermTranslator::transfer_datatype_sort(const Sort & sort)
     }
     Sort res = term_builder->make_sort(decl);
     datatypes_in_progress.erase(name);
-    datatype_sorts[name] = res;
-    return res;
+    return datatype_sorts.emplace(name, res).first->second;
   }
   catch (...)
   {
@@ -437,47 +436,42 @@ Term TermTranslator::transfer_term(const Term & term, const SortKind sk)
   Term transferred_term = transfer_term(term);
   Sort transferred_sort = transferred_term->get_sort();
   SortKind transferred_sk = transferred_sort->get_kind();
-  if (transferred_sk == sk)
+  if (transferred_sk != sk)
   {
-    return transferred_term;
+    // only handles Bool <-> BV1, and Int <-> Real
+    // otherwise throws an exception
+    Sort sort;
+    // expect this to be the most common case
+    if (transferred_sk == SortKind::BV && transferred_sort->get_width() == 1
+        && sk == SortKind::BOOL)
+    {
+      sort = term_builder->make_sort(SortKind::BOOL);
+    }
+    else if (transferred_sk == SortKind::BOOL && sk == SortKind::BV)
+    {
+      sort = term_builder->make_sort(SortKind::BV, 1);
+    }
+    else if (transferred_sk == SortKind::INT && sk == SortKind::REAL)
+    {
+      sort = term_builder->make_sort(SortKind::REAL);
+    }
+    else if (transferred_sk == SortKind::REAL && sk == SortKind::INT)
+    {
+      sort = term_builder->make_sort(SortKind::INT);
+    }
+    else if (transferred_sk == SortKind::STRING)
+    {
+      sort = term_builder->make_sort(SortKind::STRING);
+    }
+    else
+    {
+      std::string msg("Cannot cast ");
+      msg += transferred_term->to_string() + " to " + to_string(sk);
+      throw IncorrectUsageException(msg);
+    }
+    transferred_term = term_builder->cast_term(transferred_term, sort);
   }
-
-  // only handles Bool <-> BV1, and Int <-> Real
-  // otherwise throws an exception
-
-  // expect this to be the most common case
-  if (transferred_sk == SortKind::BV && transferred_sort->get_width() == 1
-      && sk == SortKind::BOOL)
-  {
-    Sort sort = term_builder->make_sort(SortKind::BOOL);
-    return term_builder->cast_term(transferred_term, sort);
-  }
-  else if (transferred_sk == SortKind::BOOL && sk == SortKind::BV)
-  {
-    Sort sort = term_builder->make_sort(SortKind::BV, 1);
-    return term_builder->cast_term(transferred_term, sort);
-  }
-  else if (transferred_sk == SortKind::INT && sk == SortKind::REAL)
-  {
-    Sort sort = term_builder->make_sort(SortKind::REAL);
-    return term_builder->cast_term(transferred_term, sort);
-  }
-  else if (transferred_sk == SortKind::REAL && sk == SortKind::INT)
-  {
-    Sort sort = term_builder->make_sort(SortKind::INT);
-    return term_builder->cast_term(transferred_term, sort);
-  }
-  else if (transferred_sk == SortKind::STRING)
-  {
-    Sort sort = term_builder->make_sort(SortKind::STRING);
-    return term_builder->cast_term(transferred_term, sort);
-  }
-  else
-  {
-    std::string msg("Cannot cast ");
-    msg += transferred_term->to_string() + " to " + to_string(sk);
-    throw IncorrectUsageException(msg);
-  }
+  return transferred_term;
 }
 
 UnorderedTermMap & TermTranslator::get_cache() { return cache; }
@@ -547,8 +541,7 @@ std::string TermTranslator::infixize_rational(const std::string smtlib) const
   };
   drop_point_zeros(new_up);
   drop_point_zeros(new_down);
-  std::string new_string = new_up + " " + op + " " + new_down;
-  return new_string;
+  return new_up + " " + op + " " + new_down;
 }
 
 Term TermTranslator::value_from_smt2(const std::string val,

@@ -101,17 +101,17 @@ class NaryTests : public testing::Test,
   Term from_binary(Op::Kind kind, const TermVec & args)
   {
     std::size_t n = args.size();
+    Term result;
+    TermVec conjuncts;
     if (kind == Op::Implies)
     {
-      Term result = args[n - 1];
+      result = args[n - 1];
       for (std::size_t i = n - 1; i > 0; --i)
       {
         result = s->make_term(kind, args[i - 1], result);
       }
-      return result;
     }
-    TermVec conjuncts;
-    if (kind == Op::Distinct)
+    else if (kind == Op::Distinct)
     {
       for (std::size_t i = 0; i < n; ++i)
       {
@@ -132,19 +132,21 @@ class NaryTests : public testing::Test,
     }
     else
     {
-      Term result = args[0];
+      result = args[0];
       for (std::size_t i = 1; i < n; ++i)
       {
         result = s->make_term(kind, result, args[i]);
       }
-      return result;
     }
-    Term conjunction = conjuncts.at(0);
-    for (std::size_t i = 1; i < conjuncts.size(); ++i)
+    if (!conjuncts.empty())
     {
-      conjunction = s->make_term(Op::And, conjunction, conjuncts[i]);
+      result = conjuncts[0];
+      for (std::size_t i = 1; i < conjuncts.size(); ++i)
+      {
+        result = s->make_term(Op::And, result, conjuncts[i]);
+      }
     }
-    return conjunction;
+    return result;
   }
 
   /** Makes n new symbols of the given sort */

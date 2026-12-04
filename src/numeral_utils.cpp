@@ -222,17 +222,19 @@ unsigned numeral_digit(char c)
  */
 std::string digits_to_decimal(const std::string & digits, unsigned base)
 {
+  std::string dec;
   if (digits.empty())
   {
-    return "";
+    return dec;
   }
-  std::string dec = "0";
+  dec = "0";
   for (char c : digits)
   {
     unsigned digit = numeral_digit(c);
     if (digit >= base)
     {
-      return "";
+      dec.clear();
+      return dec;
     }
     // dec = dec * base + digit
     unsigned carry = digit;

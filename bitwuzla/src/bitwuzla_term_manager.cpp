@@ -61,14 +61,13 @@ bitwuzla::Sort BzlaTermManager::add_instance(
     key.second.push_back(p.id());
   }
   auto it = uninterp_sort_cache.find(key);
-  if (it != uninterp_sort_cache.end())
+  if (it == uninterp_sort_cache.end())
   {
-    return it->second;
+    bitwuzla::Sort sort = mk_uninterpreted_sort(symbol);
+    it = uninterp_sort_cache.emplace(std::move(key), sort).first;
+    uninterp_sort_info.emplace(sort.id(), SortInstance{ constructor, params });
   }
-  bitwuzla::Sort sort = mk_uninterpreted_sort(symbol);
-  uninterp_sort_cache.emplace(std::move(key), sort);
-  uninterp_sort_info.emplace(sort.id(), SortInstance{ constructor, params });
-  return sort;
+  return it->second;
 }
 
 bool BzlaTermManager::is_instance(const bitwuzla::Sort & sort) const

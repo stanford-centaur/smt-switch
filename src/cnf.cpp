@@ -790,10 +790,7 @@ Term convert(Term formula, SmtSolver s)
     }
   }
   // taking the and of all clauses generated to create the cnf
-  Term ret = s->make_term(Op::And, clauses);
-  ret = s->make_term(Op::And, parent, ret);
-
-  return ret;
+  return s->make_term(Op::And, parent, s->make_term(Op::And, clauses));
 }
 
 }  // namespace smt::cnf

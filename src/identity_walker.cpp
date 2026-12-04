@@ -76,10 +76,7 @@ Term IdentityWalker::visit(Term & term)
     if (res == VisitResult::Abort)
     {
       // visit_term requested an abort
-      // return the mapping if it has been cached already
-      Term cached = term;
-      query_cache(term, cached);
-      return cached;
+      break;
     }
 
     if (preorder_)
