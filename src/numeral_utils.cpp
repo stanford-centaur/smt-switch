@@ -123,6 +123,11 @@ void parse_smtlib_int(const std::string & s,
 /** Interprets the low `width` bits of `value` in two's complement. */
 std::int64_t to_twos_complement(std::uint64_t value, std::uint64_t width)
 {
+  // the one value of width 0
+  if (width == 0)
+  {
+    return 0;
+  }
   const std::uint64_t sign_bit = std::uint64_t(1) << (width - 1);
   if ((value & sign_bit) == 0)
   {
@@ -142,7 +147,7 @@ std::int64_t to_twos_complement(std::uint64_t value, std::uint64_t width)
 
 void check_bit_string(const std::string & bits)
 {
-  if (bits.empty() || bits.find_first_not_of("01") != std::string::npos)
+  if (bits.find_first_not_of("01") != std::string::npos)
   {
     throw IncorrectUsageException("Can't convert " + bits
                                   + " to an integer: it is not a bit string");
@@ -373,10 +378,11 @@ std::vector<std::uint32_t> value_words(const std::string & val,
       ++magnitude_bits;
     }
   }
-  // a magnitude of all width bits only fits negated, as -2^(width - 1):
-  // a single bit in the last word, and every word below it zero
+  // a magnitude of all of a positive width's bits only fits negated, as
+  // -2^(width - 1): a single bit in the last word, and every word below it
+  // zero
   if (too_wide || magnitude_bits > width
-      || (negative && magnitude_bits == width
+      || (negative && width > 0 && magnitude_bits == width
           && ((words.back() & (words.back() - 1)) != 0
               || std::count(words.begin(), words.end() - 1, 0u)
                      != static_cast<std::ptrdiff_t>(words.size() - 1))))
@@ -464,6 +470,11 @@ std::uint64_t AbsSmtSolver::bv_value_to_uint64(const std::string & val,
                                                std::uint64_t width)
 {
   std::vector<std::uint32_t> words = bv_value_to_words(val, base, width);
+  if (words.empty())
+  {
+    // the one value of width 0
+    return 0;
+  }
   return words.size() > 1 ? std::uint64_t{ words[1] } << 32 | words[0]
                           : words[0];
 }
@@ -610,7 +621,8 @@ std::string bv_to_bits(const std::string & s)
 {
   const std::string text = trim_spaces(s);
   std::string bits;
-  if (text.substr(0, 2) == "#b")
+  // a binary or hexadecimal literal has at least one digit
+  if (text.size() > 2 && text.substr(0, 2) == "#b")
   {
     bits = text.substr(2);
     if (bits.find_first_not_of("01") != std::string::npos)
@@ -618,7 +630,7 @@ std::string bv_to_bits(const std::string & s)
       throw not_a_bv_value(s);
     }
   }
-  else if (text.substr(0, 2) == "#x")
+  else if (text.size() > 2 && text.substr(0, 2) == "#x")
   {
     for (char c : text.substr(2))
     {
@@ -668,7 +680,7 @@ std::string bv_to_bits(const std::string & s)
       }
     }
   }
-  if (bits.empty())
+  else
   {
     throw not_a_bv_value(s);
   }

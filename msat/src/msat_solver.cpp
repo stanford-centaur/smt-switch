@@ -186,6 +186,11 @@ msat_term ext_msat_make_bv_smod(msat_env e, msat_term s, msat_term t)
   {
     throw IncorrectUsageException("Expecting a bit-vector type in bvsmod");
   }
+  // the one value of width 0, which has no sign bit to read
+  if (width == 0)
+  {
+    return msat_make_bv_int_number(e, 0, 0);
+  }
 
   msat_term one_1bit = msat_make_bv_int_number(e, 1, 1);
   msat_term zero_1bit = msat_make_bv_int_number(e, 0, 1);

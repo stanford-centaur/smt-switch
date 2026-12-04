@@ -13,6 +13,7 @@
 
 #include <chrono>
 #include <cstddef>
+#include <cstdint>
 #include <future>
 #include <memory>
 #include <string>
@@ -33,7 +34,9 @@ namespace {
 TEST(Yices2Exceptions, LaterCallsDoNotReportAnEarlierError)
 {
   SmtSolver s = Yices2SolverFactory::create(false);
-  EXPECT_THROW(s->make_sort(SortKind::BV, 0), IncorrectUsageException);
+  // wider than the widest bit-vector Yices2 makes
+  EXPECT_THROW(s->make_sort(SortKind::BV, std::uint64_t{ 1 } << 31),
+               IncorrectUsageException);
   EXPECT_NO_THROW(s->make_sort(SortKind::BV, 4));
 
   SmtSolver fresh = Yices2SolverFactory::create(false);

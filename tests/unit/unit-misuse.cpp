@@ -148,16 +148,6 @@ TEST_P(Misuse, UnsatAssumptionsAfterAssert)
   EXPECT_THROW(s->get_unsat_assumptions(core), IncorrectUsageException);
 }
 
-TEST_P(Misuse, ZeroWidthBitVector)
-{
-  solvers::Kind kind = GetParam().solver_kind;
-  if (kind == solvers::MSAT || kind == solvers::GENERIC)
-  {
-    GTEST_SKIP() << "the backend makes a bit-vector sort of width 0";
-  }
-  EXPECT_THROW(s->make_sort(SortKind::BV, 0), IncorrectUsageException);
-}
-
 INSTANTIATE_TEST_SUITE_P(
     ,
     Misuse,
