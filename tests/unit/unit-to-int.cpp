@@ -488,6 +488,21 @@ TEST(ToIntParsing, IndexedBVOutOfRange)
   EXPECT_THROW(smtlib::bv_to_int64("(_ bv16 4)"), IncorrectUsageException);
 }
 
+TEST(ToIntParsing, WidthZero)
+{
+  // the one value of width 0
+  EXPECT_EQ(smtlib::bv_to_bits("(_ bv0 0)"), "");
+  EXPECT_EQ(smtlib::bv_to_uint64("(_ bv0 0)"), 0u);
+  EXPECT_EQ(smtlib::bv_to_int64("(_ bv0 0)"), 0);
+  EXPECT_THROW(smtlib::bv_to_bits("(_ bv1 0)"), IncorrectUsageException);
+}
+
+TEST(ToIntParsing, LiteralWithoutDigits)
+{
+  EXPECT_THROW(smtlib::bv_to_bits("#b"), IncorrectUsageException);
+  EXPECT_THROW(smtlib::bv_to_bits("#x"), IncorrectUsageException);
+}
+
 TEST(ToIntParsing, BVToBits)
 {
   EXPECT_EQ(smtlib::bv_to_bits("#b0101"), "0101");
