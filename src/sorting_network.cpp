@@ -8,6 +8,7 @@
 #include "smt-switch/sorting_network.h"
 
 #include <cstddef>
+#include <iterator>
 #include <memory>
 #include <string>
 #include <vector>
@@ -145,10 +146,10 @@ TermVec SortingNetwork::sorting_network_rec(const TermVec & unsorted) const
     return sort_two(unsorted[0], unsorted[1]);
   }
 
-  std::size_t pivot = len / 2;
-  auto begin = unsorted.begin();
-  TermVec left_vec(begin, begin + pivot);
-  TermVec right_vec(begin + pivot, unsorted.end());
+  auto middle =
+      std::next(unsorted.begin(), static_cast<std::ptrdiff_t>(len / 2));
+  TermVec left_vec(unsorted.begin(), middle);
+  TermVec right_vec(middle, unsorted.end());
 
   TermVec left_res = sorting_network_rec(left_vec);
   TermVec right_res = sorting_network_rec(right_vec);

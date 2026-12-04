@@ -349,7 +349,8 @@ Result AbsSmtInterpolator::sequence_from_interpolants(const TermVec & formulae,
       out_I.push_back(Term());
       continue;
     }
-    TermVec rest(formulae.begin() + i + 1, formulae.end());
+    TermVec rest(formulae.begin() + static_cast<std::ptrdiff_t>(i + 1),
+                 formulae.end());
     Term B = rest.size() == 1 ? rest.front() : make_term(Op::And, rest);
     Term A =
         i == 0 ? formulae[i] : make_term(Op::And, out_I[i - 1], formulae[i]);

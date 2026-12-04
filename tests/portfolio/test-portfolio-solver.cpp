@@ -8,6 +8,7 @@
  */
 #include <gtest/gtest.h>
 
+#include <cstddef>
 #include <memory>
 #include <string>
 #include <unordered_set>
@@ -119,10 +120,10 @@ TEST(PortfolioSolver, TwoPortfoliosFindSat)
   s->set_opt("produce-models", "true");
   Sort bvsort = s->make_sort(SortKind::BV, 10);
 
-  int pg = 50;
+  std::size_t pg = 50;
 
   std::vector<Term> nts;
-  for (int i = 0; i < pg; ++i)
+  for (std::size_t i = 0; i < pg; ++i)
   {
     Term x = s->make_symbol("x" + std::to_string(i), bvsort);
     nts.push_back(x);
@@ -130,9 +131,9 @@ TEST(PortfolioSolver, TwoPortfoliosFindSat)
 
   Term ten24 = s->make_term(256, bvsort);
   std::vector<Term> neqs;
-  for (int i = 0; i < pg; ++i)
+  for (std::size_t i = 0; i < pg; ++i)
   {
-    for (int j = 0; j < pg; ++j)
+    for (std::size_t j = 0; j < pg; ++j)
     {
       if (i != j)
       {

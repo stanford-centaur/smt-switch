@@ -187,7 +187,7 @@ TEST_P(ToIntBVTests, MadeFromInt64)
 
 TEST_P(ToIntBVTests, WideValueThatFits)
 {
-  for (uint64_t width : { 65, 128, 1024 })
+  for (uint64_t width : { 65u, 128u, 1024u })
   {
     Sort sort = s->make_sort(SortKind::BV, width);
     for (const Term & v : with_model_value(s->make_term("2", sort, 10)))
@@ -221,7 +221,7 @@ TEST_P(ToIntBVTests, WideValueThatFits)
 
 TEST_P(ToIntBVTests, WideValueThatDoesNotFit)
 {
-  for (uint64_t width : { 65, 128, 1024 })
+  for (uint64_t width : { 65u, 128u, 1024u })
   {
     Sort sort = s->make_sort(SortKind::BV, width);
     const char * const values[] = { "18446744073709551616",

@@ -71,9 +71,10 @@ UnorderedTermMap assignment(const SmtSolver & solver,
     uint64_t size = domain_size(sort);
     uint64_t value = index % size;
     index /= size;
-    values[symbol] = sort->get_kind() == SortKind::BOOL
-                         ? solver->make_term(value != 0)
-                         : solver->make_term(value, sort);
+    values[symbol] =
+        sort->get_kind() == SortKind::BOOL
+            ? solver->make_term(value != 0)
+            : solver->make_term(static_cast<std::int64_t>(value), sort);
   }
   return values;
 }

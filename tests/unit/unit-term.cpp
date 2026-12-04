@@ -499,7 +499,7 @@ TEST_P(NegativeBVTests, OutOfRangeThrows)
 // An 8-bit string may be read unsigned or signed, so -128..255 fit.
 TEST_P(NegativeBVTests, UnsignedStringsAtTheEndsOfTheRange)
 {
-  for (int base : { 2, 10, 16 })
+  for (std::uint64_t base : { 2u, 10u, 16u })
   {
     SCOPED_TRACE("base " + std::to_string(base));
     const char * max = base == 2 ? "11111111" : base == 10 ? "255" : "ff";
@@ -515,7 +515,7 @@ TEST_P(NegativeBVTests, SignedStringsAtTheEndsOfTheRange)
   {
     GTEST_SKIP() << "Bitwuzla rejects negative base 2 and 16 strings";
   }
-  for (int base : { 2, 10, 16 })
+  for (std::uint64_t base : { 2u, 10u, 16u })
   {
     SCOPED_TRACE("base " + std::to_string(base));
     const char * min = base == 2 ? "-10000000" : base == 10 ? "-128" : "-80";

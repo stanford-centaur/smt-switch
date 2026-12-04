@@ -9,6 +9,7 @@
 #include <gtest/gtest.h>
 
 #include <cstddef>
+#include <cstdint>
 #include <memory>
 #include <sstream>
 #include <string>
@@ -185,8 +186,8 @@ TEST_P(ItpTests, SequenceInterpolantsOfAnUnrolling)
   // cvc5 takes a while for the deeper bit-vector unrollings
   bool cvc5_bv = GetParam().kind == interpolators::CVC5
                  && GetParam().theory == SolverAttribute::THEORY_BV;
-  int max_k = cvc5_bv ? 3 : 5;
-  for (int k = 2; k <= max_k; ++k)
+  std::size_t max_k = cvc5_bv ? 3 : 5;
+  for (std::size_t k = 2; k <= max_k; ++k)
   {
     SmtInterpolator s = interpolators::create(GetParam().kind);
     Sort srt = GetParam().theory == SolverAttribute::THEORY_INT
@@ -194,7 +195,7 @@ TEST_P(ItpTests, SequenceInterpolantsOfAnUnrolling)
                    : s->make_sort(SortKind::BV, 8);
     Term one = s->make_term(1, srt);
     TermVec a, b;
-    for (int i = 0; i <= k; ++i)
+    for (std::size_t i = 0; i <= k; ++i)
     {
       a.push_back(s->make_symbol("a" + std::to_string(i), srt));
       b.push_back(s->make_symbol("b" + std::to_string(i), srt));
@@ -203,7 +204,7 @@ TEST_P(ItpTests, SequenceInterpolantsOfAnUnrolling)
     TermVec formulae{ s->make_term(Op::And,
                                    s->make_term(Op::Equal, a[0], zero),
                                    s->make_term(Op::Equal, b[0], zero)) };
-    for (int i = 0; i < k; ++i)
+    for (std::size_t i = 0; i < k; ++i)
     {
       Term step_a = s->make_term(
           Op::And,
@@ -216,7 +217,9 @@ TEST_P(ItpTests, SequenceInterpolantsOfAnUnrolling)
       formulae.push_back(s->make_term(Op::Or, step_a, step_b));
     }
     formulae.push_back(
-        s->make_term(gt, s->make_term(add, a[k], b[k]), s->make_term(k, srt)));
+        s->make_term(gt,
+                     s->make_term(add, a[k], b[k]),
+                     s->make_term(static_cast<std::int64_t>(k), srt)));
     TermVec interpolants;
     ASSERT_TRUE(s->get_sequence_interpolants(formulae, interpolants).is_unsat())
         << "k = " << k;

@@ -231,12 +231,12 @@ Op::Kind to_op_kind(cvc5::Kind kind)
 {
   const int i = static_cast<int>(kind) - first_kind;
   if (i < 0 || static_cast<std::size_t>(i) >= num_kinds
-      || op_kind_table.op_kinds[i] == Op::NONE)
+      || op_kind_table.op_kinds[static_cast<std::size_t>(i)] == Op::NONE)
   {
     throw NotImplementedException(
         "smt-switch has no operator for the cvc5 Kind " + std::to_string(kind));
   }
-  return op_kind_table.op_kinds[i];
+  return op_kind_table.op_kinds[static_cast<std::size_t>(i)];
 }
 
 /** The cvc5 kind of the applications of k
@@ -249,7 +249,7 @@ cvc5::Kind to_cvc5_kind(Op::Kind k)
     throw IncorrectUsageException("cvc5 has no kind for the operator kind "
                                   + std::to_string(static_cast<int>(k)));
   }
-  return kind_pairs[k - 1].second;
+  return kind_pairs[static_cast<std::size_t>(k) - 1].second;
 }
 
 /** The application of op to children, made by tm. A quantifier binds its

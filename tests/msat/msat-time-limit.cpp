@@ -11,6 +11,7 @@
 #include <gtest/gtest.h>
 
 #include <cstddef>
+#include <iterator>
 #include <memory>
 #include <string>
 #include <vector>
@@ -71,11 +72,10 @@ TEST(MsatTimeLimit, StopsAnInterpolationQuery)
   SmtInterpolator s = MsatSolverFactory::create_interpolator();
   s->set_opt("time-limit", "0.1");
   TermVec distincts = pigeonhole(*s);
-  const size_t half = distincts.size() / 2;
-  Term A = s->make_term(Op::And,
-                        TermVec(distincts.begin(), distincts.begin() + half));
-  Term B =
-      s->make_term(Op::And, TermVec(distincts.begin() + half, distincts.end()));
+  auto middle = std::next(distincts.begin(),
+                          static_cast<std::ptrdiff_t>(distincts.size() / 2));
+  Term A = s->make_term(Op::And, TermVec(distincts.begin(), middle));
+  Term B = s->make_term(Op::And, TermVec(middle, distincts.end()));
   Term I;
   Result r = s->get_interpolant(A, B, I);
   EXPECT_TRUE(r.is_unknown());

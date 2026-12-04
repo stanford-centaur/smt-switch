@@ -77,9 +77,11 @@ set_property(
   SOURCE ${FLEX_SmtLibScanner_OUTPUTS}
   PROPERTY
     COMPILE_OPTIONS
+      -Wno-conversion
       -Wno-implicit-fallthrough
       -Wno-old-style-cast
       -Wno-sign-compare
+      -Wno-sign-conversion
       -Wno-strict-overflow
       -Wno-unused-macros
       -Wno-zero-as-null-pointer-constant

@@ -115,10 +115,12 @@ void BzlaSolver::set_opt(const std::string option, const std::string value)
   }
   if (option == "time-limit")
   {
+    // parse_time_limit gives a nonnegative limit
     options.set(bitwuzla::Option::TIME_LIMIT_PER,
-                std::chrono::duration_cast<std::chrono::milliseconds>(
-                    backend::parse_time_limit(value))
-                    .count());
+                static_cast<std::uint64_t>(
+                    std::chrono::duration_cast<std::chrono::milliseconds>(
+                        backend::parse_time_limit(value))
+                        .count()));
   }
   else if (!options.is_valid(option))
   {
