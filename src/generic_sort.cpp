@@ -444,14 +444,14 @@ SortVec DatatypeComponentSort::get_domain_sorts() const
   if (sk == SortKind::CONSTRUCTOR)
   {
     std::shared_ptr<GenericDatatype> gdt = dt_sort->get_generic_datatype();
-    for (int i = 0; i < gdt->get_num_constructors(); ++i)
+    for (std::size_t i = 0; i < gdt->get_num_constructors(); ++i)
     {
       std::shared_ptr<GenericDatatypeConstructorDecl> curr_con =
           std::static_pointer_cast<GenericDatatypeConstructorDecl>(
               gdt->get_cons_vector()[i]);
       if (curr_con->get_name() == name)
       {
-        for (int f = 0; f < curr_con->get_selector_count(); ++f)
+        for (std::size_t f = 0; f < curr_con->get_selector_count(); ++f)
         {
           domain_sorts.push_back(curr_con->get_selector_vector()[f].sort);
         }
@@ -488,7 +488,7 @@ void DatatypeComponentSort::set_selector_sort(Sort new_selector_sort)
   selector_sort = new_selector_sort;
 }
 
-int DatatypeComponentSort::get_num_selectors() const
+std::size_t DatatypeComponentSort::get_num_selectors() const
 {
   return dt_sort->get_generic_datatype()->get_num_selectors(name);
 }

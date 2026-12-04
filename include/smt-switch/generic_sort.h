@@ -163,7 +163,7 @@ class DatatypeComponentSort : public GenericSort
   SortVec get_domain_sorts() const override;
   Sort get_codomain_sort() const override;
   void set_selector_sort(Sort new_selector_sort);
-  int get_num_selectors() const;
+  std::size_t get_num_selectors() const;
   /** @return the name a constructor or selector was declared with, or that
    *  of the constructor a tester tests
    */

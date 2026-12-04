@@ -79,8 +79,8 @@ class LoggingDatatype : public AbsDatatype
   LoggingDatatype(Datatype wrapped,
                   Sort s,
                   std::shared_ptr<LoggingDatatypeDecl> d);
-  int get_num_constructors() const override;
-  int get_num_selectors(std::string cons) const override;
+  std::size_t get_num_constructors() const override;
+  std::size_t get_num_selectors(std::string cons) const override;
   std::vector<std::string> get_constructor_names() const override;
   std::vector<std::string> get_selector_names(
       const std::string & cons) const override;

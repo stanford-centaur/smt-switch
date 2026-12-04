@@ -62,12 +62,12 @@ LoggingDatatype::LoggingDatatype(Datatype wrapped,
 {
 }
 
-int LoggingDatatype::get_num_constructors() const
+std::size_t LoggingDatatype::get_num_constructors() const
 {
   return wrapped_datatype->get_num_constructors();
 }
 
-int LoggingDatatype::get_num_selectors(std::string cons) const
+std::size_t LoggingDatatype::get_num_selectors(std::string cons) const
 {
   return wrapped_datatype->get_num_selectors(std::move(cons));
 }

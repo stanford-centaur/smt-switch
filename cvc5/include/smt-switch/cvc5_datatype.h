@@ -65,8 +65,8 @@ class Cvc5Datatype : public AbsDatatype
 {
  public:
   explicit Cvc5Datatype(cvc5::Datatype t);
-  int get_num_constructors() const override;
-  int get_num_selectors(std::string cons) const override;
+  std::size_t get_num_constructors() const override;
+  std::size_t get_num_selectors(std::string cons) const override;
   std::vector<std::string> get_constructor_names() const override;
   std::vector<std::string> get_selector_names(
       const std::string & cons) const override;

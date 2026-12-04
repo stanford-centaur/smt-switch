@@ -1452,7 +1452,7 @@ Term GenericSolver::get_constructor(const Sort & s, std::string name) const
   std::shared_ptr<GenericDatatype> dt =
       backend::pointer_cast<GenericSort>(s)->get_generic_datatype();
   bool found = false;
-  for (int i = 0; i < dt->get_num_constructors(); ++i)
+  for (std::size_t i = 0; i < dt->get_num_constructors(); ++i)
   {
     if (std::static_pointer_cast<GenericDatatypeConstructorDecl>(
             dt->get_cons_vector()[i])
@@ -1480,7 +1480,7 @@ Term GenericSolver::get_tester(const Sort & s, std::string name) const
   std::shared_ptr<GenericDatatype> dt =
       backend::pointer_cast<GenericSort>(s)->get_generic_datatype();
   bool found = false;
-  for (int i = 0; i < dt->get_num_constructors(); ++i)
+  for (std::size_t i = 0; i < dt->get_num_constructors(); ++i)
   {
     if (std::static_pointer_cast<GenericDatatypeConstructorDecl>(
             dt->get_cons_vector()[i])
@@ -1515,14 +1515,14 @@ Term GenericSolver::get_selector(const Sort & s,
   bool found = false;
   Sort cons_sort =
       std::make_shared<DatatypeComponentSort>(SortKind::SELECTOR, name, s);
-  for (int i = 0; i < dt->get_num_constructors(); ++i)
+  for (std::size_t i = 0; i < dt->get_num_constructors(); ++i)
   {
     std::shared_ptr<GenericDatatypeConstructorDecl> curr_con =
         std::static_pointer_cast<GenericDatatypeConstructorDecl>(
             dt->get_cons_vector()[i]);
     if (curr_con->get_name() == con)
     {
-      for (int f = 0; f < curr_con->get_selector_count(); ++f)
+      for (std::size_t f = 0; f < curr_con->get_selector_count(); ++f)
       {
         if (((curr_con->get_selector_vector())[f]).name == name)
         {
