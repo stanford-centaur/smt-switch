@@ -10,6 +10,7 @@
 #include <gmp.h>  // IWYU pragma: keep (required by yices.h)
 #include <yices.h>
 
+#include <cstddef>
 #include <cstdint>
 #include <functional>
 #include <memory>
@@ -17,6 +18,7 @@
 #include <vector>
 
 #include "smt-switch/exceptions.h"
+#include "smt-switch/solver_utils.h"
 #include "smt-switch/yices2_instance_ref.h"
 
 namespace smt {
@@ -76,7 +78,8 @@ SortVec Yices2Sort::get_domain_sorts() const
   // one less because last is return sort.
   std::int32_t s_arity = yices_type_num_children(type) - 1;
   SortVec sorts;
-  sorts.reserve(s_arity);
+  sorts.reserve(
+      backend::from_solver<std::size_t>(s_arity, "a number of domain sorts"));
 
   for (std::int32_t i = 0; i < s_arity; i++)
   {

@@ -22,6 +22,13 @@ namespace smt {
 
 namespace {
 
+/** The n-th index of an indexed operator, which Z3 returns as an int */
+std::uint64_t decl_index(const z3::func_decl & decl, unsigned n)
+{
+  return backend::from_solver<std::uint64_t>(
+      Z3_get_decl_int_parameter(decl.ctx(), decl, n), "an operator index");
+}
+
 // Whether a Z3 expression is a literal, an abstract value, a constant array,
 // a constructor applied to values or a store of values
 bool is_z3_value(const z3::expr & term)
@@ -205,27 +212,19 @@ Op Z3Term::get_op() const
         return Op(Op::Distinct);
         // indexed
       case Z3_OP_EXTRACT: {
-        return Op(Op::Extract,
-                  Z3_get_decl_int_parameter(term.ctx(), decl, 0),
-                  Z3_get_decl_int_parameter(term.ctx(), decl, 1));
+        return Op(Op::Extract, decl_index(decl, 0), decl_index(decl, 1));
       }
       case Z3_OP_ZERO_EXT: {
-        return Op(Op::Zero_Extend,
-                  Z3_get_decl_int_parameter(term.ctx(), decl, 0));
+        return Op(Op::Zero_Extend, decl_index(decl, 0));
       }
       case Z3_OP_SIGN_EXT: {
-        return Op(Op::Sign_Extend,
-                  Z3_get_decl_int_parameter(term.ctx(), decl, 0));
+        return Op(Op::Sign_Extend, decl_index(decl, 0));
       }
       case Z3_OP_REPEAT: {
-        return Op(Op::Repeat, Z3_get_decl_int_parameter(term.ctx(), decl, 0));
+        return Op(Op::Repeat, decl_index(decl, 0));
       }
-      case Z3_OP_ROTATE_LEFT:
-        return Op(Op::Rotate_Left,
-                  Z3_get_decl_int_parameter(term.ctx(), decl, 0));
-      case Z3_OP_ROTATE_RIGHT:
-        return Op(Op::Rotate_Right,
-                  Z3_get_decl_int_parameter(term.ctx(), decl, 0));
+      case Z3_OP_ROTATE_LEFT: return Op(Op::Rotate_Left, decl_index(decl, 0));
+      case Z3_OP_ROTATE_RIGHT: return Op(Op::Rotate_Right, decl_index(decl, 0));
       case Z3_OP_INT2BV: {
         size_t out_width = decl.range().bv_size();
         return Op(Op::Int_To_BV, out_width);
@@ -243,8 +242,7 @@ Op Z3Term::get_op() const
         if (decl.name().str() == "divisible"
             && Z3_get_decl_num_parameters(term.ctx(), decl) == 1)
         {
-          return Op(Op::Divisible,
-                    Z3_get_decl_int_parameter(term.ctx(), decl, 0));
+          return Op(Op::Divisible, decl_index(decl, 0));
         }
         [[fallthrough]];
       default:

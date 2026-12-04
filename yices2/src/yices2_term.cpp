@@ -581,7 +581,8 @@ Term Yices2Term::get_child(std::size_t i) const
   else if (yices_term_constructor(term) == YICES_BIT_TERM)
   {
     // the Equal reading: ((_ extract i i) x) and then #b1
-    int32_t index = yices_proj_index(term);
+    uint32_t index =
+        backend::from_solver<uint32_t>(yices_proj_index(term), "a bit index");
     ret_term = pos == 0 ? yices_bvextract(yices_proj_arg(term), index, index)
                         : yices_bvconst_one(1);
   }
@@ -595,7 +596,8 @@ Term Yices2Term::get_child(std::size_t i) const
     uint32_t low = 0;
     uint32_t high = 0;
     term_t argument = extract_argument(term, low, high);
-    int32_t num_bits = yices_term_num_children(term);
+    uint32_t num_bits = backend::from_solver<uint32_t>(
+        yices_term_num_children(term), "a number of children");
     if (argument != NULL_TERM)
     {
       ret_term = argument;
@@ -613,9 +615,9 @@ Term Yices2Term::get_child(std::size_t i) const
       // the high child is the last one, and the low child is everything
       // below it, itself an array that is read the same way.
       std::vector<term_t> bits(num_bits);
-      for (int32_t bit = 0; bit < num_bits; bit++)
+      for (uint32_t bit = 0; bit < num_bits; bit++)
       {
-        bits[bit] = yices_term_child(term, bit);
+        bits[bit] = yices_term_child(term, static_cast<int32_t>(bit));
       }
       ret_term = pos == 0 ? yices_bvarray(1, &bits[num_bits - 1])
                           : yices_bvarray(num_bits - 1, bits.data());
