@@ -776,11 +776,11 @@ Term BoolectorSolver::make_param(const std::string name,
   // gives another node, with the given name at the end.
   BoolectorNode * n = boolector_param(btor.get(), btor_sort(sort), nullptr);
   Term param = std::make_shared<BoolectorTerm>(btor, n);
-  // a new node is never negated, so its id is positive
   std::string internal =
       backend::internal_name(
           "param",
-          static_cast<std::uint64_t>(boolector_get_node_id(btor.get(), n)))
+          backend::from_solver<std::uint64_t>(
+              boolector_get_node_id(btor.get(), n), "a node id"))
       + "_" + name;
   btor_node_set_symbol(
       btor.get(), BTOR_IMPORT_BOOLECTOR_NODE(n), internal.c_str());
