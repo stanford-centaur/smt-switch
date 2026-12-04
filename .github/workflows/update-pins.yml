@@ -50,11 +50,8 @@ jobs:
       pull-requests: write # to open the pull request
     env:
       GH_TOKEN: ${{ github.token }}
-      TITLE: >-
+      PR_TITLE: >-
         build: Update the ${{ matrix.pin }} pin to ${{ matrix.latest }}
-      NOTE: |-
-        Rewritten by ci-scripts/update-pins.sh, which also recorded the
-        SHA-256 of the archive the new tag serves.
       # One branch per pin, reused, so there is a single pull request
       # per dependency rather than one per version.
       BRANCH: chore/update-${{ matrix.pin }}-pin
@@ -99,7 +96,7 @@ jobs:
           BOT_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
         run: |
           git -c user.name="$BOT_NAME" -c user.email="$BOT_EMAIL" \
-            commit -s -a -m "$TITLE" -m "$NOTE"
+            commit -s -a -m "$PR_TITLE"
           git push --force origin "HEAD:$BRANCH"
       - name: Open or update the pull request
         if: steps.check.outputs.allowed == 'true'
@@ -107,7 +104,7 @@ jobs:
           CHANGES: ${{ matrix.changes }}
           NOTES: ${{ matrix.notes }}
         run: |
-          body=$NOTE
+          body=
           [[ -z $NOTES ]] || body+=$'\n\n'"Release notes: $NOTES"
           [[ -z $CHANGES ]] || body+=$'\n'"Changes: $CHANGES"
           existing=$(gh pr list -s all -H "$BRANCH" --json state \
@@ -118,4 +115,4 @@ jobs:
             action=create
           fi
           git switch "$BRANCH"
-          gh pr $action -t "$TITLE" -b "$body"
+          gh pr $action -t "$PR_TITLE" -b "$body"
