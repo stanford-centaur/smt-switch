@@ -76,21 +76,19 @@ bool Cvc5DatatypeConstructorDecl::less(const DatatypeConstructorDecl & d) const
 
 Cvc5Datatype::Cvc5Datatype(cvc5::Datatype t) : datatype(t) {}
 
-int Cvc5Datatype::get_num_constructors() const
+std::size_t Cvc5Datatype::get_num_constructors() const
 {
-  return backend::narrow<int>(datatype.getNumConstructors(),
-                              "a number of constructors");
+  return datatype.getNumConstructors();
 }
 
-int Cvc5Datatype::get_num_selectors(std::string cons) const
+std::size_t Cvc5Datatype::get_num_selectors(std::string cons) const
 {
   for (size_t i = 0; i != datatype.getNumConstructors(); i++)
   {
     cvc5::DatatypeConstructor ct = datatype[i];
     if (ct.getName() == cons)
     {
-      return backend::narrow<int>(ct.getNumSelectors(),
-                                  "a number of selectors");
+      return ct.getNumSelectors();
     }
   }
   throw IncorrectUsageException(datatype.getName() + "." + cons + " not found");

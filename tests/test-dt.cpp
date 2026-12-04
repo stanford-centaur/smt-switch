@@ -153,14 +153,14 @@ TEST_P(Datatypes, DatatypeDecl)
 
   std::shared_ptr<GenericDatatype> gdt =
       std::make_shared<GenericDatatype>(dt_decltest);
-  EXPECT_EQ(gdt->get_num_constructors(), 0);
+  EXPECT_EQ(gdt->get_num_constructors(), 0u);
 
   std::shared_ptr<GenericDatatypeConstructorDecl> cons2test =
       std::shared_ptr<GenericDatatypeConstructorDecl>(
           new GenericDatatypeConstructorDecl("constest"));
   gdt->add_constructor(cons2test);
-  EXPECT_EQ(gdt->get_num_constructors(), 1);
-  EXPECT_EQ(gdt->get_num_selectors("constest"), 0);
+  EXPECT_EQ(gdt->get_num_constructors(), 1u);
+  EXPECT_EQ(gdt->get_num_selectors("constest"), 0u);
   EXPECT_EQ(gdt->get_name(), "secondtestdt");
 
   DatatypeConstructorDecl nildecl = s->make_datatype_constructor_decl("nil");
@@ -230,9 +230,9 @@ TEST_P(Datatypes, DatatypeDecl)
   Result res = s->check_sat();
 
   EXPECT_EQ(listdt->get_name(), "list");
-  EXPECT_EQ(listdt->get_num_constructors(), 2);
-  EXPECT_EQ(listdt->get_num_selectors("cons"), 2);
-  EXPECT_EQ(listdt->get_num_selectors("nil"), 0);
+  EXPECT_EQ(listdt->get_num_constructors(), 2u);
+  EXPECT_EQ(listdt->get_num_selectors("cons"), 2u);
+  EXPECT_EQ(listdt->get_num_selectors("nil"), 0u);
   EXPECT_THAT(listdt->get_constructor_names(), ElementsAre("nil", "cons"));
   EXPECT_THAT(listdt->get_selector_names("cons"), ElementsAre("head", "tail"));
   EXPECT_TRUE(listdt->get_selector_names("nil").empty());

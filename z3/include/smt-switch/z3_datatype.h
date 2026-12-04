@@ -63,8 +63,8 @@ class Z3Datatype : public AbsDatatype
 {
  public:
   Z3Datatype(const std::shared_ptr<Z3Context> & ctx, z3::sort s);
-  int get_num_constructors() const override;
-  int get_num_selectors(std::string name) const override;
+  std::size_t get_num_constructors() const override;
+  std::size_t get_num_selectors(std::string name) const override;
   std::vector<std::string> get_constructor_names() const override;
   std::vector<std::string> get_selector_names(
       const std::string & cons) const override;

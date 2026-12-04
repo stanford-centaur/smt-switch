@@ -114,9 +114,9 @@ GenericDatatypeConstructorDecl::get_selector_vector() const
   return selector_vector;
 }
 
-int GenericDatatypeConstructorDecl::get_selector_count() const
+std::size_t GenericDatatypeConstructorDecl::get_selector_count() const
 {
-  return backend::narrow<int>(selector_vector.size(), "a number of selectors");
+  return selector_vector.size();
 }
 
 std::string GenericDatatypeConstructorDecl::get_dt_name() const
@@ -135,16 +135,15 @@ GenericDatatype::GenericDatatype(const DatatypeDecl & dt_declaration)
 {
 }
 
-int GenericDatatype::get_num_constructors() const
+std::size_t GenericDatatype::get_num_constructors() const
 {
-  return backend::narrow<int>(cons_decl_vector.size(),
-                              "a number of constructors");
+  return cons_decl_vector.size();
 }
 
-int GenericDatatype::get_num_selectors(std::string cons) const
+std::size_t GenericDatatype::get_num_selectors(std::string cons) const
 {
   // Used to keep track of the number of selectors in the constructor
-  int num_selectors = 0;
+  std::size_t num_selectors = 0;
   bool found = false;
   for (unsigned int i = 0; i < cons_decl_vector.size(); ++i)
   // Searches for a matching constructor
@@ -289,7 +288,7 @@ void GenericDatatype::change_sort_of_selector(const Sort new_sort)
         std::static_pointer_cast<GenericDatatypeConstructorDecl>(
             cons_decl_vector[i]);
     // For every selector
-    for (int f = 0; f < get_num_selectors(cons_cast->get_name()); ++f)
+    for (std::size_t f = 0; f < get_num_selectors(cons_cast->get_name()); ++f)
     {
       if (cons_cast->selector_vector[f].finalized == false)
       {

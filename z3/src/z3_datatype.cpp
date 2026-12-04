@@ -121,14 +121,14 @@ Z3Datatype::Z3Datatype(const std::shared_ptr<Z3Context> & ctx, z3::sort s)
 {
 }
 
-int Z3Datatype::get_num_constructors() const
+std::size_t Z3Datatype::get_num_constructors() const
 {
   return Z3_get_datatype_sort_num_constructors(*c, datatype);
 }
 
-int Z3Datatype::get_num_selectors(std::string name) const
+std::size_t Z3Datatype::get_num_selectors(std::string name) const
 {
-  for (int i = 0; i < get_num_constructors(); i++)
+  for (unsigned i = 0; i < get_num_constructors(); i++)
   {
     z3::func_decl cons{ *c, Z3_get_datatype_sort_constructor(*c, datatype, i) };
     if (cons.name().str() == name) return cons.arity();
@@ -140,7 +140,7 @@ int Z3Datatype::get_num_selectors(std::string name) const
 std::vector<std::string> Z3Datatype::get_constructor_names() const
 {
   std::vector<std::string> names;
-  for (int i = 0; i < get_num_constructors(); i++)
+  for (unsigned i = 0; i < get_num_constructors(); i++)
   {
     z3::func_decl cons{ *c, Z3_get_datatype_sort_constructor(*c, datatype, i) };
     names.push_back(cons.name().str());
@@ -151,7 +151,7 @@ std::vector<std::string> Z3Datatype::get_constructor_names() const
 std::vector<std::string> Z3Datatype::get_selector_names(
     const std::string & cons) const
 {
-  for (int i = 0; i < get_num_constructors(); i++)
+  for (unsigned i = 0; i < get_num_constructors(); i++)
   {
     z3::func_decl con{ *c, Z3_get_datatype_sort_constructor(*c, datatype, i) };
     if (con.name().str() == cons)
@@ -171,7 +171,7 @@ std::vector<std::string> Z3Datatype::get_selector_names(
 Sort Z3Datatype::get_selector_sort(const std::string & cons,
                                    const std::string & sel) const
 {
-  for (int i = 0; i < get_num_constructors(); i++)
+  for (unsigned i = 0; i < get_num_constructors(); i++)
   {
     z3::func_decl con{ *c, Z3_get_datatype_sort_constructor(*c, datatype, i) };
     if (con.name().str() != cons)

@@ -44,8 +44,8 @@ class AbsDatatype
  public:
   // defined in the .cpp to anchor the vtable
   virtual ~AbsDatatype();
-  virtual int get_num_constructors() const = 0;
-  virtual int get_num_selectors(std::string cons) const = 0;
+  virtual std::size_t get_num_constructors() const = 0;
+  virtual std::size_t get_num_selectors(std::string cons) const = 0;
   /** The names of the constructors, in the order they were declared
    *
    *  The solver's get_constructor and get_tester take these names.

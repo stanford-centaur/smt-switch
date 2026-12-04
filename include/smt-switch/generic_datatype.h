@@ -53,7 +53,7 @@ class GenericDatatypeConstructorDecl : public AbsDatatypeConstructorDecl
   void add_new_selector(const SelectorComponents & newSelector);
   std::vector<SelectorComponents> get_selector_vector() const;
   // Returns the size of selector_vector
-  int get_selector_count() const;
+  std::size_t get_selector_count() const;
   std::string get_dt_name() const;
 
  protected:
@@ -71,8 +71,8 @@ class GenericDatatype : public AbsDatatype
 {
  public:
   explicit GenericDatatype(const DatatypeDecl & dt_declaration);
-  int get_num_constructors() const override;
-  int get_num_selectors(std::string cons) const override;
+  std::size_t get_num_constructors() const override;
+  std::size_t get_num_selectors(std::string cons) const override;
   std::vector<std::string> get_constructor_names() const override;
   std::vector<std::string> get_selector_names(
       const std::string & cons) const override;
