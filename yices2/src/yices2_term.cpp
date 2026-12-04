@@ -29,6 +29,19 @@ namespace smt {
 
 namespace {
 
+/** The number of children Yices gives term
+ *  @throws SolverException if Yices reports an error
+ */
+uint32_t num_children(term_t term)
+{
+  int32_t n = yices_term_num_children(term);
+  if (n < 0)
+  {
+    Yices2InstanceRef::throw_error();
+  }
+  return static_cast<uint32_t>(n);
+}
+
 /** Returns a term as Yices prints it, in its own language and on one line,
  *  e.g. -5 or 1/2 for a constant
  */
@@ -212,7 +225,7 @@ Op Yices2Term::get_op() const
     // a single bit-vector monomial, (bv-mul c x), is still a sum, and reads
     // as BVMul over the coefficient and the term, as the arithmetic one does
     case YICES_BV_SUM:
-      return yices_term_num_children(term) == 1 ? Op(Op::BVMul) : Op(Op::BVAdd);
+      return num_children(term) == 1 ? Op(Op::BVMul) : Op(Op::BVAdd);
     case YICES_ARITH_FF_SUM: no_smt_switch_op(term);
     case YICES_ARITH_SUM:
       /* Arithmetic sums are represented as polynomials,
@@ -221,7 +234,7 @@ Op Yices2Term::get_op() const
        * (* -1 b) is still of type YICES_ARITH_SUM. To transfer this
        * term, you need to construct the multiply.
        */
-      return yices_term_num_children(term) == 1 ? Op(Op::Mult) : Op(Op::Plus);
+      return num_children(term) == 1 ? Op(Op::Mult) : Op(Op::Plus);
     // products
     // a bit-vector power, which no op gives, reads as BVMul over the base
     // and the rest of the power
@@ -230,7 +243,7 @@ Op Yices2Term::get_op() const
       {
         return Op(Op::BVMul);
       }
-      return yices_term_num_children(term) == 1 ? Op(Op::Pow) : Op(Op::Mult);
+      return num_children(term) == 1 ? Op(Op::Pow) : Op(Op::Mult);
     case YICES_UPDATE_TERM: return Op(Op::Store);
     case YICES_TUPLE_TERM: no_smt_switch_op(term);
     case YICES_FORALL_TERM: no_smt_switch_op(term);
@@ -246,7 +259,7 @@ Op Yices2Term::get_op() const
       // width-one vectors the iterator makes of them, split so that the two
       // children Concat takes are the top bit and the rest. One bit on its
       // own is the Ite that widens it.
-      return yices_term_num_children(term) == 1 ? Op(Op::Ite) : Op(Op::Concat);
+      return num_children(term) == 1 ? Op(Op::Ite) : Op(Op::Concat);
     }
     case YICES_ARITH_ROOT_ATOM: no_smt_switch_op(term);
     case YICES_CEIL: no_smt_switch_op(term);
@@ -286,7 +299,7 @@ bool Yices2Term::is_symbol() const
   // the test below covers it.
   // A parameter is a symbol too, though not a symbolic constant.
   term_constructor_t tc = yices_term_constructor(term);
-  return ((tc == YICES_UNINTERPRETED_TERM && yices_term_num_children(term) == 0)
+  return ((tc == YICES_UNINTERPRETED_TERM && num_children(term) == 0)
           || tc == YICES_VARIABLE);
 }
 
@@ -423,8 +436,8 @@ bool Yices2Term::to_bool() const
  */
 std::size_t Yices2Term::get_num_children() const
 {
-  int32_t num_children = yices_term_num_children(term);
-  if (num_children <= 0)
+  uint32_t yices_children = num_children(term);
+  if (yices_children == 0)
   {
     // atoms, and anything Yices does not consider composite, have none
     return 0;
@@ -460,15 +473,15 @@ std::size_t Yices2Term::get_num_children() const
       return 1;
     }
     // the Ite reading for one bit, and otherwise the two Concat takes
-    return num_children == 1 ? 3 : 2;
+    return yices_children == 1 ? 3 : 2;
   }
-  if (num_children == 1
+  if (yices_children == 1
       && (yices_term_is_sum(term) || yices_term_is_bvsum(term)
           || yices_term_is_product(term)))
   {
     return 2;
   }
-  return static_cast<std::size_t>(num_children);
+  return yices_children;
 }
 
 Term Yices2Term::get_child(std::size_t i) const
@@ -486,7 +499,7 @@ Term Yices2Term::get_child(std::size_t i) const
     term_t component;
     // the BVMul reading has the one component's coefficient and term as its
     // children; rebuilding the product would give back this very term
-    bool one_component = yices_term_num_children(term) == 1;
+    bool one_component = num_children(term) == 1;
     if (yices_bvsum_component(
             term, one_component ? 0 : pos, coeff.data(), &component)
         < 0)
@@ -509,7 +522,7 @@ Term Yices2Term::get_child(std::size_t i) const
     mpq_t coeff;
     mpq_init(coeff);
     term_t component;
-    if (yices_term_num_children(term) == 1)
+    if (num_children(term) == 1)
     {
       // the Mult reading: the coefficient, then the term it multiplies
       if (yices_sum_component(term, 0, coeff, &component) < 0)
@@ -536,7 +549,7 @@ Term Yices2Term::get_child(std::size_t i) const
   {
     term_t component;
     uint32_t exponent;
-    bool one_component = yices_term_num_children(term) == 1;
+    bool one_component = num_children(term) == 1;
     if (yices_product_component(
             term, one_component ? 0 : pos, &component, &exponent)
         < 0)
@@ -596,8 +609,11 @@ Term Yices2Term::get_child(std::size_t i) const
     uint32_t low = 0;
     uint32_t high = 0;
     term_t argument = extract_argument(term, low, high);
-    uint32_t num_bits = backend::from_solver<uint32_t>(
-        yices_term_num_children(term), "a number of children");
+    uint32_t num_bits = num_children(term);
+    if (num_bits == 0)
+    {
+      throw SolverException("Yices2 gave a bit-vector array with no bits");
+    }
     if (argument != NULL_TERM)
     {
       ret_term = argument;
