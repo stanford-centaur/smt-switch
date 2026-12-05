@@ -62,9 +62,10 @@ bool uses_uninterp_sort(const Sort & sort)
 
 }  // namespace
 
-TermTranslator::TermTranslator(const TermBuilder & s) : term_builder(s)
+TermTranslator::TermTranslator(const std::shared_ptr<const AbsTermBuilder> & s)
+    : term_builder(s)
 {
-  auto solver = std::dynamic_pointer_cast<AbsSmtSolver>(s);
+  auto solver = std::dynamic_pointer_cast<const AbsSmtSolver>(s);
   if (solver && solver->get_kind() == solvers::GENERIC)
   {
     throw NotImplementedException(
@@ -476,7 +477,8 @@ Term TermTranslator::transfer_term(const Term & term, const SortKind sk)
 
 UnorderedTermMap & TermTranslator::get_cache() { return cache; }
 
-const TermBuilder & TermTranslator::get_term_builder() const
+const std::shared_ptr<const AbsTermBuilder> & TermTranslator::get_term_builder()
+    const
 {
   return term_builder;
 }

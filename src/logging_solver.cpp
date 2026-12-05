@@ -418,7 +418,7 @@ Term LoggingSolver::make_term(const Term & val, const Sort & sort) const
   return res;
 }
 
-Term LoggingSolver::make_symbol(const std::string name, const Sort & sort)
+Term LoggingSolver::make_symbol(const std::string name, const Sort & sort) const
 {
   std::shared_ptr<LoggingSort> lsort = backend::pointer_cast<LoggingSort>(sort);
   Term wrapped_sym = wrapped_solver->make_symbol(name, lsort->wrapped_sort);

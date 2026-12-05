@@ -157,7 +157,7 @@ class AbsTermBuilder
    * @param sort the sort of this constant or function
    * @return the symbolic constant or function term
    */
-  virtual Term make_symbol(const std::string name, const Sort & sort) = 0;
+  virtual Term make_symbol(const std::string name, const Sort & sort) const = 0;
 
   /** Look up a symbol by name.
    *  If no symbol of that name has been declared, throws

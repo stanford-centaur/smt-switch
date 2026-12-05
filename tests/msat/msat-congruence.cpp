@@ -8,6 +8,7 @@
  */
 #include <gtest/gtest.h>
 
+#include <memory>
 #include <string>
 #include <unordered_set>
 

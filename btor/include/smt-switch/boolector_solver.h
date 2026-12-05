@@ -62,7 +62,7 @@ class BoolectorSolver : public AbsSmtSolver
                  const Sort & sort,
                  uint64_t base = 10) const override;
   Term make_term(const Term & val, const Sort & sort) const override;
-  Term make_symbol(const std::string name, const Sort & sort) override;
+  Term make_symbol(const std::string name, const Sort & sort) const override;
   Term get_symbol(const std::string & name) const override;
   Term make_param(const std::string name, const Sort & sort) const override;
   /* build a new term */
@@ -99,7 +99,8 @@ class BoolectorSolver : public AbsSmtSolver
   // of them is released, even past reset() or this solver's destruction
   std::shared_ptr<Btor> btor;
 
-  std::unordered_map<std::string, Term> symbol_table = {};
+  // mutable, as make_symbol, which records each symbol, is const
+  mutable std::unordered_map<std::string, Term> symbol_table = {};
 
   bool base_context_1 = false;
   ///< if set to true, do all solving at context 1 in the solver

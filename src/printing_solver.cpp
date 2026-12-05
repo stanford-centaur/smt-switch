@@ -256,7 +256,8 @@ Term PrintingSolver::make_term(const Term & val, const Sort & sort) const
   return wrapped_solver->make_term(val, sort);
 }
 
-Term PrintingSolver::make_symbol(const std::string name, const Sort & sort)
+Term PrintingSolver::make_symbol(const std::string name,
+                                 const Sort & sort) const
 {
   Term sym = wrapped_solver->make_symbol(name, sort);
   out_stream.get() << smtlib::declare_fun(sym) << std::endl;

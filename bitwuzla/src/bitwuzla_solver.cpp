@@ -599,7 +599,7 @@ Term BzlaSolver::make_term(const Term & val, const Sort & sort) const
   return std::make_shared<BzlaTerm>(tm, tm->mk_const_array(bsort, bterm));
 }
 
-Term BzlaSolver::make_symbol(const std::string name, const Sort & sort)
+Term BzlaSolver::make_symbol(const std::string name, const Sort & sort) const
 try
 {
   if (symbol_table.find(name) != symbol_table.end())

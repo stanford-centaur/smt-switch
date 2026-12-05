@@ -181,7 +181,8 @@ Term AbsSmtInterpolator::make_term(const Term & val, const Sort & sort) const
   return backend_solver->make_term(val, sort);
 }
 
-Term AbsSmtInterpolator::make_symbol(const std::string name, const Sort & sort)
+Term AbsSmtInterpolator::make_symbol(const std::string name,
+                                     const Sort & sort) const
 {
   return backend_solver->make_symbol(name, sort);
 }

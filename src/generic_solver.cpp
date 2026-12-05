@@ -1716,7 +1716,7 @@ Term GenericSolver::make_term(const Term & val, const Sort & sort) const
   return store_term(term);
 }
 
-Term GenericSolver::make_symbol(const std::string name, const Sort & sort)
+Term GenericSolver::make_symbol(const std::string name, const Sort & sort) const
 {
   refuse_internal_name(name, "symbol");
   // Bars only where SMT-LIB needs them, as they do not change the symbol
