@@ -57,7 +57,7 @@ class BzlaTerm : public AbsTerm
   // Getters for solver-specific objects
   // for interacting with third-party Bitwuzla-specific software
 
-  const bitwuzla::Term get_bitwuzla_term() const;
+  bitwuzla::Term get_bitwuzla_term() const;
 
  protected:
   std::size_t get_num_children() const override;
@@ -65,9 +65,9 @@ class BzlaTerm : public AbsTerm
 
   // the term manager that owns term, kept alive for as long as term is
   // (declared first, so that term is destroyed before it)
-  const std::shared_ptr<BzlaTermManager> tm;
+  std::shared_ptr<BzlaTermManager> tm;
   // the actual API level node that is used
-  const bitwuzla::Term term;
+  bitwuzla::Term term;
 
   friend class BzlaTermBuilder;
 };

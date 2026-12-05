@@ -349,6 +349,6 @@ Term BzlaTerm::get_child(std::size_t i) const
   return std::make_shared<BzlaTerm>(tm, term[i]);
 }
 
-const bitwuzla::Term BzlaTerm::get_bitwuzla_term() const { return term; }
+bitwuzla::Term BzlaTerm::get_bitwuzla_term() const { return term; }
 
 }  // namespace smt

@@ -46,17 +46,17 @@ class BzlaSort : public AbsSort
   // Getters for solver-specific objects
   // for interacting with third-party Bitwuzla-specific software
 
-  const bitwuzla::Sort get_bitwuzla_sort() const;
+  bitwuzla::Sort get_bitwuzla_sort() const;
 
  protected:
   // the term manager that owns sort, kept alive for as long as sort is
   // (declared first, so that sort is destroyed before it)
-  const std::shared_ptr<BzlaTermManager> tm;
+  std::shared_ptr<BzlaTermManager> tm;
   // objects from Bitwuzla API
-  const bitwuzla::Sort sort;
+  bitwuzla::Sort sort;
   // parametric sort emulation
-  const bool is_constructor = false;
-  const std::uint64_t constructor_id = 0;
+  bool is_constructor = false;
+  std::uint64_t constructor_id = 0;
 
   friend class BzlaTermBuilder;
 };

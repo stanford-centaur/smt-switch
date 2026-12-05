@@ -225,7 +225,7 @@ SortKind BzlaSort::get_kind() const
   }
 }
 
-const bitwuzla::Sort BzlaSort::get_bitwuzla_sort() const
+bitwuzla::Sort BzlaSort::get_bitwuzla_sort() const
 {
   if (is_constructor)
   {
