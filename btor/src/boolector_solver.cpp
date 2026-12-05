@@ -170,22 +170,12 @@ ScopedArrayModel::~ScopedArrayModel()
   }
 }
 
-// a new Boolector instance, deleted once the solver and every term and sort
-// made from it have let go of it
-std::shared_ptr<Btor> new_btor()
-{
-  return std::shared_ptr<Btor>(boolector_new(), [](Btor * b) {
-    boolector_release_all(b);
-    boolector_delete(b);
-  });
-}
-
 }  // namespace
 
 /* BoolectorSolver implementation */
 
 BoolectorSolver::BoolectorSolver()
-    : AbsSmtSolver(solvers::BTOR), btor(new_btor())
+    : AbsSmtSolver(solvers::BTOR), btor(std::make_shared<BoolectorInstance>())
 {
   // Boolector exits the process on an abort condition unless given an abort
   // callback, so throw instead. The callback is global, not per instance.
@@ -207,17 +197,21 @@ BoolectorSolver::BoolectorSolver()
     throw SolverException(text);
   };
   boolector_set_abort(throw_exception);
-  boolector_set_term(btor.get(), reached_deadline, this);
+  boolector_set_term(btor->get(), reached_deadline, this);
 }
 
 BoolectorSolver::~BoolectorSolver()
 {
   // a handle from get_btor() can outlive this solver, so its instance must
   // not call back into it
-  boolector_set_term(btor.get(), nullptr, nullptr);
+  boolector_set_term(btor->get(), nullptr, nullptr);
 }
 
-std::shared_ptr<Btor> BoolectorSolver::get_btor() { return btor; }
+std::shared_ptr<Btor> BoolectorSolver::get_btor()
+{
+  // shares ownership of the instance, so the handle keeps it alive
+  return std::shared_ptr<Btor>(btor, btor->get());
+}
 
 BoolectorSort BoolectorSolver::btor_sort(const Sort & s) const
 {
@@ -244,7 +238,7 @@ void BoolectorSolver::set_opt(const std::string option, const std::string value)
 {
   if (option == "produce-models")
   {
-    boolector_set_opt(btor.get(),
+    boolector_set_opt(btor->get(),
                       BTOR_OPT_MODEL_GEN,
                       backend::options::to_bool(option, value));
   }
@@ -257,7 +251,7 @@ void BoolectorSolver::set_opt(const std::string option, const std::string value)
           "Boolector gives unsat assumptions only when incremental, so it "
           "cannot turn off incremental while produce-unsat-assumptions is on");
     }
-    boolector_set_opt(btor.get(), BTOR_OPT_INCREMENTAL, on);
+    boolector_set_opt(btor->get(), BTOR_OPT_INCREMENTAL, on);
     incremental_off = !on;
   }
   else if (option == "produce-unsat-assumptions")
@@ -276,7 +270,7 @@ void BoolectorSolver::set_opt(const std::string option, const std::string value)
           "Boolector gives unsat assumptions only when incremental, which was "
           "turned off");
     }
-    boolector_set_opt(btor.get(), BTOR_OPT_INCREMENTAL, 1);
+    boolector_set_opt(btor->get(), BTOR_OPT_INCREMENTAL, 1);
     unsat_assumptions = true;
   }
   else if (option == "base-context-1")
@@ -285,7 +279,7 @@ void BoolectorSolver::set_opt(const std::string option, const std::string value)
     {
       base_context_1 = true;
       // pushed directly, so that the context level counts only the caller's
-      boolector_push(btor.get(), 1);
+      boolector_push(btor->get(), 1);
     }
   }
   else if (option == "time-limit")
@@ -295,16 +289,16 @@ void BoolectorSolver::set_opt(const std::string option, const std::string value)
   else
   {
     BtorOption opt;
-    for (opt = boolector_first_opt(btor.get());
-         boolector_has_opt(btor.get(), opt);
-         opt = boolector_next_opt(btor.get(), opt))
+    for (opt = boolector_first_opt(btor->get());
+         boolector_has_opt(btor->get(), opt);
+         opt = boolector_next_opt(btor->get(), opt))
     {
-      if (option == boolector_get_opt_lng(btor.get(), opt))
+      if (option == boolector_get_opt_lng(btor->get(), opt))
       {
         break;
       }
     }
-    if (!boolector_has_opt(btor.get(), opt))
+    if (!boolector_has_opt(btor->get(), opt))
     {
       throw NotImplementedException("Boolector does not support the option "
                                     + option);
@@ -327,7 +321,7 @@ void BoolectorSolver::set_opt(const std::string option, const std::string value)
           "the option "
           + option + ", not " + value);
     }
-    boolector_set_opt(btor.get(), opt, static_cast<std::uint32_t>(number));
+    boolector_set_opt(btor->get(), opt, static_cast<std::uint32_t>(number));
   }
 }
 
@@ -368,12 +362,12 @@ Term BoolectorSolver::make_term(bool b) const
   if (b)
   {
     return std::make_shared<BoolectorTerm>(btor,
-                                           boolector_const(btor.get(), "1"));
+                                           boolector_const(btor->get(), "1"));
   }
   else
   {
     return std::make_shared<BoolectorTerm>(btor,
-                                           boolector_const(btor.get(), "0"));
+                                           boolector_const(btor->get(), "0"));
   }
 }
 
@@ -384,7 +378,7 @@ Term BoolectorSolver::make_term(int64_t i, const Sort & sort) const
   if (backend::fits_in<int32_t>(i))
   {
     return std::make_shared<BoolectorTerm>(
-        btor, boolector_int(btor.get(), static_cast<int32_t>(i), bs));
+        btor, boolector_int(btor->get(), static_cast<int32_t>(i), bs));
   }
   // boolector_int takes an int32_t, so write out the bits it would give a
   // wider value: truncated to the width, or sign-extended to it
@@ -396,7 +390,7 @@ Term BoolectorSolver::make_term(int64_t i, const Sort & sort) const
     bits[width - 1 - k] = bit ? '1' : '0';
   }
   return std::make_shared<BoolectorTerm>(
-      btor, boolector_const(btor.get(), bits.c_str()));
+      btor, boolector_const(btor->get(), bits.c_str()));
 }
 
 Term BoolectorSolver::make_term(std::string val,
@@ -408,7 +402,7 @@ Term BoolectorSolver::make_term(std::string val,
   // out the bits of the value and build that
   std::string bits = bv_value_to_bits(val, base, sort);
   return std::make_shared<BoolectorTerm>(
-      btor, boolector_const(btor.get(), bits.c_str()));
+      btor, boolector_const(btor->get(), bits.c_str()));
 }
 
 Term BoolectorSolver::make_term(const Term & val, const Sort & sort) const
@@ -418,7 +412,7 @@ Term BoolectorSolver::make_term(const Term & val, const Sort & sort) const
     std::shared_ptr<BoolectorTerm> bt =
         backend::pointer_cast<BoolectorTerm>(val);
     return std::make_shared<BoolectorTerm>(
-        btor, boolector_const_array(btor.get(), btor_sort(sort), bt->node));
+        btor, boolector_const_array(btor->get(), btor_sort(sort), bt->node));
   }
   else
   {
@@ -431,7 +425,7 @@ Term BoolectorSolver::make_term(const Term & val, const Sort & sort) const
 void BoolectorSolver::do_assert(const Term & t)
 {
   std::shared_ptr<BoolectorTerm> bt = backend::pointer_cast<BoolectorTerm>(t);
-  boolector_assert(btor.get(), bt->node);
+  boolector_assert(btor->get(), bt->node);
   assertions.push_back(t);
 }
 
@@ -452,7 +446,7 @@ Result BoolectorSolver::do_check_sat_assuming(const TermVec & assumptions)
     nodes.push_back(backend::pointer_cast<BoolectorTerm>(a)->node);
   }
   // SMT-LIB allows one check_sat_assuming without incremental
-  if (!boolector_get_opt(btor.get(), BTOR_OPT_INCREMENTAL))
+  if (!boolector_get_opt(btor->get(), BTOR_OPT_INCREMENTAL))
   {
     throw NotImplementedException(
         "Boolector can only check under assumptions when incremental");
@@ -460,7 +454,7 @@ Result BoolectorSolver::do_check_sat_assuming(const TermVec & assumptions)
   last_assumptions = assumptions;
   for (BoolectorNode * node : nodes)
   {
-    boolector_assume(btor.get(), node);
+    boolector_assume(btor->get(), node);
   }
 
   return solve();
@@ -476,17 +470,17 @@ Result BoolectorSolver::solve()
             time_limit);
     // Boolector latches termination and has no API to clear it, so without
     // this every query after the first timeout would answer unknown.
-    btor->cbs.term.done = 0;
+    btor->get()->cbs.term.done = 0;
   }
   // SMT-LIB allows any number of checks without incremental
-  if (!boolector_get_opt(btor.get(), BTOR_OPT_INCREMENTAL)
-      && btor->btor_sat_btor_called > 0)
+  if (!boolector_get_opt(btor->get(), BTOR_OPT_INCREMENTAL)
+      && btor->get()->btor_sat_btor_called > 0)
   {
     throw NotImplementedException(
         "Boolector can only check more than once when incremental");
   }
 
-  int32_t res = boolector_sat(btor.get());
+  int32_t res = boolector_sat(btor->get());
   if (res == BOOLECTOR_SAT)
   {
     return Result::sat();
@@ -495,7 +489,7 @@ Result BoolectorSolver::solve()
   {
     return Result::unsat();
   }
-  else if (btor->cbs.term.done)
+  else if (btor->get()->cbs.term.done)
   {
     return Result::unknown("Time limit reached.");
   }
@@ -508,17 +502,17 @@ Result BoolectorSolver::solve()
 void BoolectorSolver::do_push(uint64_t num)
 {
   // SMT-LIB allows push without incremental
-  if (!boolector_get_opt(btor.get(), BTOR_OPT_INCREMENTAL))
+  if (!boolector_get_opt(btor->get(), BTOR_OPT_INCREMENTAL))
   {
     throw NotImplementedException("Boolector can only push when incremental");
   }
-  boolector_push(btor.get(), backend::narrow_levels(num));
+  boolector_push(btor->get(), backend::narrow_levels(num));
   scope_starts.insert(scope_starts.end(), num, assertions.size());
 }
 
 void BoolectorSolver::do_pop(uint64_t num)
 {
-  boolector_pop(btor.get(), backend::narrow_levels(num));
+  boolector_pop(btor->get(), backend::narrow_levels(num));
   assertions.resize(scope_starts[scope_starts.size() - num]);
   scope_starts.resize(scope_starts.size() - num);
 }
@@ -531,18 +525,18 @@ Term BoolectorSolver::get_value(const Term & t) const
   SortKind sk = sort->get_kind();
   if ((sk == SortKind::BV) || (sk == SortKind::BOOL))
   {
-    const char * assignment = boolector_bv_assignment(btor.get(), bt->node);
+    const char * assignment = boolector_bv_assignment(btor->get(), bt->node);
     BoolectorNode * bc;
     try
     {
-      bc = boolector_const(btor.get(), assignment);
+      bc = boolector_const(btor->get(), assignment);
     }
     catch (...)
     {
-      boolector_free_bv_assignment(btor.get(), assignment);
+      boolector_free_bv_assignment(btor->get(), assignment);
       throw;
     }
-    boolector_free_bv_assignment(btor.get(), assignment);
+    boolector_free_bv_assignment(btor->get(), assignment);
     // note: give the constant value a null Op
     result = std::make_shared<BoolectorTerm>(btor, bc);
   }
@@ -583,12 +577,12 @@ UnorderedTermMap BoolectorSolver::get_array_values(const Term & arr,
   std::shared_ptr<BoolectorTerm> barr =
       backend::pointer_cast<BoolectorTerm>(arr);
 
-  ScopedArrayModel model(btor.get(), barr->node);
+  ScopedArrayModel model(btor->get(), barr->node);
   TermVec values;
   values.reserve(model.size);
   std::for_each_n(model.values, model.size, [&](const char * v) {
     values.push_back(
-        std::make_shared<BoolectorTerm>(btor, boolector_const(btor.get(), v)));
+        std::make_shared<BoolectorTerm>(btor, boolector_const(btor->get(), v)));
   });
   auto value = values.begin();
   std::for_each_n(model.indices, model.size, [&](const char * i) {
@@ -598,8 +592,8 @@ UnorderedTermMap BoolectorSolver::get_array_values(const Term & arr,
     }
     else
     {
-      Term index =
-          std::make_shared<BoolectorTerm>(btor, boolector_const(btor.get(), i));
+      Term index = std::make_shared<BoolectorTerm>(
+          btor, boolector_const(btor->get(), i));
       assignments[index] = *value;
     }
     ++value;
@@ -615,14 +609,15 @@ void BoolectorSolver::get_unsat_assumptions(UnorderedTermSet & out) const
         "get_unsat_assumptions needs produce-unsat-assumptions");
   }
   // an assertion after the check invalidates its assignments
-  if (btor->last_sat_result != BTOR_RESULT_UNSAT || !btor->valid_assignments)
+  if (btor->get()->last_sat_result != BTOR_RESULT_UNSAT
+      || !btor->get()->valid_assignments)
   {
     throw IncorrectUsageException(
         "Boolector has no unsat assumptions unless the last check was unsat");
   }
   for (const Term & a : last_assumptions)
   {
-    if (boolector_failed(btor.get(),
+    if (boolector_failed(btor->get(),
                          backend::pointer_cast<BoolectorTerm>(a)->node))
     {
       out.insert(a);
@@ -642,7 +637,7 @@ Sort BoolectorSolver::make_sort(SortKind sk) const
   if (sk == SortKind::BOOL)
   {
     return std::make_shared<BoolectorBVSort>(
-        btor, boolector_bool_sort(btor.get()), 1);
+        btor, boolector_bool_sort(btor->get()), 1);
   }
   else
   {
@@ -658,7 +653,7 @@ Sort BoolectorSolver::make_sort(SortKind sk, uint64_t size) const
   {
     return std::make_shared<BoolectorBVSort>(
         btor,
-        boolector_bitvec_sort(btor.get(), backend::narrow_width(size)),
+        boolector_bitvec_sort(btor->get(), backend::narrow_width(size)),
         size);
   }
   else
@@ -691,14 +686,14 @@ Sort BoolectorSolver::make_sort(SortKind sk, const SortVec & sorts) const
 
     SortVec domain_sorts(sorts.begin(), sorts.end() - 1);
     BoolectorSort btor_fun_sort = boolector_fun_sort(
-        btor.get(), btor_sorts.data(), arity, btor_return_sort);
+        btor->get(), btor_sorts.data(), arity, btor_return_sort);
     return std::make_shared<BoolectorUFSort>(
         btor, btor_fun_sort, domain_sorts, returnsort);
   }
   else if (sk == SortKind::ARRAY && sorts.size() == 2)
   {
     BoolectorSort bs = boolector_array_sort(
-        btor.get(), btor_sort(sorts[0]), btor_sort(sorts[1]));
+        btor->get(), btor_sort(sorts[0]), btor_sort(sorts[1]));
     return std::make_shared<BoolectorArraySort>(btor, bs, sorts[0], sorts[1]);
   }
   else
@@ -742,19 +737,20 @@ Term BoolectorSolver::make_symbol(const std::string name,
   BoolectorNode * n;
   if (sk == SortKind::ARRAY)
   {
-    n = boolector_array(btor.get(), bs, nullptr);
+    n = boolector_array(btor->get(), bs, nullptr);
   }
   else if (sk == SortKind::FUNCTION)
   {
-    n = boolector_uf(btor.get(), bs, nullptr);
+    n = boolector_uf(btor->get(), bs, nullptr);
   }
   else
   {
-    n = boolector_var(btor.get(), bs, nullptr);
+    n = boolector_var(btor->get(), bs, nullptr);
   }
   // note: giving the symbol a null Op
   Term term = std::make_shared<BoolectorTerm>(btor, n);
-  btor_node_set_symbol(btor.get(), BTOR_IMPORT_BOOLECTOR_NODE(n), name.c_str());
+  btor_node_set_symbol(
+      btor->get(), BTOR_IMPORT_BOOLECTOR_NODE(n), name.c_str());
   symbol_table[name] = term;
   return term;
 }
@@ -773,19 +769,20 @@ Term BoolectorSolver::make_param(const std::string name,
                                  const Sort & sort) const
 {
   // Boolector keeps one table of names for params and variables, so a param
-  // named as given would make a symbol with the same name refused.
-  // It is named internally instead, after its node id, which Boolector never
-  // gives another node, with the given name at the end.
-  BoolectorNode * n = boolector_param(btor.get(), btor_sort(sort), nullptr);
+  // named as given would make a symbol with the same name refused. The
+  // instance records the name instead, and the symbol Boolector prints for
+  // the param is an internal name after its node id, which Boolector never
+  // gives another node. Without a symbol Boolector would print p and the
+  // node id, which a user symbol can be named.
+  BoolectorNode * n = boolector_param(btor->get(), btor_sort(sort), nullptr);
   Term param = std::make_shared<BoolectorTerm>(btor, n);
-  std::string internal =
-      backend::internal_name(
-          "param",
-          backend::from_solver<std::uint64_t>(
-              boolector_get_node_id(btor.get(), n), "a node id"))
-      + "_" + name;
+  btor->set_param_name(n, name);
+  std::string symbol = backend::internal_name(
+      "param",
+      backend::from_solver<std::uint64_t>(boolector_get_node_id(btor->get(), n),
+                                          "a node id"));
   btor_node_set_symbol(
-      btor.get(), BTOR_IMPORT_BOOLECTOR_NODE(n), internal.c_str());
+      btor->get(), BTOR_IMPORT_BOOLECTOR_NODE(n), symbol.c_str());
   return param;
 }
 
@@ -812,13 +809,13 @@ Term BoolectorSolver::make_term(Op op, const TermVec & terms) const
   BoolectorNode * btor_res = nullptr;
   if (size == 1)
   {
-    btor_res = unary_op(btor.get(), op, nodes[0]);
+    btor_res = unary_op(btor->get(), op, nodes[0]);
   }
   else if (op.kind() == Op::Apply)
   {
     // the first term is the function, applied to the rest
     btor_res = boolector_apply(
-        btor.get(), &nodes[1], backend::narrow_num_args(size - 1), nodes[0]);
+        btor->get(), &nodes[1], backend::narrow_num_args(size - 1), nodes[0]);
   }
   else if (op.kind() == Op::Forall || op.kind() == Op::Exists)
   {
@@ -841,7 +838,7 @@ Term BoolectorSolver::make_term(Op op, const TermVec & terms) const
       }
       BtorNode * binder = btor_node_param_get_binder(param);
       if (binder->kind != kind
-          || binder->e[1] != btor_simplify_exp(btor.get(), body))
+          || binder->e[1] != btor_simplify_exp(btor->get(), body))
       {
         break;
       }
@@ -853,17 +850,17 @@ Term BoolectorSolver::make_term(Op op, const TermVec & terms) const
     {
       btor_res = op.kind() == Op::Forall
                      ? boolector_forall(
-                           btor.get(), nodes.data(), num_params, nodes.back())
+                           btor->get(), nodes.data(), num_params, nodes.back())
                      : boolector_exists(
-                           btor.get(), nodes.data(), num_params, nodes.back());
+                           btor->get(), nodes.data(), num_params, nodes.back());
     }
     else
     {
       // The quantifier may be held only inside another, and both a result
       // and a body passed to Boolector need an external reference. The
       // term owns it, so it is released even if Boolector throws below.
-      body = btor_node_copy(btor.get(), body);
-      btor_node_inc_ext_ref_counter(btor.get(), body);
+      body = btor_node_copy(btor->get(), body);
+      btor_node_inc_ext_ref_counter(btor->get(), body);
       Term quantifier = std::make_shared<BoolectorTerm>(
           btor, BTOR_EXPORT_BOOLECTOR_NODE(body));
       if (!num_params)
@@ -873,22 +870,22 @@ Term BoolectorSolver::make_term(Op op, const TermVec & terms) const
       BoolectorNode * btor_body = BTOR_EXPORT_BOOLECTOR_NODE(body);
       btor_res = op.kind() == Op::Forall
                      ? boolector_forall(
-                           btor.get(), nodes.data(), num_params, btor_body)
+                           btor->get(), nodes.data(), num_params, btor_body)
                      : boolector_exists(
-                           btor.get(), nodes.data(), num_params, btor_body);
+                           btor->get(), nodes.data(), num_params, btor_body);
     }
   }
   else if (size == 2)
   {
-    btor_res = binary_op(btor.get(), op, nodes[0], nodes[1]);
+    btor_res = binary_op(btor->get(), op, nodes[0], nodes[1]);
   }
   else if (size == 3 && op.kind() == Op::Ite)
   {
-    btor_res = boolector_cond(btor.get(), nodes[0], nodes[1], nodes[2]);
+    btor_res = boolector_cond(btor->get(), nodes[0], nodes[1], nodes[2]);
   }
   else if (size == 3 && op.kind() == Op::Store)
   {
-    btor_res = boolector_write(btor.get(), nodes[0], nodes[1], nodes[2]);
+    btor_res = boolector_write(btor->get(), nodes[0], nodes[1], nodes[2]);
   }
   else
   {
@@ -905,9 +902,9 @@ void BoolectorSolver::do_reset()
   symbol_table.clear();
   // a handle from get_btor() keeps the old instance, which then runs
   // without this solver's time limit
-  boolector_set_term(btor.get(), nullptr, nullptr);
-  btor = new_btor();
-  boolector_set_term(btor.get(), reached_deadline, this);
+  boolector_set_term(btor->get(), nullptr, nullptr);
+  btor = std::make_shared<BoolectorInstance>();
+  boolector_set_term(btor->get(), reached_deadline, this);
   // the new instance starts at context 0 with default options, so the
   // bookkeeping for the old one goes too
   base_context_1 = false;
@@ -931,9 +928,9 @@ void BoolectorSolver::do_reset_assertions()
   else
   {
     // pop the contexts, and the hidden base context under them
-    boolector_pop(btor.get(), backend::narrow_levels(get_context_level() + 1));
+    boolector_pop(btor->get(), backend::narrow_levels(get_context_level() + 1));
     // push the base context back
-    boolector_push(btor.get(), 1);
+    boolector_push(btor->get(), 1);
     assertions.clear();
     scope_starts.clear();
   }
@@ -956,7 +953,7 @@ void BoolectorSolver::dump_smt2(std::string filename) const
   }
   try
   {
-    boolector_dump_smt2(fresh->btor.get(), file);
+    boolector_dump_smt2(fresh->btor->get(), file);
   }
   catch (...)
   {

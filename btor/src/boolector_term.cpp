@@ -22,12 +22,10 @@ extern "C" {
 #include <cstdlib>
 #include <memory>
 #include <string>
-#include <string_view>
 
 #include "smt-switch/boolector_sort.h"
 #include "smt-switch/exceptions.h"
 #include "smt-switch/ops.h"
-#include "smt-switch/solver_utils.h"
 #include "smt-switch/sort.h"
 #include "smt-switch/text_utils.h"
 
@@ -158,7 +156,8 @@ Op lookup_op(Btor * btor, BoolectorNode * n)
 
 /* BoolectorTerm implementation */
 
-BoolectorTerm::BoolectorTerm(const std::shared_ptr<Btor> & b, BoolectorNode * n)
+BoolectorTerm::BoolectorTerm(const std::shared_ptr<BoolectorInstance> & b,
+                             BoolectorNode * n)
     : btor(b), node(n), bn(btor_node_real_addr(BTOR_IMPORT_BOOLECTOR_NODE(n)))
 {
   // a substituted symbol becomes a proxy that keeps only its name, and only
@@ -169,17 +168,18 @@ BoolectorTerm::BoolectorTerm(const std::shared_ptr<Btor> & b, BoolectorNode * n)
   symbol =
       btor_node_is_regular(exp)
       && ((k == BTOR_VAR_NODE) || (k == BTOR_UF_NODE) || (k == BTOR_PARAM_NODE)
-          || ((k == BTOR_PROXY_NODE) && btor_node_get_symbol(btor.get(), exp)));
+          || ((k == BTOR_PROXY_NODE)
+              && btor_node_get_symbol(btor->get(), exp)));
   if (!symbol && btor_node_is_proxy(bn))
   {
-    bn = btor_node_real_addr(btor_node_get_simplified(btor.get(), bn));
+    bn = btor_node_real_addr(btor_node_get_simplified(btor->get(), bn));
   }
 }
 
 BoolectorTerm::~BoolectorTerm()
 {
   release_children();
-  boolector_release(btor.get(), node);
+  boolector_release(btor->get(), node);
 }
 
 // BoolectorNode * -> id
@@ -210,7 +210,7 @@ bool BoolectorTerm::is_negated() const
   // leaves the xor of x and y as the negation of y.
   if (!symbol && btor_node_is_proxy(real))
   {
-    BtorNode * simplified = btor_node_get_simplified(btor.get(), real);
+    BtorNode * simplified = btor_node_get_simplified(btor->get(), real);
     inverted = inverted != btor_node_is_inverted(simplified);
     real = btor_node_real_addr(simplified);
   }
@@ -227,7 +227,7 @@ Op BoolectorTerm::get_op() const
   }
   else if (!symbol)
   {
-    op = lookup_op(btor.get(), node);
+    op = lookup_op(btor->get(), node);
   }
 
   return op;
@@ -236,34 +236,34 @@ Op BoolectorTerm::get_op() const
 Sort BoolectorTerm::get_sort() const
 {
   Sort sort;
-  BoolectorSort s = boolector_get_sort(btor.get(), node);
+  BoolectorSort s = boolector_get_sort(btor->get(), node);
   // increment reference counter for the sort
-  boolector_copy_sort(btor.get(), s);
-  if (boolector_is_bitvec_sort(btor.get(), s))
+  boolector_copy_sort(btor->get(), s);
+  if (boolector_is_bitvec_sort(btor->get(), s))
   {
-    uint64_t width = boolector_bitvec_sort_get_width(btor.get(), s);
+    uint64_t width = boolector_bitvec_sort_get_width(btor->get(), s);
     sort = std::make_shared<BoolectorBVSort>(btor, s, width);
   }
   // a unary function has the sort of the matching array, so ask the node
-  else if (boolector_is_array(btor.get(), node))
+  else if (boolector_is_array(btor->get(), node))
   {
-    uint32_t idxwidth = boolector_get_index_width(btor.get(), node);
-    uint32_t elemwidth = boolector_get_width(btor.get(), node);
+    uint32_t idxwidth = boolector_get_index_width(btor->get(), node);
+    uint32_t elemwidth = boolector_get_width(btor->get(), node);
     // Note: Boolector does not support multidimensional arrays
     std::shared_ptr<BoolectorSortBase> idxsort =
         std::make_shared<BoolectorBVSort>(
-            btor, boolector_bitvec_sort(btor.get(), idxwidth), idxwidth);
+            btor, boolector_bitvec_sort(btor->get(), idxwidth), idxwidth);
     std::shared_ptr<BoolectorSortBase> elemsort =
         std::make_shared<BoolectorBVSort>(
-            btor, boolector_bitvec_sort(btor.get(), elemwidth), elemwidth);
+            btor, boolector_bitvec_sort(btor->get(), elemwidth), elemwidth);
     sort = std::make_shared<BoolectorArraySort>(btor, s, idxsort, elemsort);
   }
-  else if (boolector_is_fun_sort(btor.get(), s))
+  else if (boolector_is_fun_sort(btor->get(), s))
   {
-    BoolectorSort bcds = boolector_fun_get_codomain_sort(btor.get(), node);
-    uint64_t bcds_width = boolector_bitvec_sort_get_width(btor.get(), bcds);
+    BoolectorSort bcds = boolector_fun_get_codomain_sort(btor->get(), node);
+    uint64_t bcds_width = boolector_bitvec_sort_get_width(btor->get(), bcds);
     // increment reference counter for the sort
-    boolector_copy_sort(btor.get(), bcds);
+    boolector_copy_sort(btor->get(), bcds);
     Sort cds = std::make_shared<BoolectorBVSort>(btor, bcds, bcds_width);
 
     // Boolector's domain is a tuple sort, even of one element, and its API
@@ -272,14 +272,14 @@ Sort BoolectorTerm::get_sort() const
     BtorTupleSortIterator it;
     btor_iter_tuple_sort_init(
         &it,
-        btor.get(),
-        btor_sort_fun_get_domain(btor.get(), BTOR_IMPORT_BOOLECTOR_SORT(s)));
+        btor->get(),
+        btor_sort_fun_get_domain(btor->get(), BTOR_IMPORT_BOOLECTOR_SORT(s)));
     while (btor_iter_tuple_sort_has_next(&it))
     {
       uint32_t bds_width =
-          btor_sort_bv_get_width(btor.get(), btor_iter_tuple_sort_next(&it));
+          btor_sort_bv_get_width(btor->get(), btor_iter_tuple_sort_next(&it));
       domain_sorts.push_back(std::make_shared<BoolectorBVSort>(
-          btor, boolector_bitvec_sort(btor.get(), bds_width), bds_width));
+          btor, boolector_bitvec_sort(btor->get(), bds_width), bds_width));
     }
     sort = std::make_shared<BoolectorUFSort>(btor, s, domain_sorts, cds);
   }
@@ -307,8 +307,8 @@ bool BoolectorTerm::is_symbolic_const() const
   // Thus, we need to check whether it's a function or an array
   // because arrays should still be considered symbolic constants
   // in smt-switch
-  bool is_fun = boolector_is_fun(btor.get(), node)
-                && !boolector_is_array(btor.get(), node);
+  bool is_fun = boolector_is_fun(btor->get(), node)
+                && !boolector_is_array(btor->get(), node);
   return !is_fun && !is_param() && is_symbol();
 }
 
@@ -335,9 +335,14 @@ bool BoolectorTerm::is_value() const
 
 std::string BoolectorTerm::to_string() const
 {
+  if (is_param())
+  {
+    // the symbol is an internal name, not the one the param was made with
+    return smtlib::quote_symbol(btor->get_param_name(node));
+  }
   // don't pointer chase!
   char * sym =
-      btor_node_get_symbol(btor.get(), BTOR_IMPORT_BOOLECTOR_NODE(node));
+      btor_node_get_symbol(btor->get(), BTOR_IMPORT_BOOLECTOR_NODE(node));
   // Boolector dumps a declaration for a node that simplifies to a symbol, so
   // the symbol is printed instead.
   BtorNode * simplified = simplified_node();
@@ -345,7 +350,7 @@ std::string BoolectorTerm::to_string() const
   {
     if (btor_node_is_bv_var(simplified) || btor_node_is_uf(simplified))
     {
-      sym = btor_node_get_symbol(btor.get(), simplified);
+      sym = btor_node_get_symbol(btor->get(), simplified);
     }
   }
 
@@ -357,7 +362,7 @@ std::string BoolectorTerm::to_string() const
   }
   else if (btor_node_is_bv_const(simplified))
   {
-    return "#b" + const_to_bits(btor.get(), simplified);
+    return "#b" + const_to_bits(btor->get(), simplified);
   }
   else
   {
@@ -373,7 +378,7 @@ std::string BoolectorTerm::to_string() const
     }
     try
     {
-      boolector_dump_smt2_node(btor.get(), stream, node);
+      boolector_dump_smt2_node(btor->get(), stream, node);
     }
     catch (...)
     {
@@ -406,13 +411,7 @@ std::string BoolectorTerm::get_param_name() const
   {
     throw IncorrectUsageException("Only a param has a param name");
   }
-  // make_param names it backend::internal_name("param", n), an underscore, then
-  // the name it was given
-  std::string internal =
-      btor_node_get_symbol(btor.get(), BTOR_IMPORT_BOOLECTOR_NODE(node));
-  std::size_t number =
-      backend::INTERNAL_NAME_PREFIX.size() + std::string_view("param_").size();
-  return internal.substr(internal.find('_', number) + 1);
+  return btor->get_param_name(node);
 }
 
 std::string BoolectorTerm::get_selector_name() const
@@ -428,7 +427,7 @@ std::string BoolectorTerm::get_symbol_name() const
         "Only a symbol that is not a param has a symbol name");
   }
   // A substituted symbol is a proxy, which keeps the name.
-  return btor_node_get_symbol(btor.get(), BTOR_IMPORT_BOOLECTOR_NODE(node));
+  return btor_node_get_symbol(btor->get(), BTOR_IMPORT_BOOLECTOR_NODE(node));
 }
 
 uint64_t BoolectorTerm::to_int() const { return bits_to_uint64(to_bits()); }
@@ -440,22 +439,22 @@ int64_t BoolectorTerm::to_signed_int() const
 
 std::string BoolectorTerm::to_bits() const
 {
-  return const_to_bits(btor.get(), simplified_node());
+  return const_to_bits(btor->get(), simplified_node());
 }
 
 bool BoolectorTerm::to_bool() const
 {
   // Boolector makes Booleans 1-bit bit-vectors
-  BoolectorSort s = boolector_get_sort(btor.get(), node);
+  BoolectorSort s = boolector_get_sort(btor->get(), node);
   BtorNode * simplified = simplified_node();
   if (!btor_node_is_bv_const(simplified)
-      || !boolector_is_bitvec_sort(btor.get(), s)
-      || boolector_get_width(btor.get(), node) != 1)
+      || !boolector_is_bitvec_sort(btor->get(), s)
+      || boolector_get_width(btor->get(), node) != 1)
   {
     throw IncorrectUsageException("Can't convert " + to_string()
                                   + " to a Boolean: it is not a Boolean value");
   }
-  return const_to_bits(btor.get(), simplified) == "1";
+  return const_to_bits(btor->get(), simplified) == "1";
 }
 
 std::size_t BoolectorTerm::get_num_children() const
@@ -480,9 +479,9 @@ Term BoolectorTerm::get_child(std::size_t i) const
   }
 
   // increment internal reference counter
-  res = btor_node_copy(btor.get(), res);
+  res = btor_node_copy(btor->get(), res);
   // increment external reference counter
-  btor_node_inc_ext_ref_counter(btor.get(), res);
+  btor_node_inc_ext_ref_counter(btor->get(), res);
 
   BoolectorNode * child = BTOR_EXPORT_BOOLECTOR_NODE(res);
   return std::make_shared<BoolectorTerm>(btor, child);
@@ -496,13 +495,13 @@ std::string BoolectorTerm::print_value_as(SortKind sk) const
         "Can't use print_value_as on a term that is not a value");
   }
 
-  BoolectorSort s = boolector_get_sort(btor.get(), node);
-  if (boolector_is_bitvec_sort(btor.get(), s))
+  BoolectorSort s = boolector_get_sort(btor->get(), node);
+  if (boolector_is_bitvec_sort(btor->get(), s))
   {
-    uint64_t width = boolector_get_width(btor.get(), node);
+    uint64_t width = boolector_get_width(btor->get(), node);
     if (width == 1 && sk == SortKind::BOOL)
     {
-      if (const_to_bits(btor.get(), simplified_node()) == "1")
+      if (const_to_bits(btor->get(), simplified_node()) == "1")
       {
         return "true";
       }
@@ -534,7 +533,7 @@ BtorNode * BoolectorTerm::simplified_node() const
   {
     return exp;
   }
-  return btor_node_get_simplified(btor.get(), exp);
+  return btor_node_get_simplified(btor->get(), exp);
 }
 
 bool BoolectorTerm::is_const_array() const
@@ -548,7 +547,7 @@ void BoolectorTerm::collect_children() const
   // a substituted symbol is still a leaf, so its proxy is not followed
   if (!symbol && btor_node_is_proxy(bn))
   {
-    bn = btor_node_get_simplified(btor.get(), bn);
+    bn = btor_node_get_simplified(btor->get(), bn);
     bn = btor_node_real_addr(bn);
   }
   else if (children_cached_)
@@ -564,7 +563,7 @@ void BoolectorTerm::collect_children() const
   if (is_negated())
   {
     // the negated value is the real address stored in bn
-    children.push_back(btor_node_copy(btor.get(), bn));
+    children.push_back(btor_node_copy(btor->get(), bn));
     return;
   }
 
@@ -587,12 +586,12 @@ void BoolectorTerm::collect_children() const
       while (btor_iter_args_has_next(&ait))
       {
         children.push_back(
-            btor_node_copy(btor.get(), btor_iter_args_next(&ait)));
+            btor_node_copy(btor->get(), btor_iter_args_next(&ait)));
       }
     }
     else
     {
-      children.push_back(btor_node_copy(btor.get(), tmp));
+      children.push_back(btor_node_copy(btor->get(), tmp));
     }
   }
 
@@ -603,7 +602,7 @@ void BoolectorTerm::release_children() const
 {
   for (BtorNode * n : children)
   {
-    btor_node_release(btor.get(), n);
+    btor_node_release(btor->get(), n);
   }
   children.clear();
 }

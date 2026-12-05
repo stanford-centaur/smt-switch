@@ -18,6 +18,7 @@
 #include <unordered_map>
 #include <vector>
 
+#include "smt-switch/boolector_instance.h"
 #include "smt-switch/result.h"
 #include "smt-switch/smt_defs.h"
 #include "smt-switch/solver.h"
@@ -97,7 +98,7 @@ class BoolectorSolver : public AbsSmtSolver
 
   // shared with every term and sort, so the instance lives until the last
   // of them is released, even past reset() or this solver's destruction
-  std::shared_ptr<Btor> btor;
+  std::shared_ptr<BoolectorInstance> btor;
 
   // mutable, as make_symbol, which records each symbol, is const
   mutable std::unordered_map<std::string, Term> symbol_table = {};

@@ -21,23 +21,22 @@ namespace smt {
 
 /* BoolectorSortBase implementation */
 
-BoolectorSortBase::BoolectorSortBase(SortKind k,
-                                     const std::shared_ptr<Btor> & b,
-                                     BoolectorSort s)
+BoolectorSortBase::BoolectorSortBase(
+    SortKind k, const std::shared_ptr<BoolectorInstance> & b, BoolectorSort s)
     : btor(b), sort(s), sk(k)
 {
 }
 
 BoolectorSortBase::~BoolectorSortBase()
 {
-  boolector_release_sort(btor.get(), sort);
+  boolector_release_sort(btor->get(), sort);
 }
 
 std::size_t BoolectorSortBase::hash() const
 {
   // Boolector numbers sorts per instance, so mix in the instance, as compare
   // checks it
-  std::size_t h = std::hash<Btor *>{}(btor.get());
+  std::size_t h = std::hash<Btor *>{}(btor->get());
   backend::hash_combine(h, sort);
   return h;
 }
@@ -122,24 +121,25 @@ SortKind BoolectorSortBase::get_kind() const { return sk; }
 
 BoolectorSort BoolectorSortBase::get_btor_sort() const { return sort; }
 
-BoolectorBVSort::BoolectorBVSort(const std::shared_ptr<Btor> & b,
+BoolectorBVSort::BoolectorBVSort(const std::shared_ptr<BoolectorInstance> & b,
                                  BoolectorSort s,
                                  std::uint64_t w)
     : BoolectorSortBase(SortKind::BV, b, s), width(w)
 {
 }
 
-BoolectorArraySort::BoolectorArraySort(const std::shared_ptr<Btor> & b,
-                                       BoolectorSort s,
-                                       Sort is,
-                                       Sort es)
+BoolectorArraySort::BoolectorArraySort(
+    const std::shared_ptr<BoolectorInstance> & b,
+    BoolectorSort s,
+    Sort is,
+    Sort es)
     : BoolectorSortBase(SortKind::ARRAY, b, s),
       indexsort(std::move(is)),
       elemsort(std::move(es))
 {
 }
 
-BoolectorUFSort::BoolectorUFSort(const std::shared_ptr<Btor> & b,
+BoolectorUFSort::BoolectorUFSort(const std::shared_ptr<BoolectorInstance> & b,
                                  BoolectorSort s,
                                  SortVec sorts,
                                  Sort codomain)
