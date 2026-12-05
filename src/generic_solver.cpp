@@ -46,6 +46,7 @@
 #include "smt-switch/generic_datatype.h"
 #include "smt-switch/generic_sort.h"
 #include "smt-switch/generic_term.h"
+#include "smt-switch/name_utils.h"
 #include "smt-switch/numeral_utils.h"
 #include "smt-switch/ops.h"
 #include "smt-switch/option_utils.h"
@@ -275,24 +276,6 @@ std::string & trim(std::string & str)
          && (str[0] == ' ' || str[0] == '\t' || str[0] == '\n'))
     str.erase(0, 1);
   return str;
-}
-
-/** throw if a name a user chose for a term or function lies where the
- * generic solver makes up names of its own
- * @param name the name chosen
- * @param what what is being named, for the message
- * @throws IncorrectUsageException if the name starts with
- * backend::INTERNAL_NAME_PREFIX
- */
-void refuse_internal_name(const std::string & name, const std::string & what)
-{
-  if (backend::is_internal_name(name))
-  {
-    throw IncorrectUsageException(
-        what + " name " + name + " starts with "
-        + std::string(backend::INTERNAL_NAME_PREFIX)
-        + ", which the generic solver keeps for names of its own");
-  }
 }
 
 /** Throws unless a value of sort kind sk can be made from a number */
@@ -1390,7 +1373,7 @@ DatatypeDecl GenericSolver::make_datatype_decl(const std::string & s) const
 DatatypeConstructorDecl GenericSolver::make_datatype_constructor_decl(
     const std::string s) const
 {
-  refuse_internal_name(s, "constructor");
+  backend::check_internal_name(s);
   std::shared_ptr<GenericDatatypeConstructorDecl> new_dt_cons_decl =
       std::shared_ptr<GenericDatatypeConstructorDecl>(
           new GenericDatatypeConstructorDecl(s));
@@ -1422,7 +1405,7 @@ void GenericSolver::add_selector(DatatypeConstructorDecl & dt,
                                  const std::string & name,
                                  const Sort & s) const
 {
-  refuse_internal_name(name, "selector");
+  backend::check_internal_name(name);
   std::shared_ptr<SelectorComponents> newSelector =
       std::make_shared<SelectorComponents>();
   newSelector->name = name;
@@ -1436,7 +1419,7 @@ void GenericSolver::add_selector(DatatypeConstructorDecl & dt,
 void GenericSolver::add_selector_self(DatatypeConstructorDecl & dt,
                                       const std::string & name) const
 {
-  refuse_internal_name(name, "selector");
+  backend::check_internal_name(name);
   std::shared_ptr<SelectorComponents> newSelector =
       std::make_shared<SelectorComponents>();
   std::shared_ptr<GenericDatatypeConstructorDecl> gdt_cons =
@@ -1719,7 +1702,7 @@ Term GenericSolver::make_term(const Term & val, const Sort & sort) const
 
 Term GenericSolver::make_symbol(const std::string name, const Sort & sort) const
 {
-  refuse_internal_name(name, "symbol");
+  backend::check_internal_name(name);
   // Bars only where SMT-LIB needs them, as they do not change the symbol
   std::string quoted_name = smtlib::quote_symbol(name);
   if (name_term_map.find(quoted_name) != name_term_map.end())
@@ -1752,9 +1735,8 @@ Term GenericSolver::make_symbol(const std::string name, const Sort & sort) const
 Term GenericSolver::get_symbol(const std::string & name) const
 {
   // The map holds the binary's own names too, which no symbol can have.
-  auto it = backend::is_internal_name(name)
-                ? name_term_map.end()
-                : name_term_map.find(smtlib::quote_symbol(name));
+  backend::check_internal_name(name);
+  auto it = name_term_map.find(smtlib::quote_symbol(name));
   if (it == name_term_map.end())
   {
     throw IncorrectUsageException("Symbol named " + name + " does not exist.");
@@ -1764,7 +1746,7 @@ Term GenericSolver::get_symbol(const std::string & name) const
 
 Term GenericSolver::make_param(const std::string name, const Sort & sort) const
 {
-  refuse_internal_name(name, "param");
+  backend::check_internal_name(name);
   if (!param_names_.insert(name).second)
   {
     throw IncorrectUsageException("param name: " + name

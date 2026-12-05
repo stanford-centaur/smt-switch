@@ -27,6 +27,7 @@ extern "C" {
 #include "smt-switch/boolector_sort.h"
 #include "smt-switch/boolector_term.h"
 #include "smt-switch/exceptions.h"
+#include "smt-switch/name_utils.h"
 #include "smt-switch/ops.h"
 #include "smt-switch/option_utils.h"
 #include "smt-switch/solver_enums.h"
@@ -720,12 +721,7 @@ Term BoolectorSolver::make_symbol(const std::string name,
     throw IncorrectUsageException("Symbol " + name + " has already been used");
   }
   // params are named this way, in the table symbols share
-  if (backend::is_internal_name(name))
-  {
-    throw IncorrectUsageException("Symbol name " + name + " starts with "
-                                  + std::string(backend::INTERNAL_NAME_PREFIX)
-                                  + ", which is reserved for internal use");
-  }
+  backend::check_internal_name(name);
 
   BoolectorSort bs = btor_sort(sort);
 

@@ -128,15 +128,4 @@ void throw_bad_pointer(const Datatype & p)
                                 + " was made by another solver");
 }
 
-std::string internal_name(const std::string & kind, std::uint64_t index)
-{
-  return std::string(INTERNAL_NAME_PREFIX) + kind + "_" + std::to_string(index);
-}
-
-bool is_internal_name(std::string_view name)
-{
-  return name.compare(0, INTERNAL_NAME_PREFIX.size(), INTERNAL_NAME_PREFIX)
-         == 0;
-}
-
 }  // namespace smt::backend

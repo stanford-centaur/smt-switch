@@ -27,6 +27,7 @@
 
 #include "smt-switch/datatype.h"
 #include "smt-switch/exceptions.h"
+#include "smt-switch/name_utils.h"
 #include "smt-switch/ops.h"
 #include "smt-switch/option_utils.h"
 #include "smt-switch/result.h"
@@ -923,12 +924,7 @@ Sort Z3Solver::make_sort(const std::string name, uint64_t arity) const
 {
   // an instance of a sort constructor is an uninterpreted Z3 sort of an
   // internal name, which a user sort of that name would be
-  if (backend::is_internal_name(name))
-  {
-    throw IncorrectUsageException("Sort name " + name + " starts with "
-                                  + std::string(backend::INTERNAL_NAME_PREFIX)
-                                  + ", which is reserved for internal use");
-  }
+  backend::check_internal_name(name);
   if (arity)
   {
     return std::make_shared<Z3Sort>(ctx, name, arity);
@@ -1061,12 +1057,7 @@ Term Z3Solver::make_symbol(const std::string name, const Sort & sort) const
   }
   // print_term writes an instance's internal name as the applied sort, so a
   // symbol of that name would print as the sort
-  if (backend::is_internal_name(name))
-  {
-    throw IncorrectUsageException("Symbol name " + name + " starts with "
-                                  + std::string(backend::INTERNAL_NAME_PREFIX)
-                                  + ", which is reserved for internal use");
-  }
+  backend::check_internal_name(name);
 
   std::shared_ptr<Z3Sort> zsort = get_z3_sort(sort);
   const char * c = name.c_str();

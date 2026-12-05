@@ -14,7 +14,6 @@
 #include <limits>
 #include <memory>
 #include <string>
-#include <string_view>
 #include <type_traits>
 
 #include "smt-switch/exceptions.h"
@@ -184,26 +183,6 @@ std::shared_ptr<T> pointer_cast(const std::shared_ptr<Base> & p)
   }
   return cast;
 }
-
-/** The start of every name internal_name makes. A solver that makes such
- *  names refuses a user name with this start, so the two never meet.
- */
-inline constexpr std::string_view INTERNAL_NAME_PREFIX = "smt_switch_internal_";
-
-/** A name smt-switch makes up for its own use, such as
- *  `smt_switch_internal_assump_3`
- *  @param kind what the name is for, which keeps names of different kinds
- *  apart
- *  @param index which name of that kind it is
- *  @return INTERNAL_NAME_PREFIX, then `kind`, an underscore and `index`
- */
-std::string internal_name(const std::string & kind, std::uint64_t index);
-
-/** Whether a name starts with INTERNAL_NAME_PREFIX
- *  @param name the name to check
- *  @return true if internal_name could have made it
- */
-bool is_internal_name(std::string_view name);
 
 }  // namespace smt::backend
 

@@ -26,6 +26,7 @@
 #include "smt-switch/bitwuzla_sort.h"
 #include "smt-switch/bitwuzla_term.h"
 #include "smt-switch/exceptions.h"
+#include "smt-switch/name_utils.h"
 #include "smt-switch/ops.h"
 #include "smt-switch/option_utils.h"
 #include "smt-switch/result.h"
@@ -382,12 +383,7 @@ void BzlaSolver::get_unsat_assumptions(UnorderedTermSet & out) const
 
 Sort BzlaSolver::make_sort(const std::string name, std::uint64_t arity) const
 {
-  if (backend::is_internal_name(name))
-  {
-    throw IncorrectUsageException("Sort name " + name + " starts with "
-                                  + std::string(backend::INTERNAL_NAME_PREFIX)
-                                  + ", which is reserved for internal use");
-  }
+  backend::check_internal_name(name);
   if (arity)
   {
     return std::make_shared<BzlaSort>(tm->add_constructor(name, arity), tm);
