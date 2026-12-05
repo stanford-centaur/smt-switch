@@ -15,6 +15,7 @@
 #include <memory>
 #include <string>
 
+#include "smt-switch/boolector_instance.h"
 #include "smt-switch/smt_defs.h"
 #include "smt-switch/sort.h"
 
@@ -24,7 +25,7 @@ class BoolectorSortBase : public AbsSort
 {
  public:
   BoolectorSortBase(SortKind k,
-                    const std::shared_ptr<Btor> & b,
+                    const std::shared_ptr<BoolectorInstance> & b,
                     BoolectorSort s);
   ~BoolectorSortBase() override;
   // the destructor releases sort, so a copy would release it twice
@@ -51,7 +52,7 @@ class BoolectorSortBase : public AbsSort
 
  protected:
   // keeps the instance alive for as long as this object is
-  std::shared_ptr<Btor> btor;
+  std::shared_ptr<BoolectorInstance> btor;
   BoolectorSort sort;
   SortKind sk;
 
@@ -68,7 +69,7 @@ class BoolectorSortBase : public AbsSort
 class BoolectorBVSort : public BoolectorSortBase
 {
  public:
-  BoolectorBVSort(const std::shared_ptr<Btor> & b,
+  BoolectorBVSort(const std::shared_ptr<BoolectorInstance> & b,
                   BoolectorSort s,
                   std::uint64_t w);
   // Boolector's Booleans are its bit-vectors of width one
@@ -87,7 +88,7 @@ class BoolectorBVSort : public BoolectorSortBase
 class BoolectorArraySort : public BoolectorSortBase
 {
  public:
-  BoolectorArraySort(const std::shared_ptr<Btor> & b,
+  BoolectorArraySort(const std::shared_ptr<BoolectorInstance> & b,
                      BoolectorSort s,
                      Sort is,
                      Sort es);
@@ -104,7 +105,7 @@ class BoolectorArraySort : public BoolectorSortBase
 class BoolectorUFSort : public BoolectorSortBase
 {
  public:
-  BoolectorUFSort(const std::shared_ptr<Btor> & b,
+  BoolectorUFSort(const std::shared_ptr<BoolectorInstance> & b,
                   BoolectorSort s,
                   SortVec sorts,
                   Sort codomain);

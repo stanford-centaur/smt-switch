@@ -22,6 +22,7 @@ extern "C" {
 #include <string>
 #include <vector>
 
+#include "smt-switch/boolector_instance.h"
 #include "smt-switch/smt_defs.h"
 #include "smt-switch/term.h"
 
@@ -30,7 +31,8 @@ namespace smt {
 class BoolectorTerm : public AbsTerm
 {
  public:
-  BoolectorTerm(const std::shared_ptr<Btor> & b, BoolectorNode * n);
+  BoolectorTerm(const std::shared_ptr<BoolectorInstance> & b,
+                BoolectorNode * n);
   ~BoolectorTerm() override;
   // the destructor releases node, so a copy would release it twice
   BoolectorTerm(const BoolectorTerm &) = delete;
@@ -65,7 +67,7 @@ class BoolectorTerm : public AbsTerm
   Term get_child(std::size_t i) const override;
 
   // keeps the instance alive for as long as this object is
-  std::shared_ptr<Btor> btor;
+  std::shared_ptr<BoolectorInstance> btor;
   // the actual API level node that is used
   BoolectorNode * node;
   // the real address of the boolector node
