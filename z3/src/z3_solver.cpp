@@ -28,6 +28,7 @@
 #include "smt-switch/datatype.h"
 #include "smt-switch/exceptions.h"
 #include "smt-switch/ops.h"
+#include "smt-switch/option_utils.h"
 #include "smt-switch/result.h"
 #include "smt-switch/smt_defs.h"
 #include "smt-switch/solver_enums.h"
@@ -305,14 +306,14 @@ void Z3Solver::set_opt(const std::string option, const std::string value)
 {
   if (option == "incremental")
   {
-    if (!backend::parse_bool_opt(option, value))
+    if (!backend::options::to_bool(option, value))
     {
       throw NotImplementedException("Z3 cannot turn off " + option);
     }
   }
   else if (option == "produce-models")
   {
-    bool on = backend::parse_bool_opt(option, value);
+    bool on = backend::options::to_bool(option, value);
     solver_params.set("model", on);
     models_off = !on;
   }
@@ -324,17 +325,17 @@ void Z3Solver::set_opt(const std::string option, const std::string value)
         "timeout",
         static_cast<unsigned>(std::min<std::chrono::milliseconds::rep>(
             std::chrono::duration_cast<std::chrono::milliseconds>(
-                backend::parse_time_limit(value))
+                backend::options::to_time_limit(value))
                 .count(),
             std::numeric_limits<unsigned>::max())));
   }
   else if (option == "produce-unsat-assumptions")
   {
-    solver_params.set("unsat_core", backend::parse_bool_opt(option, value));
+    solver_params.set("unsat_core", backend::options::to_bool(option, value));
   }
   else if (option == "produce-proofs")
   {
-    solver_params.set(option.c_str(), backend::parse_bool_opt(option, value));
+    solver_params.set(option.c_str(), backend::options::to_bool(option, value));
   }
   else
   {

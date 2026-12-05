@@ -5,7 +5,7 @@
  * \date 2026
  * \copyright See the LICENSE file in the top-level source directory.
  *
- * Besides the smtlib:: parsers, this file defines backend::parse_nat_opt
+ * Besides the smtlib:: parsers, this file defines backend::decimal_to_uint64
  * and the numeral readers of AbsSmtSolver and AbsTerm, which share its
  * helpers.
  */
@@ -46,33 +46,6 @@ bool is_decimal_digit(char c)
   return std::isdigit(static_cast<unsigned char>(c)) != 0;
 }
 
-/** Accumulates the decimal numeral `digits` into `value`.
- *  Returns false if it is empty, has a non-digit or overflows.
- */
-bool decimal_to_uint64(const std::string & digits, std::uint64_t & value)
-{
-  if (digits.empty())
-  {
-    return false;
-  }
-  const std::uint64_t max = std::numeric_limits<std::uint64_t>::max();
-  value = 0;
-  for (char c : digits)
-  {
-    if (!is_decimal_digit(c))
-    {
-      return false;
-    }
-    const std::uint64_t d = static_cast<std::uint64_t>(c - '0');
-    if (value > (max - d) / 10)
-    {
-      return false;
-    }
-    value = value * 10 + d;
-  }
-  return true;
-}
-
 /** Parses an integer value into its sign and magnitude.
  *  See smtlib::int_to_uint64 for the accepted syntax.
  */
@@ -106,7 +79,7 @@ void parse_smtlib_int(const std::string & s,
     text = text.substr(0, point);
   }
 
-  if (!decimal_to_uint64(text, magnitude))
+  if (!backend::decimal_to_uint64(text, magnitude))
   {
     if (!text.empty()
         && text.find_first_not_of("0123456789") == std::string::npos)
@@ -479,17 +452,29 @@ std::uint64_t AbsSmtSolver::bv_value_to_uint64(const std::string & val,
                           : words[0];
 }
 
-std::uint64_t backend::parse_nat_opt(const std::string & option,
-                                     const std::string & value)
+bool backend::decimal_to_uint64(const std::string & digits,
+                                std::uint64_t & value)
 {
-  std::uint64_t number = 0;
-  if (!decimal_to_uint64(value, number))
+  if (digits.empty())
   {
-    throw IncorrectUsageException("The option " + option
-                                  + " takes a natural number below 2^64, not "
-                                  + value);
+    return false;
   }
-  return number;
+  const std::uint64_t max = std::numeric_limits<std::uint64_t>::max();
+  value = 0;
+  for (char c : digits)
+  {
+    if (!is_decimal_digit(c))
+    {
+      return false;
+    }
+    const std::uint64_t d = static_cast<std::uint64_t>(c - '0');
+    if (value > (max - d) / 10)
+    {
+      return false;
+    }
+    value = value * 10 + d;
+  }
+  return true;
 }
 
 std::string AbsSmtSolver::arith_value_to_decimal(SortKind sk,
@@ -651,7 +636,8 @@ std::string bv_to_bits(const std::string & s)
     const std::string::size_type space = body.find(' ');
     std::uint64_t width = 0;
     if (space == std::string::npos
-        || !decimal_to_uint64(trim_spaces(body.substr(space + 1)), width))
+        || !backend::decimal_to_uint64(trim_spaces(body.substr(space + 1)),
+                                       width))
     {
       throw not_a_bv_value(s);
     }

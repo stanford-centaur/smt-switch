@@ -27,8 +27,8 @@ extern "C" {
 #include "smt-switch/boolector_sort.h"
 #include "smt-switch/boolector_term.h"
 #include "smt-switch/exceptions.h"
-#include "smt-switch/numeral_utils.h"
 #include "smt-switch/ops.h"
+#include "smt-switch/option_utils.h"
 #include "smt-switch/solver_enums.h"
 #include "smt-switch/solver_utils.h"
 #include "smt-switch/sort.h"
@@ -244,12 +244,13 @@ void BoolectorSolver::set_opt(const std::string option, const std::string value)
 {
   if (option == "produce-models")
   {
-    boolector_set_opt(
-        btor.get(), BTOR_OPT_MODEL_GEN, backend::parse_bool_opt(option, value));
+    boolector_set_opt(btor.get(),
+                      BTOR_OPT_MODEL_GEN,
+                      backend::options::to_bool(option, value));
   }
   else if (option == "incremental")
   {
-    bool on = backend::parse_bool_opt(option, value);
+    bool on = backend::options::to_bool(option, value);
     if (!on && unsat_assumptions)
     {
       throw NotImplementedException(
@@ -264,7 +265,7 @@ void BoolectorSolver::set_opt(const std::string option, const std::string value)
     // Boolector gives unsat assumptions whenever it is incremental, so
     // turning them off leaves Boolector as it is and get_unsat_assumptions
     // refuses instead.
-    if (!backend::parse_bool_opt(option, value))
+    if (!backend::options::to_bool(option, value))
     {
       unsat_assumptions = false;
       return;
@@ -280,7 +281,7 @@ void BoolectorSolver::set_opt(const std::string option, const std::string value)
   }
   else if (option == "base-context-1")
   {
-    if (backend::parse_bool_opt(option, value))
+    if (backend::options::to_bool(option, value))
     {
       base_context_1 = true;
       // pushed directly, so that the context level counts only the caller's
@@ -289,7 +290,7 @@ void BoolectorSolver::set_opt(const std::string option, const std::string value)
   }
   else if (option == "time-limit")
   {
-    time_limit = backend::parse_time_limit(value);
+    time_limit = backend::options::to_time_limit(value);
   }
   else
   {
@@ -317,7 +318,7 @@ void BoolectorSolver::set_opt(const std::string option, const std::string value)
     }
     else if (value != "false")
     {
-      number = backend::parse_nat_opt(option, value);
+      number = backend::options::to_nat(option, value);
     }
     if (!backend::fits_in<std::uint32_t>(number))
     {

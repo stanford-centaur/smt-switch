@@ -149,6 +149,7 @@ set(
   "${PROJECT_SOURCE_DIR}/src/logging_solver.cpp"
   "${PROJECT_SOURCE_DIR}/src/numeral_utils.cpp"
   "${PROJECT_SOURCE_DIR}/src/ops.cpp"
+  "${PROJECT_SOURCE_DIR}/src/option_utils.cpp"
   "${PROJECT_SOURCE_DIR}/src/printing_interpolator.cpp"
   "${PROJECT_SOURCE_DIR}/src/printing_solver.cpp"
   "${PROJECT_SOURCE_DIR}/src/portfolio_solver.cpp"

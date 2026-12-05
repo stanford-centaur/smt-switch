@@ -39,15 +39,13 @@ std::int64_t bv_to_int64(const std::string & s);
 
 namespace smt::backend {
 
-/** The value of an option that takes a natural number
- *  @param option the option, used in the error message
- *  @param value the value given for it
- *  @return the number
- *  @throws IncorrectUsageException for a value that is not a decimal
- *  numeral below 2^64
+/** Reads a run of decimal digits as a number
+ *  @param digits the digits
+ *  @param value receives the number, and is unspecified on failure
+ *  @return false if digits is empty, has a character other than a decimal
+ *  digit or is not below 2^64
  */
-std::uint64_t parse_nat_opt(const std::string & option,
-                            const std::string & value);
+bool decimal_to_uint64(const std::string & digits, std::uint64_t & value);
 
 }  // namespace smt::backend
 
