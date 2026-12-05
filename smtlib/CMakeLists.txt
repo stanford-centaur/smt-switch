@@ -51,6 +51,8 @@ bison_target(
   SmtLibParser
   "${CMAKE_CURRENT_SOURCE_DIR}/src/smtlib_parser.yy"
   "${CMAKE_CURRENT_BINARY_DIR}/smtlib_parser.cpp"
+  # A grammar conflict fails the build, with an example of the ambiguous input
+  COMPILE_FLAGS "-Wall -Werror -Wcounterexamples"
   DEFINES_FILE "${CMAKE_CURRENT_BINARY_DIR}/smtlib_parser.h"
 )
 
