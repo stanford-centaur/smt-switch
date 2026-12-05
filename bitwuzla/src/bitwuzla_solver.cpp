@@ -26,8 +26,8 @@
 #include "smt-switch/bitwuzla_sort.h"
 #include "smt-switch/bitwuzla_term.h"
 #include "smt-switch/exceptions.h"
-#include "smt-switch/numeral_utils.h"
 #include "smt-switch/ops.h"
+#include "smt-switch/option_utils.h"
 #include "smt-switch/result.h"
 #include "smt-switch/solver_enums.h"
 #include "smt-switch/solver_utils.h"
@@ -101,7 +101,7 @@ void BzlaSolver::set_opt(const std::string option, const std::string value)
 {
   if (option == "incremental")
   {
-    if (!backend::parse_bool_opt(option, value))
+    if (!backend::options::to_bool(option, value))
     {
       throw NotImplementedException("Bitwuzla cannot turn off " + option);
     }
@@ -115,11 +115,11 @@ void BzlaSolver::set_opt(const std::string option, const std::string value)
   }
   if (option == "time-limit")
   {
-    // parse_time_limit gives a nonnegative limit
+    // to_time_limit gives a nonnegative limit
     options.set(bitwuzla::Option::TIME_LIMIT_PER,
                 static_cast<std::uint64_t>(
                     std::chrono::duration_cast<std::chrono::milliseconds>(
-                        backend::parse_time_limit(value))
+                        backend::options::to_time_limit(value))
                         .count()));
   }
   else if (!options.is_valid(option))
@@ -133,7 +133,7 @@ void BzlaSolver::set_opt(const std::string option, const std::string value)
     std::string bzla_value = value;
     if (option == "produce-models" || option == "produce-unsat-assumptions")
     {
-      bzla_value = backend::parse_bool_opt(option, value) ? "true" : "false";
+      bzla_value = backend::options::to_bool(option, value) ? "true" : "false";
     }
     try
     {
@@ -142,7 +142,7 @@ void BzlaSolver::set_opt(const std::string option, const std::string value)
       bitwuzla::Option opt = options.option(option.c_str());
       if (options.is_numeric(opt))
       {
-        options.set(opt, backend::parse_nat_opt(option, value));
+        options.set(opt, backend::options::to_nat(option, value));
       }
       else
       {

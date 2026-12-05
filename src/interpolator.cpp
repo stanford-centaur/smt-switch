@@ -17,9 +17,9 @@
 
 #include "smt-switch/exceptions.h"
 #include "smt-switch/ops.h"
+#include "smt-switch/option_utils.h"
 #include "smt-switch/solver.h"
 #include "smt-switch/solver_enums.h"
-#include "smt-switch/solver_utils.h"
 #include "smt-switch/sort.h"
 #include "smt-switch/term.h"
 
@@ -47,7 +47,7 @@ void AbsSmtInterpolator::set_opt(const std::string option,
     return;
   }
   // no interpolator passes it on to its regular solver
-  incremental_mode = backend::parse_bool_opt(option, value);
+  incremental_mode = backend::options::to_bool(option, value);
 }
 
 void AbsSmtInterpolator::set_logic(const std::string logic)

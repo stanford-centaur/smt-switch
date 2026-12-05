@@ -48,6 +48,7 @@
 #include "smt-switch/generic_term.h"
 #include "smt-switch/numeral_utils.h"
 #include "smt-switch/ops.h"
+#include "smt-switch/option_utils.h"
 #include "smt-switch/smt_defs.h"
 #include "smt-switch/solver_enums.h"
 #include "smt-switch/solver_utils.h"
@@ -2131,7 +2132,7 @@ void GenericSolver::set_opt(const std::string option, const std::string value)
     run_command(CommandKind::OPTION,
                 smtlib::SET_OPTION_STR,
                 ":" + option,
-                backend::parse_bool_opt(option, value) ? "true" : "false");
+                backend::options::to_bool(option, value) ? "true" : "false");
     return;
   }
   run_command(CommandKind::OPTION, smtlib::SET_OPTION_STR, ":" + option, value);

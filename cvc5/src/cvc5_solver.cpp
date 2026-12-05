@@ -25,6 +25,7 @@
 #include "smt-switch/datatype.h"
 #include "smt-switch/exceptions.h"
 #include "smt-switch/ops.h"
+#include "smt-switch/option_utils.h"
 #include "smt-switch/result.h"
 #include "smt-switch/solver_enums.h"
 #include "smt-switch/solver_utils.h"
@@ -95,7 +96,7 @@ void Cvc5Solver::set_opt(const std::string option, const std::string value)
     cvc5option = "tlimit-per";
     cvc5value =
         std::to_string(std::chrono::duration_cast<std::chrono::milliseconds>(
-                           backend::parse_time_limit(value))
+                           backend::options::to_time_limit(value))
                            .count());
   }
 

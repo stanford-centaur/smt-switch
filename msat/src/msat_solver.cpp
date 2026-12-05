@@ -26,6 +26,7 @@
 #include "smt-switch/msat_sort.h"
 #include "smt-switch/msat_term.h"
 #include "smt-switch/ops.h"
+#include "smt-switch/option_utils.h"
 #include "smt-switch/result.h"
 #include "smt-switch/solver_enums.h"
 #include "smt-switch/solver_utils.h"
@@ -476,7 +477,7 @@ void MsatSolver::set_opt(const std::string option, const std::string value)
 
   if (option == "incremental" || option == "produce-unsat-assumptions")
   {
-    if (!backend::parse_bool_opt(option, value))
+    if (!backend::options::to_bool(option, value))
     {
       throw NotImplementedException("MathSAT cannot turn off " + option);
     }
@@ -484,7 +485,7 @@ void MsatSolver::set_opt(const std::string option, const std::string value)
   }
   if (option == "time-limit")
   {
-    time_limit = backend::parse_time_limit(value);
+    time_limit = backend::options::to_time_limit(value);
     return;
   }
   if (option == "produce-models")
@@ -492,7 +493,7 @@ void MsatSolver::set_opt(const std::string option, const std::string value)
     // MathSAT also takes 1 and 0 for it, which SMT-LIB does not.
     env_wrapper_.set_option(
         "model_generation",
-        backend::parse_bool_opt(option, value) ? "true" : "false");
+        backend::options::to_bool(option, value) ? "true" : "false");
     return;
   }
 

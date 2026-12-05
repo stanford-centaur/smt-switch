@@ -28,6 +28,7 @@
 
 #include "smt-switch/exceptions.h"
 #include "smt-switch/ops.h"
+#include "smt-switch/option_utils.h"
 #include "smt-switch/result.h"
 #include "smt-switch/solver_enums.h"
 #include "smt-switch/solver_utils.h"
@@ -489,7 +490,7 @@ void Yices2Solver::set_opt(const std::string option, const std::string value)
 {
   if (option == "produce-models" || option == "produce-unsat-assumptions")
   {
-    if (!backend::parse_bool_opt(option, value))
+    if (!backend::options::to_bool(option, value))
     {
       throw NotImplementedException("Yices2 cannot turn off " + option);
     }
@@ -505,11 +506,11 @@ void Yices2Solver::set_opt(const std::string option, const std::string value)
     yices_set_config(
         config,
         "mode",
-        backend::parse_bool_opt(option, value) ? "push-pop" : "one-shot");
+        backend::options::to_bool(option, value) ? "push-pop" : "one-shot");
   }
   else if (option == "time-limit")
   {
-    time_limit = backend::parse_time_limit(value);
+    time_limit = backend::options::to_time_limit(value);
   }
   else if (option == "produce-unsat-model-interpolants")
   {
@@ -520,7 +521,7 @@ void Yices2Solver::set_opt(const std::string option, const std::string value)
           "first assertion, check or push");
     }
     const char * yices_value =
-        backend::parse_bool_opt(option, value) ? "true" : "false";
+        backend::options::to_bool(option, value) ? "true" : "false";
     if (yices_set_config(config, "model-interpolation", yices_value) < 0)
     {
       Yices2InstanceRef::throw_error();

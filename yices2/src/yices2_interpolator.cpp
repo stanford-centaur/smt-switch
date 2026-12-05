@@ -21,6 +21,7 @@
 #include <vector>
 
 #include "smt-switch/exceptions.h"
+#include "smt-switch/option_utils.h"
 #include "smt-switch/result.h"
 #include "smt-switch/solver.h"
 #include "smt-switch/solver_enums.h"
@@ -85,7 +86,7 @@ void Yices2Interpolator::do_set_opt(const std::string & option,
 {
   if (option == "produce-unsat-model-interpolants")
   {
-    if (!backend::parse_bool_opt(option, value))
+    if (!backend::options::to_bool(option, value))
     {
       throw IncorrectUsageException(
           "Yices2 interpolator cannot set " + option + " to " + value
