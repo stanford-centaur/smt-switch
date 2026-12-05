@@ -1,0 +1,49 @@
+on:
+  push:
+  workflow_dispatch:
+name: Probe pipe2
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, macos-26]
+    runs-on: ${{ matrix.runner }}
+    env:
+      R: ${{ matrix.runner }}
+    steps:
+      - name: Report the platform
+        run: |
+          if [ "$RUNNER_OS" = macOS ]; then
+            sdk=$(xcrun --show-sdk-path)
+            os="macOS $(sw_vers -productVersion)"
+            os="$os, SDK $(xcrun --show-sdk-version)"
+            hits=$(grep -c pipe2 "$sdk/usr/include/unistd.h" || true)
+            echo "::notice title=platform $R::$os"
+            echo "::notice title=unistd.h $R::mentions pipe2 $hits times"
+          else
+            echo "::notice title=platform $R::$(lsb_release -ds)"
+          fi
+      - name: Compile and run a pipe2 call
+        run: |
+          cat > probe.cpp <<'EOF'
+          #include <fcntl.h>
+          #include <unistd.h>
+
+          int main()
+          {
+            int fds[2];
+            if (pipe2(fds, O_CLOEXEC) != 0)
+            {
+              return 1;
+            }
+            return (fcntl(fds[0], F_GETFD) & FD_CLOEXEC) ? 0 : 2;
+          }
+          EOF
+          if c++ -std=c++17 probe.cpp -o probe > out.txt 2>&1; then
+            ./probe && status=$? || status=$?
+            msg="compiled; exit status $status (0: close-on-exec set)"
+          else
+            msg="does not compile: $(head -c 600 out.txt | tr '\n' ' ')"
+          fi
+          echo "::notice title=pipe2 $R::$msg"
