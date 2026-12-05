@@ -16,6 +16,7 @@
 
 #include "smt-switch/exceptions.h"
 #include "smt-switch/generic_datatype.h"
+#include "smt-switch/hash_utils.h"
 #include "smt-switch/smt_defs.h"
 #include "smt-switch/solver_utils.h"
 #include "smt-switch/sort.h"
