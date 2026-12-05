@@ -40,7 +40,7 @@ class PrintingSolver : public AbsSmtSolver
   Sort make_sort(const DatatypeDecl & d) const override;
   SortVec make_datatype_sorts(
       const std::vector<DatatypeDecl> & decls) const override;
-  Term make_symbol(const std::string name, const Sort & sort) override;
+  Term make_symbol(const std::string name, const Sort & sort) const override;
   Term make_param(const std::string name, const Sort & sort) const override;
   Term get_value(const Term & t) const override;
   UnorderedTermMap get_array_values(const Term & arr,

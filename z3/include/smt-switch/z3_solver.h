@@ -77,7 +77,7 @@ class Z3Solver : public AbsSmtSolver
                  const Sort & sort,
                  uint64_t base = 10) const override;
   Term make_term(const Term & val, const Sort & sort) const override;
-  Term make_symbol(const std::string name, const Sort & sort) override;
+  Term make_symbol(const std::string name, const Sort & sort) const override;
   Term get_symbol(const std::string & name) const override;
   Term make_param(const std::string name, const Sort & sort) const override;
   /* build a new term */
@@ -133,7 +133,8 @@ class Z3Solver : public AbsSmtSolver
   std::shared_ptr<Instance> instance = nullptr;
   // every option set so far, for slv
   z3::params solver_params;
-  std::unordered_map<std::string, Term> symbol_table = {};
+  // mutable, as make_symbol, which records each symbol, is const
+  mutable std::unordered_map<std::string, Term> symbol_table = {};
   ///< keep track of declared symbols to avoid
   ///< redeclaring
 

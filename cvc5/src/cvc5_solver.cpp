@@ -599,7 +599,7 @@ Sort Cvc5Solver::make_sort(const Sort & sort_con, const SortVec & sorts) const
   }
 }
 
-Term Cvc5Solver::make_symbol(const std::string name, const Sort & sort)
+Term Cvc5Solver::make_symbol(const std::string name, const Sort & sort) const
 {
   // check that name is available
   // to make cvc5 behave the same as other solvers

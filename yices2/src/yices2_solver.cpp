@@ -1165,7 +1165,7 @@ Sort Yices2Solver::make_sort(SortKind sk, const SortVec & sorts) const
   return std::make_shared<Yices2Sort>(y_sort, sk == SortKind::FUNCTION);
 }
 
-Term Yices2Solver::make_symbol(const std::string name, const Sort & sort)
+Term Yices2Solver::make_symbol(const std::string name, const Sort & sort) const
 {
   if (symbol_table.find(name) != symbol_table.end())
   {

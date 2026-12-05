@@ -63,7 +63,7 @@ class Yices2Solver : public AbsSmtSolver
                  const Sort & sort,
                  uint64_t base = 10) const override;
   Term make_term(const Term & val, const Sort & sort) const override;
-  Term make_symbol(const std::string name, const Sort & sort) override;
+  Term make_symbol(const std::string name, const Sort & sort) const override;
   Term get_symbol(const std::string & name) const override;
   Term make_param(const std::string name, const Sort & sort) const override;
   /* build a new term */
@@ -120,7 +120,8 @@ class Yices2Solver : public AbsSmtSolver
   TermVec assertions = {};
   std::vector<std::size_t> scope_starts = {};
 
-  std::unordered_map<std::string, Term> symbol_table = {};
+  // mutable, as make_symbol, which records each symbol, is const
+  mutable std::unordered_map<std::string, Term> symbol_table = {};
   ///< Keep track of declared symbols to avoid re-declaration
   ///< Note: Yices2 has a global symbol table, but we want it
   ///< associated with each solver instance. This is why we

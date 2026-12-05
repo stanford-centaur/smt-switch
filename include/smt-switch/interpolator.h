@@ -156,7 +156,7 @@ class AbsSmtInterpolator : public AbsTermBuilder
   Term make_term(const std::wstring & s, const Sort & sort) const override;
   Term make_term(const Term & val, const Sort & sort) const override;
 
-  Term make_symbol(const std::string name, const Sort & sort) override;
+  Term make_symbol(const std::string name, const Sort & sort) const override;
   Term get_symbol(const std::string & name) const override;
   Term make_param(const std::string name, const Sort & sort) const override;
 

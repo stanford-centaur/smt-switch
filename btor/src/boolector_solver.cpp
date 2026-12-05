@@ -715,7 +715,8 @@ Sort BoolectorSolver::make_sort(const Sort & /* sort_con */,
                                 + to_string(get_kind()));
 }
 
-Term BoolectorSolver::make_symbol(const std::string name, const Sort & sort)
+Term BoolectorSolver::make_symbol(const std::string name,
+                                  const Sort & sort) const
 {
   // check that name is available, which btor_node_set_symbol below does not
   if (symbol_table.find(name) != symbol_table.end())

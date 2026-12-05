@@ -989,7 +989,7 @@ Term MsatSolver::make_term(const Term & val, const Sort & sort) const
       env, msat_make_array_const(*env, msort->get_msat_type(), mval->term));
 }
 
-Term MsatSolver::make_symbol(const std::string name, const Sort & sort)
+Term MsatSolver::make_symbol(const std::string name, const Sort & sort) const
 {
   if (name.empty())
   {

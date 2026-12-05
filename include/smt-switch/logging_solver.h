@@ -72,7 +72,7 @@ class LoggingSolver : public AbsSmtSolver
                  const Sort & sort,
                  std::uint64_t base = 10) const override;
   Term make_term(const Term & val, const Sort & sort) const override;
-  Term make_symbol(const std::string name, const Sort & sort) override;
+  Term make_symbol(const std::string name, const Sort & sort) const override;
   Term get_symbol(const std::string & name) const override;
   Term make_param(const std::string name, const Sort & sort) const override;
   Term make_term(const Op op, const TermVec & terms) const override;
@@ -139,7 +139,8 @@ class LoggingSolver : public AbsSmtSolver
   SmtSolver wrapped_solver;  ///< the underlying solver
   std::unique_ptr<TermHashTable> hashtable;
 
-  std::unordered_map<std::string, Term> symbol_table = {};
+  // mutable, as make_symbol, which records each symbol, is const
+  mutable std::unordered_map<std::string, Term> symbol_table = {};
 
   // stores a mapping from wrapped terms to logging terms
   // that were used in check_sat_assuming

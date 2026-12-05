@@ -16,12 +16,14 @@
 #endif
 
 #include <cstdint>
+#include <memory>
 #include <string>
 #include <unordered_map>
 #include <unordered_set>
 
 #include "smt-switch/smt_defs.h"
 #include "smt-switch/sort.h"
+#include "smt-switch/term_builder.h"
 
 namespace smt {
 
@@ -59,7 +61,7 @@ class TermTranslator
 {
  public:
   /** @param s the solver or interpolator to translate terms to */
-  explicit TermTranslator(const TermBuilder & s);
+  explicit TermTranslator(const std::shared_ptr<const AbsTermBuilder> & s);
   /** Transfers a sort from the other solver to this solver
    *  @param sort the sort to transfer
    *  @return a sort belonging to this solver
@@ -91,7 +93,7 @@ class TermTranslator
 
   /* Returns a reference to the solver or interpolator this object translates
    * terms to */
-  const TermBuilder & get_term_builder() const;
+  const std::shared_ptr<const AbsTermBuilder> & get_term_builder() const;
 
  protected:
   /** Creates a term value from a string of the given sort
@@ -146,7 +148,8 @@ class TermTranslator
    */
   Term transfer_datatype_component(const Term & term);
 
-  TermBuilder term_builder;  ///< solver or interpolator to translate terms to
+  /// solver or interpolator to translate terms to
+  std::shared_ptr<const AbsTermBuilder> term_builder;
   UnorderedTermMap cache = {};
   // map from uninterpreted sort names to the sort in the destination solver
   // necessary because it needs to be the same exact uninterpreted sort
