@@ -8,7 +8,7 @@
  *
  * The current implementation of the generic solver has the following
  * limitations:
- * 1. The string-value make_term overloads keep AbsSmtSolver's default, which
+ * 1. The string-value make_term overloads keep AbsTermBuilder's default, which
  *    throws NotImplementedException.
  * 2. The buffer size used to read the output of the solver binary
  *    is limited to values between 2 and 256.
@@ -77,7 +77,7 @@ class GenericSolver : public AbsSmtSolver
   /***************************************************************/
   /* methods from AbsSmtSolver that are implemented              */
   /***************************************************************/
-  // Declaring make_sort here at all would hide AbsSmtSolver's own overloads
+  // Declaring make_sort here at all would hide AbsTermBuilder's own overloads
   // from lookup on this type, so name them back in.
   using AbsSmtSolver::make_sort;
   Sort make_sort(const std::string name, std::uint64_t arity) const override;
@@ -105,7 +105,7 @@ class GenericSolver : public AbsSmtSolver
   SortVec make_datatype_sorts(
       const std::vector<DatatypeDecl> & decls) const override;
 
-  // AbsSmtSolver's string-value overloads are not declared here, and a
+  // AbsTermBuilder's string-value overloads are not declared here, and a
   // declaration of the name would otherwise hide them from lookup on a
   // generic solver. Their default throws NotImplementedException.
   using AbsSmtSolver::make_term;

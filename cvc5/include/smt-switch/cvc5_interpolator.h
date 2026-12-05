@@ -17,7 +17,7 @@
 
 namespace smt {
 
-class Cvc5Interpolator : public AbsSmtInterpolator
+class Cvc5Interpolator : public ForwardingInterpolator
 {
  public:
   Cvc5Interpolator();

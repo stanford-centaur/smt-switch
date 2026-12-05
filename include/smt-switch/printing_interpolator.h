@@ -10,13 +10,13 @@
 #define SMT_SWITCH_PRINTING_INTERPOLATOR_H
 
 #include <cstddef>
-#include <functional>
 #include <memory>
 #include <ostream>
 #include <string>
 #include <vector>
 
 #include "smt-switch/interpolator.h"
+#include "smt-switch/printing_solver.h"
 #include "smt-switch/result.h"
 #include "smt-switch/smt_defs.h"
 
@@ -28,7 +28,8 @@ namespace smt {
  * interpolator runs it, in its backend's syntax. It answers as the wrapped
  * interpolator does.
  */
-class PrintingInterpolator : public AbsSmtInterpolator
+class PrintingInterpolator : public AbsSmtInterpolator,
+                             public PrintingTermBuilder
 {
  public:
   PrintingInterpolator(SmtInterpolator s, std::ostream & os);
@@ -58,8 +59,6 @@ class PrintingInterpolator : public AbsSmtInterpolator
 
   /* The wrapped interpolator */
   SmtInterpolator wrapped_interpolator;
-  /* A stream to dump SMT-LIB commands to */
-  std::reference_wrapper<std::ostream> out_stream;
 
   /* What the queries printed so far left in the wrapped interpolator */
   struct QueryRecord

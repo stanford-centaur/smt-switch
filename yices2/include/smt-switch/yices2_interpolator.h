@@ -29,7 +29,7 @@ namespace smt {
  *  an uninterpreted sort, so a query sharing one throws
  *  NotImplementedException. Such a symbol on one side only is fine.
  */
-class Yices2Interpolator : public AbsSmtInterpolator
+class Yices2Interpolator : public ForwardingInterpolator
 {
  public:
   Yices2Interpolator();

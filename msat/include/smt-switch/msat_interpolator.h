@@ -18,7 +18,7 @@
 
 namespace smt {
 
-class MsatInterpolator : public AbsSmtInterpolator
+class MsatInterpolator : public ForwardingInterpolator
 {
  public:
   MsatInterpolator();

@@ -30,7 +30,7 @@ class LoggingSolver : public AbsSmtSolver
   explicit LoggingSolver(SmtSolver s);
 
   // implemented
-  // Declaring make_sort here at all would hide AbsSmtSolver's convenience
+  // Declaring make_sort here at all would hide AbsTermBuilder's convenience
   // overloads from lookup on this type, so name them back in.
   using AbsSmtSolver::make_sort;
   Sort make_sort(const std::string name, std::uint64_t arity) const override;
@@ -59,7 +59,7 @@ class LoggingSolver : public AbsSmtSolver
   SortVec make_datatype_sorts(
       const std::vector<DatatypeDecl> & decls) const override;
 
-  // Declaring make_term here hides the AbsSmtSolver template that takes
+  // Declaring make_term here hides the AbsTermBuilder template that accepts
   // the children as separate arguments, so name it back in.
   using AbsSmtSolver::make_term;
   Term make_term(bool b) const override;
