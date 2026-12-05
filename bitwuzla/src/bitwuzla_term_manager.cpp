@@ -17,7 +17,7 @@
 #include <utility>
 #include <vector>
 
-#include "smt-switch/solver_utils.h"
+#include "smt-switch/hash_utils.h"
 
 namespace smt {
 

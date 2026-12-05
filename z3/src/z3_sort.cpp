@@ -15,7 +15,7 @@
 #include <utility>
 
 #include "smt-switch/exceptions.h"
-#include "smt-switch/solver_utils.h"
+#include "smt-switch/hash_utils.h"
 #include "smt-switch/z3_datatype.h"
 
 namespace smt {

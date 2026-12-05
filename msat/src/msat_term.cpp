@@ -16,11 +16,11 @@
 #include <vector>
 
 #include "smt-switch/exceptions.h"
+#include "smt-switch/hash_utils.h"
 #include "smt-switch/msat_env.h"
 #include "smt-switch/msat_sort.h"
 #include "smt-switch/numeral_utils.h"
 #include "smt-switch/ops.h"
-#include "smt-switch/solver_utils.h"
 #include "smt-switch/sort.h"
 #include "smt-switch/text_utils.h"
 
