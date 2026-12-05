@@ -27,15 +27,14 @@ namespace {
 /** Records the terms it visits, skipping below skip_at and stopping at
  *  abort_at
  */
-class RecordingVisitor : public smt::TermVisitor
+class RecordingVisitor : public smt::TermVisitor<TermVec>
 {
  public:
-  TermVec visited;
   Term skip_at;
   Term abort_at;
 
  protected:
-  VisitResult visit_term(const Term & term) override
+  VisitResult visit_term(const Term & term, TermVec & visited) override
   {
     visited.push_back(term);
     if (term == abort_at)
@@ -83,32 +82,36 @@ class TermVisitor : public testing::TestWithParam<solvers::Kind>
 TEST_P(TermVisitor, VisitsEachSubtermOnceInPreOrder)
 {
   RecordingVisitor v;
-  v.visit(f);
-  EXPECT_EQ(v.visited, (TermVec{ f, b, z, y, a, x }));
+  TermVec visited;
+  v.visit(f, visited);
+  EXPECT_EQ(visited, (TermVec{ f, b, z, y, a, x }));
 }
 
 TEST_P(TermVisitor, SkipLeavesOutTheChildren)
 {
   RecordingVisitor v;
   v.skip_at = b;
-  v.visit(f);
-  EXPECT_EQ(v.visited, (TermVec{ f, b, a, y, x }));
+  TermVec visited;
+  v.visit(f, visited);
+  EXPECT_EQ(visited, (TermVec{ f, b, a, y, x }));
 }
 
 TEST_P(TermVisitor, AbortStopsTheWalk)
 {
   RecordingVisitor v;
   v.abort_at = b;
-  v.visit(f);
-  EXPECT_EQ(v.visited, (TermVec{ f, b }));
+  TermVec visited;
+  v.visit(f, visited);
+  EXPECT_EQ(visited, (TermVec{ f, b }));
 }
 
 TEST_P(TermVisitor, RemembersEarlierVisits)
 {
   RecordingVisitor v;
-  v.visit(a);
-  v.visit(f);
-  EXPECT_EQ(v.visited, (TermVec{ a, y, x, f, b, z }));
+  TermVec visited;
+  v.visit(a, visited);
+  v.visit(f, visited);
+  EXPECT_EQ(visited, (TermVec{ a, y, x, f, b, z }));
 }
 
 INSTANTIATE_TEST_SUITE_P(,

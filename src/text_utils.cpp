@@ -215,33 +215,28 @@ struct SortRenamer
   }
 };
 
-// Collects what terms need declared, each kind by name
-class DeclarationsVisitor : public TermVisitor
+// What terms need declared, each kind by name
+struct Declarations
 {
- public:
-  DeclarationsVisitor(std::map<std::string, Term> & symbols,
-                      std::map<std::string, SortVec> & sorts,
-                      std::map<std::string, Sort> & datatypes)
-      : symbols_(symbols), sorts_(sorts), datatypes_(datatypes)
-  {
-  }
+  std::map<std::string, Term> symbols = {};
+  std::map<std::string, SortVec> sorts = {};
+  std::map<std::string, Sort> datatypes = {};
+};
 
+// Collects what terms need declared
+class DeclarationsVisitor : public TermVisitor<Declarations>
+{
  protected:
-  VisitResult visit_term(const Term & term) override
+  VisitResult visit_term(const Term & term, Declarations & out) override
   {
     // a param is a symbol too, but its quantifier binds it
     if (term->is_symbol() && !term->is_param())
     {
-      symbols_.emplace(term->to_string(), term);
+      out.symbols.emplace(term->to_string(), term);
     }
-    collect_declared_sorts(term->get_sort(), sorts_, datatypes_);
+    collect_declared_sorts(term->get_sort(), out.sorts, out.datatypes);
     return VisitResult::Continue;
   }
-
- private:
-  std::map<std::string, Term> & symbols_;
-  std::map<std::string, SortVec> & sorts_;
-  std::map<std::string, Sort> & datatypes_;
 };
 
 }  // namespace
@@ -430,16 +425,15 @@ void benchmark(std::ostream & out,
 {
   // what the assertions need declared, each kind by name, so that the same
   // assertions always dump alike
-  std::map<std::string, Term> symbols;
-  std::map<std::string, SortVec> sorts;
-  std::map<std::string, Sort> datatypes;
-  DeclarationsVisitor declarations(symbols, sorts, datatypes);
+  Declarations declarations;
+  DeclarationsVisitor visitor;
   // the last assertion first, which decides which of two sorts of the same
   // name keeps it
   for (auto it = assertions.rbegin(); it != assertions.rend(); ++it)
   {
-    declarations.visit(*it);
+    visitor.visit(*it, declarations);
   }
+  auto & [symbols, sorts, datatypes] = declarations;
 
   // SMT-LIB cannot declare two sorts with the same name, but a sort's name
   // carries no semantic meaning on its own, so duplicates are renamed.
