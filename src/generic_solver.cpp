@@ -21,6 +21,7 @@
 #include <unistd.h>
 
 #include <algorithm>
+#include <array>
 #include <cerrno>
 #include <chrono>
 #include <csignal>
@@ -104,6 +105,40 @@ void close_fd(int & fd)
   }
   close(fd);
   fd = -1;
+}
+
+// Open a pipe whose ends any later exec closes, so that no program another
+// child runs holds them. fds receives the read end, then the write end, or
+// -1 for both if it fails. Returns 0, or the errno of the call that failed.
+int make_cloexec_pipe(std::array<int, 2> & fds)
+{
+#ifdef __APPLE__
+  // macOS has no pipe2, so the flag is set once the pipe exists, which
+  // leaves a window where a fork in another thread inherits both ends.
+  if (pipe(fds.data()) != 0)
+  {
+    fds.fill(-1);
+    return errno;
+  }
+  for (int fd : fds)
+  {
+    if (fcntl(fd, F_SETFD, FD_CLOEXEC) != 0)
+    {
+      int fcntl_errno = errno;
+      close(fds[0]);
+      close(fds[1]);
+      fds.fill(-1);
+      return fcntl_errno;
+    }
+  }
+#else
+  if (pipe2(fds.data(), O_CLOEXEC) != 0)
+  {
+    fds.fill(-1);
+    return errno;
+  }
+#endif
+  return 0;
 }
 
 // Whether a trimmed response is the binary reporting an error.
@@ -394,12 +429,12 @@ void GenericSolver::launch_binary() const
 
   // Any exec closes every end, so that another child's program, such as a
   // second solver's binary, cannot hold this solver's pipes open.
-  if (int pipe_errno = backend::make_cloexec_pipe(inpipefd); pipe_errno != 0)
+  if (int pipe_errno = make_cloexec_pipe(inpipefd); pipe_errno != 0)
   {
     throw SystemException("Failed to create a pipe from the solver binary at "
                           + path + ": " + strerror(pipe_errno));
   }
-  if (int pipe_errno = backend::make_cloexec_pipe(outpipefd); pipe_errno != 0)
+  if (int pipe_errno = make_cloexec_pipe(outpipefd); pipe_errno != 0)
   {
     close_fd(inpipefd[0]);
     close_fd(inpipefd[1]);
@@ -408,8 +443,8 @@ void GenericSolver::launch_binary() const
   }
   // a third pipe tells the parent how execv() went: a successful exec
   // closes the write end, so end-of-file means started, an errno means not
-  int execpipefd[2] = { -1, -1 };
-  if (int pipe_errno = backend::make_cloexec_pipe(execpipefd); pipe_errno != 0)
+  std::array<int, 2> execpipefd = { { -1, -1 } };
+  if (int pipe_errno = make_cloexec_pipe(execpipefd); pipe_errno != 0)
   {
     close_fd(inpipefd[0]);
     close_fd(inpipefd[1]);

@@ -8,10 +8,6 @@
  */
 #include "smt-switch/solver_utils.h"
 
-#include <fcntl.h>
-#include <unistd.h>
-
-#include <cerrno>
 #include <cstddef>
 #include <cstdint>
 #include <string>
@@ -49,30 +45,6 @@ std::uint32_t narrow_levels(std::uint64_t levels)
 std::uint32_t narrow_num_args(std::size_t num_args)
 {
   return narrow<std::uint32_t>(num_args, "a number of arguments");
-}
-
-int make_cloexec_pipe(int (&fds)[2])
-{
-  // pipe2 would set the flag in the same call, but macOS lacks it.
-  if (pipe(fds) != 0)
-  {
-    fds[0] = -1;
-    fds[1] = -1;
-    return errno;
-  }
-  for (int fd : fds)
-  {
-    if (fcntl(fd, F_SETFD, FD_CLOEXEC) != 0)
-    {
-      int fcntl_errno = errno;
-      close(fds[0]);
-      close(fds[1]);
-      fds[0] = -1;
-      fds[1] = -1;
-      return fcntl_errno;
-    }
-  }
-  return 0;
 }
 
 void throw_bad_pointer(const Term & p)

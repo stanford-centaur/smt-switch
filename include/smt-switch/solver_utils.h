@@ -149,14 +149,6 @@ T from_solver(U value, const char * what)
   return static_cast<T>(value);
 }
 
-/** Opens a pipe whose ends any later exec closes, so that no program
- *  another child runs holds them
- *  @param fds receives the read end, then the write end, or -1 for both
- *  if it fails
- *  @return 0, or the errno of the call that failed
- */
-int make_cloexec_pipe(int (&fds)[2]);
-
 /** Throws the IncorrectUsageException that pointer_cast raises for
  *  a null pointer or one made by another solver
  *  @param p the pointer, named in the message unless null
