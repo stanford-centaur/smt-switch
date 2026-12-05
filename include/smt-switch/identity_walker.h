@@ -9,6 +9,8 @@
 #ifndef SMT_SWITCH_IDENTITY_WALKER_H
 #define SMT_SWITCH_IDENTITY_WALKER_H
 
+#include <memory>
+
 #include "smt-switch/smt_defs.h"
 #include "smt-switch/visit_result.h"
 
@@ -19,11 +21,8 @@ namespace smt {
  * To implement your own walker, inherit this class and implement the
  * visit_term method. See substitution_walker.[h/cpp] for an example
  *
- * If clear_cache is set, the cache is cleared between calls to visit
- * otherwise, the cache persists
- *
- * The user can optionally pass a pointer to a cache. If that pointer
- * is non-null, it will be used in place of the internal cache.
+ * The cache persists across calls to visit. To start from an empty one, use a
+ * new walker.
  *
  * Important Note: The term arguments should belong to the solver provided
  * to the identity walker, otherwise the behavior is undefined.
@@ -31,9 +30,11 @@ namespace smt {
 class IdentityWalker
 {
  public:
-  IdentityWalker(const SmtSolver & solver,
-                 bool clear_cache,
-                 UnorderedTermMap * ext_cache = nullptr);
+  explicit IdentityWalker(SmtSolver solver);
+  /** Uses cache, which the caller and other walkers can share
+   *  @throws IncorrectUsageException if cache is null
+   */
+  IdentityWalker(SmtSolver solver, std::shared_ptr<UnorderedTermMap> cache);
 
   IdentityWalker(const IdentityWalker & other) = default;
   IdentityWalker(IdentityWalker && other) = default;
@@ -65,28 +66,26 @@ class IdentityWalker
    */
   bool in_cache(const Term & key) const;
 
-  /** Query the cache. Automatically uses ext_cache_ if non-null.
+  /** Query the cache.
    *  @param key the term to check in the cache
    *  @param out this term is set to the cache result if there's a hit
    *  @return true iff there is a cache hit
    */
   bool query_cache(const Term & key, Term & out) const;
 
-  /** Populate the cache. Automatically uses ext_cache_ if non-null.
-   *  It will overwrite the existing mapping if the key is already in the cache
+  /** Populate the cache. It will overwrite the existing mapping if the key is
+   *  already in the cache
    *  @param key the key term
    *  @param val the value term
    */
   void save_in_cache(const Term & key, const Term & val);
 
   SmtSolver solver_;       ///< the solver to use for rebuilding terms
-  bool clear_cache_;       ///< if true, clears the cache between calls to visit
   bool preorder_ = false;  ///< true if the term is visited for the first time
 
  private:
   // derived classes should interact with cache through the methods above only
-  UnorderedTermMap cache_ = {};   ///< cache for updating terms
-  UnorderedTermMap * ext_cache_;  ///< used instead of cache_ if not null
+  std::shared_ptr<UnorderedTermMap> cache_;  ///< cache for updating terms
 };
 
 }  // namespace smt

@@ -223,8 +223,7 @@ class TseitinTraversal : public IdentityWalker
   std::vector<Definition> reduced = {};
 
   explicit TseitinTraversal(const SmtSolver & solver)
-      : IdentityWalker{ solver, false },
-        boolsort_(solver->make_sort(SortKind::BOOL))
+      : IdentityWalker{ solver }, boolsort_(solver->make_sort(SortKind::BOOL))
   {
   }
   VisitResult visit_term(Term & term) override
@@ -306,7 +305,7 @@ class EliminateBooleanConstants : public IdentityWalker
 {
  public:
   explicit EliminateBooleanConstants(const SmtSolver & solver)
-      : IdentityWalker{ solver, false },
+      : IdentityWalker{ solver },
         true_term_(solver->make_term(true)),
         false_term_(solver->make_term(false))
   {

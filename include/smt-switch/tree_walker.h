@@ -12,6 +12,7 @@
 #ifndef SMT_SWITCH_TREE_WALKER_H
 #define SMT_SWITCH_TREE_WALKER_H
 
+#include <memory>
 #include <unordered_map>
 #include <utility>
 #include <vector>
@@ -26,11 +27,8 @@ namespace smt {
  * To implement your own walker, inherit this class and override the
  * visit_term method.
  *
- * If clear_cache is set, the cache is cleared between calls to visit
- * otherwise, the cache persists
- *
- * The user can optionally pass a pointer to a cache. If that pointer
- * is non-null, it will be used in place of the internal cache.
+ * The cache persists across calls to visit. To start from an empty one, use a
+ * new walker.
  *
  * Important Note: The term arguments should belong to the solver provided
  */
@@ -54,9 +52,11 @@ class TreeWalker
   using UnorderedTermPairMap =
       std::unordered_map<Term, std::pair<Term, std::vector<int>>>;
 
-  TreeWalker(const SmtSolver & solver,
-             bool clear_cache,
-             UnorderedTermPairMap * ext_cache = nullptr);
+  explicit TreeWalker(SmtSolver solver);
+  /** Uses cache, which the caller and other walkers can share
+   *  @throws IncorrectUsageException if cache is null
+   */
+  TreeWalker(SmtSolver solver, std::shared_ptr<UnorderedTermPairMap> cache);
 
   TreeWalker(const TreeWalker & other) = default;
   TreeWalker(TreeWalker && other) = default;
@@ -112,7 +112,7 @@ class TreeWalker
    */
   bool in_cache(const Term & key) const;
 
-  /** Query the cache. Automatically uses ext_cache_ if non-null.
+  /** Query the cache.
    *  @param key the term to check in the cache
    *  @param out this is set to the cache result if there's a hit
    *  @return true iff there is a cache hit
@@ -120,8 +120,8 @@ class TreeWalker
   bool query_cache(const Term & key,
                    std::pair<Term, std::vector<int>> & out) const;
 
-  /** Populate the cache. Automatically uses ext_cache_ if non-null.
-   *  It will overwrite the existing mapping if the key is already in the cache
+  /** Populate the cache. It will overwrite the existing mapping if the key is
+   *  already in the cache
    *  @param key the key term
    *  @param val the value pair
    */
@@ -129,12 +129,10 @@ class TreeWalker
                      const std::pair<Term, std::vector<int>> & val);
 
   SmtSolver solver_;  ///< the solver to use for rebuilding terms
-  bool clear_cache_;  ///< if true, clears the cache between calls to visit
 
  private:
   // derived classes should interact with cache through the methods above only
-  UnorderedTermPairMap cache_ = {};   ///< cache for updating terms
-  UnorderedTermPairMap * ext_cache_;  ///< used instead of cache_ if not null
+  std::shared_ptr<UnorderedTermPairMap> cache_;  ///< cache for updating terms
 };
 
 }  // namespace smt

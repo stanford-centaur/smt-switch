@@ -19,7 +19,7 @@ namespace smt {
 
 SubstitutionWalker::SubstitutionWalker(
     const SmtSolver & solver, const UnorderedTermMap & substitution_map)
-    : IdentityWalker(solver, false)
+    : IdentityWalker(solver)
 {
   // pre-populate the cache with substitutions
   for (auto elem : substitution_map)

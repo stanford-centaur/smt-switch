@@ -12,6 +12,7 @@
 #include <unordered_map>
 #include <utility>
 
+#include "smt-switch/exceptions.h"
 #include "smt-switch/ops.h"
 #include "smt-switch/smt_defs.h"
 #include "smt-switch/solver.h"
@@ -20,25 +21,23 @@
 
 namespace smt {
 
-IdentityWalker::IdentityWalker(const SmtSolver & solver,
-                               bool clear_cache,
-                               UnorderedTermMap * ext_cache)
-    : solver_(solver), clear_cache_(clear_cache), ext_cache_(ext_cache)
+IdentityWalker::IdentityWalker(SmtSolver solver)
+    : solver_(std::move(solver)), cache_(std::make_shared<UnorderedTermMap>())
 {
+}
+
+IdentityWalker::IdentityWalker(SmtSolver solver,
+                               std::shared_ptr<UnorderedTermMap> cache)
+    : solver_(std::move(solver)), cache_(std::move(cache))
+{
+  if (!cache_)
+  {
+    throw IncorrectUsageException("IdentityWalker got a null cache");
+  }
 }
 
 Term IdentityWalker::visit(Term & term)
 {
-  if (clear_cache_)
-  {
-    cache_.clear();
-
-    if (ext_cache_)
-    {
-      ext_cache_->clear();
-    }
-  }
-
   Term out = term;
   if (query_cache(term, out))
   {
@@ -129,49 +128,23 @@ VisitResult IdentityWalker::visit_term(Term & term)
 
 bool IdentityWalker::in_cache(const Term & key) const
 {
-  if (ext_cache_)
-  {
-    return ext_cache_->find(key) != ext_cache_->end();
-  }
-  else
-  {
-    return cache_.find(key) != cache_.end();
-  }
+  return cache_->find(key) != cache_->end();
 }
 
 bool IdentityWalker::query_cache(const Term & key, Term & out) const
 {
-  if (ext_cache_)
+  auto it = cache_->find(key);
+  if (it == cache_->end())
   {
-    auto it = ext_cache_->find(key);
-    if (it != ext_cache_->end())
-    {
-      out = it->second;
-      return true;
-    }
+    return false;
   }
-  else
-  {
-    auto it = cache_.find(key);
-    if (it != cache_.end())
-    {
-      out = it->second;
-      return true;
-    }
-  }
-  return false;
+  out = it->second;
+  return true;
 }
 
 void IdentityWalker::save_in_cache(const Term & key, const Term & val)
 {
-  if (ext_cache_)
-  {
-    (*ext_cache_)[key] = val;
-  }
-  else
-  {
-    cache_[key] = val;
-  }
+  (*cache_)[key] = val;
 }
 
 }  // namespace smt

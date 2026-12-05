@@ -12,6 +12,7 @@
 #include <map>
 #include <memory>
 #include <string>
+#include <unordered_map>
 #include <unordered_set>
 #include <utility>
 #include <vector>
@@ -181,14 +182,14 @@ class TreeWalkerSteps : public UnitWalkerTests
 
 TEST_P(TreeWalkerSteps, VisitsEveryOccurrenceInPreOrder)
 {
-  RecordingTreeWalker w(s, true);
+  RecordingTreeWalker w(s);
   w.visit(f);
   EXPECT_EQ(w.visited, (TermVec{ f, b, z, y, a, y, x }));
 }
 
 TEST_P(TreeWalkerSteps, SkipLeavesOutTheChildren)
 {
-  RecordingTreeWalker w(s, true);
+  RecordingTreeWalker w(s);
   w.skip_at = b;
   w.visit(f);
   EXPECT_EQ(w.visited, (TermVec{ f, b, a, y, x }));
@@ -196,7 +197,7 @@ TEST_P(TreeWalkerSteps, SkipLeavesOutTheChildren)
 
 TEST_P(TreeWalkerSteps, AbortStopsTheWalk)
 {
-  RecordingTreeWalker w(s, true);
+  RecordingTreeWalker w(s);
   w.abort_at = b;
   w.visit(f);
   EXPECT_EQ(w.visited, (TermVec{ f, b }));
@@ -204,7 +205,7 @@ TEST_P(TreeWalkerSteps, AbortStopsTheWalk)
 
 TEST_P(TreeWalkerSteps, AbortAtTheTopVisitsNothingElse)
 {
-  RecordingTreeWalker w(s, true);
+  RecordingTreeWalker w(s);
   w.abort_at = f;
   w.visit(f);
   EXPECT_EQ(w.visited, (TermVec{ f }));
@@ -214,7 +215,7 @@ TEST_P(UnitWalkerTests, Simple)
 {
   Term x = s->make_symbol("x", bvsort);
   Term xp1 = s->make_term(Op::BVAdd, x, s->make_term(1, bvsort));
-  IdentityWalker iw(s, false);
+  IdentityWalker iw(s);
   EXPECT_EQ(xp1, iw.visit(xp1));
   // visit a second time
   EXPECT_EQ(xp1, iw.visit(xp1));
@@ -232,12 +233,12 @@ TEST_P(UnitWalkerTests, SimpleSubstitution)
   Term y = s->make_symbol("y", bvsort);
   Term yp1 = s->make_term(Op::BVAdd, y, s->make_term(1, bvsort));
 
-  UnorderedTermMap subs({ { x, y } });
-  IdentityWalker iw(s, false, &subs);
+  auto subs = std::make_shared<UnorderedTermMap>(UnorderedTermMap{ { x, y } });
+  IdentityWalker iw(s, subs);
   EXPECT_EQ(yp1, iw.visit(xp1));
   // visit a second time
   EXPECT_EQ(yp1, iw.visit(xp1));
-  EXPECT_EQ(subs.size(), 3);  // should contain, x, 1, and x+1
+  EXPECT_EQ(subs->size(), 3);  // should contain, x, 1, and x+1
 }
 
 TEST_P(UnitWalkerTests, ArraySubstitution)
@@ -254,8 +255,9 @@ TEST_P(UnitWalkerTests, ArraySubstitution)
   Term arr_0 = s->make_symbol("arr@0", arrsort);
   Term arrx_0 = s->make_term(Op::Select, arr_0, x_0);
 
-  UnorderedTermMap subs({ { x, x_0 }, { arr, arr_0 } });
-  IdentityWalker iw(s, false, &subs);
+  auto subs = std::make_shared<UnorderedTermMap>(
+      UnorderedTermMap{ { x, x_0 }, { arr, arr_0 } });
+  IdentityWalker iw(s, subs);
   EXPECT_EQ(arrx_0, iw.visit(arrx));
   // visit a second time
   EXPECT_EQ(arrx_0, iw.visit(arrx));
@@ -275,8 +277,8 @@ TEST_P(UnitWalkerTests, FunSubstitution)
   Term y = s->make_symbol("y", bvsort);
   Term fy = s->make_term(Op::Apply, f, y);
 
-  UnorderedTermMap subs({ { x, y } });
-  IdentityWalker iw(s, false, &subs);
+  auto subs = std::make_shared<UnorderedTermMap>(UnorderedTermMap{ { x, y } });
+  IdentityWalker iw(s, subs);
   EXPECT_EQ(fy, iw.visit(fx));
   // visit a second time
   EXPECT_EQ(fy, iw.visit(fx));
@@ -290,11 +292,11 @@ TEST_P(UnitWalkerTests, KeepsOwnSolverPointer)
   Term y = s->make_symbol("y", bvsort);
   Term yp1 = s->make_term(Op::BVAdd, y, s->make_term(1, bvsort));
 
-  UnorderedTermMap subs({ { x, y } });
+  auto subs = std::make_shared<UnorderedTermMap>(UnorderedTermMap{ { x, y } });
   std::unique_ptr<IdentityWalker> iw;
   {
     SmtSolver copy = s;
-    iw = std::make_unique<IdentityWalker>(copy, false, &subs);
+    iw = std::make_unique<IdentityWalker>(copy, subs);
   }
   // rebuilding x + 1 as y + 1 makes the term through the walker's solver
   EXPECT_EQ(yp1, iw->visit(xp1));
@@ -333,8 +335,8 @@ TEST_P(UnitWalkerTests, SimpleTree)
     Term x = s->make_symbol("x", bvsort);
     Term xp1 = s->make_term(Op::BVAdd, x, s->make_term(1, bvsort));
 
-    TreeWalker::UnorderedTermPairMap passed_map;
-    TreeWalker iw(s, false, &passed_map);
+    auto passed_map = std::make_shared<TreeWalker::UnorderedTermPairMap>();
+    TreeWalker iw(s, passed_map);
 
     std::pair<Term, std::vector<int>> p1;
     p1 = iw.visit(xp1);
@@ -363,7 +365,7 @@ TEST_P(UnitWalkerTests, SimpleTree)
     expected_map[s->make_term(1, bvsort)] = n2;
 
     // test equivalence of expected_map and cache populated during the traversal
-    mapEqual(expected_map, passed_map);
+    mapEqual(expected_map, *passed_map);
   }
 }
 
@@ -428,15 +430,15 @@ TEST_P(UnitWalkerTests, PathDecomp)
     n5.second = n5path;
     expected_map[s->make_term(1, bvsort)] = n5;
 
-    TreeWalker::UnorderedTermPairMap passed_map;
-    TreeWalker iw(s, false, &passed_map);
+    auto passed_map = std::make_shared<TreeWalker::UnorderedTermPairMap>();
+    TreeWalker iw(s, passed_map);
 
     std::pair<Term, std::vector<int>> p1;
     p1 = iw.visit(yexp1py);
 
     // check that the cache populated by TreeWalker is equivalent to the
     // expected map
-    mapEqual(expected_map, passed_map);
+    mapEqual(expected_map, *passed_map);
   }
 }
 
@@ -525,14 +527,14 @@ TEST_P(UnitWalkerTests, PathTests1)
     n8.second = n8path;
     expected_map[lmt] = n8;
 
-    TreeWalker::UnorderedTermPairMap passed_map;
-    TreeWalker iw(s, false, &passed_map);
+    auto passed_map = std::make_shared<TreeWalker::UnorderedTermPairMap>();
+    TreeWalker iw(s, passed_map);
 
     std::pair<Term, std::vector<int>> p1;
     p1 = iw.visit(fullform);
 
     // check the cache populated by TreeWalker is equivalent to the expected map
-    mapEqual(expected_map, passed_map);
+    mapEqual(expected_map, *passed_map);
   }
 }
 
@@ -544,8 +546,8 @@ TEST_P(UnitWalkerTests, SimplePathTests1)
   {
     Term x = s->make_symbol("x", bvsort);
 
-    TreeWalker::UnorderedTermPairMap passed_map;
-    TreeWalker iw(s, false, &passed_map);
+    auto passed_map = std::make_shared<TreeWalker::UnorderedTermPairMap>();
+    TreeWalker iw(s, passed_map);
 
     std::pair<Term, std::vector<int>> p1;
     p1 = iw.visit(x);
@@ -561,7 +563,7 @@ TEST_P(UnitWalkerTests, SimplePathTests1)
     expected_map[x] = n0;
 
     // check the cache populated by TreeWalker is equivalent to the expected map
-    mapEqual(expected_map, passed_map);
+    mapEqual(expected_map, *passed_map);
   }
 }
 
@@ -574,8 +576,8 @@ TEST_P(UnitWalkerTests, SimplePathTests2)
   {
     Term bv2 = s->make_term(2, bvsort);
 
-    TreeWalker::UnorderedTermPairMap passed_map;
-    TreeWalker iw(s, false, &passed_map);
+    auto passed_map = std::make_shared<TreeWalker::UnorderedTermPairMap>();
+    TreeWalker iw(s, passed_map);
 
     std::pair<Term, std::vector<int>> p1;
     p1 = iw.visit(bv2);
@@ -591,7 +593,7 @@ TEST_P(UnitWalkerTests, SimplePathTests2)
     expected_map[bv2] = n0;
 
     // check the cache populated by TreeWalker is equivalent to the expected map
-    mapEqual(expected_map, passed_map);
+    mapEqual(expected_map, *passed_map);
   }
 }
 
@@ -609,8 +611,8 @@ TEST_P(UnitWalkerTests, PathTests3)
     Term lhs = s->make_term(Op::Ite, xe2, x, s->make_term(3, bvsort));
     Term fullform = s->make_term(Op::Equal, lhs, y);
 
-    TreeWalker::UnorderedTermPairMap passed_map;
-    TreeWalker iw(s, false, &passed_map);
+    auto passed_map = std::make_shared<TreeWalker::UnorderedTermPairMap>();
+    TreeWalker iw(s, passed_map);
 
     std::pair<Term, std::vector<int>> p1;
     p1 = iw.visit(fullform);
@@ -669,7 +671,7 @@ TEST_P(UnitWalkerTests, PathTests3)
     expected_map[y] = n6;
 
     // check the cache populated by TreeWalker is equivalent to the expected map
-    mapEqual(expected_map, passed_map);
+    mapEqual(expected_map, *passed_map);
   }
 }
 
@@ -688,8 +690,8 @@ TEST_P(UnitWalkerTests, PathTestsUF1)
     Term gx = s->make_term(Op::Apply, g, x);
     Term fullform = s->make_term(Op::Equal, fx, gx);
 
-    TreeWalker::UnorderedTermPairMap passed_map;
-    TreeWalker iw(s, false, &passed_map);
+    auto passed_map = std::make_shared<TreeWalker::UnorderedTermPairMap>();
+    TreeWalker iw(s, passed_map);
 
     std::pair<Term, std::vector<int>> p1;
     p1 = iw.visit(fullform);
@@ -741,7 +743,7 @@ TEST_P(UnitWalkerTests, PathTestsUF1)
     expected_map[x] = n5;
 
     // check the cache populated by TreeWalker is equivalent to the expected map
-    mapEqual(expected_map, passed_map);
+    mapEqual(expected_map, *passed_map);
   }
 }
 
@@ -763,8 +765,8 @@ TEST_P(UnitWalkerTests, PathTestsUF2)
     Term gx = s->make_term(Op::Apply, g, x);
     Term fullform = s->make_term(Op::Equal, fyz, gx);
 
-    TreeWalker::UnorderedTermPairMap passed_map;
-    TreeWalker iw(s, false, &passed_map);
+    auto passed_map = std::make_shared<TreeWalker::UnorderedTermPairMap>();
+    TreeWalker iw(s, passed_map);
 
     std::pair<Term, std::vector<int>> p1;
     p1 = iw.visit(fullform);
@@ -830,7 +832,7 @@ TEST_P(UnitWalkerTests, PathTestsUF2)
     expected_map[x] = n7;
 
     // check the cache populated by TreeWalker is equivalent to the expected map
-    mapEqual(expected_map, passed_map);
+    mapEqual(expected_map, *passed_map);
   }
 }
 
@@ -851,8 +853,8 @@ TEST_P(UnitWalkerTests, FreshVars)
     Term rhs = s->make_term(Op::BVAdd, ypy, lmt);
     Term fullform = s->make_term(Op::Equal, xpx, rhs);
 
-    TreeWalker::UnorderedTermPairMap passed_map;
-    IndicatorTreeWalker itw(s, false, &passed_map);
+    auto passed_map = std::make_shared<TreeWalker::UnorderedTermPairMap>();
+    IndicatorTreeWalker itw(s, passed_map);
 
     std::pair<Term, std::vector<int>> p1;
     p1 = itw.visit(fullform);
@@ -884,7 +886,7 @@ TEST_P(UnitWalkerTests, FreshVars)
     // the expected map expected_path variable to check against expected path
     // for each node
     std::vector<int> expected_path;
-    for (auto const & p : passed_map)
+    for (auto const & p : *passed_map)
     {
       std::string name = p.first->to_string();
       if (name == "b0")
