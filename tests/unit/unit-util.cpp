@@ -17,13 +17,13 @@
 #include "available_solvers.h"
 #include "smt-switch/cnf.h"
 #include "smt-switch/exceptions.h"
+#include "smt-switch/name_utils.h"
 #include "smt-switch/ops.h"
 #include "smt-switch/result.h"
 #include "smt-switch/smt_defs.h"
 #include "smt-switch/solver.h"
 #include "smt-switch/solver_enums.h"
 #include "smt-switch/solver_factory.h"
-#include "smt-switch/solver_utils.h"
 #include "smt-switch/sort.h"
 #include "smt-switch/term.h"
 #include "smt-switch/text_utils.h"
@@ -1008,10 +1008,16 @@ TEST(InternalName, KindAndIndex)
 {
   EXPECT_EQ(backend::internal_name("assump", 3),
             "smt_switch_internal_assump_3");
-  EXPECT_TRUE(backend::is_internal_name(backend::internal_name("term", 1)));
-  EXPECT_TRUE(backend::is_internal_name(backend::INTERNAL_NAME_PREFIX));
-  EXPECT_FALSE(backend::is_internal_name("smt_switch"));
-  EXPECT_FALSE(backend::is_internal_name("x_smt_switch_internal_term_1"));
+}
+
+TEST(InternalName, CheckRefusesPrefix)
+{
+  EXPECT_THROW(backend::check_internal_name(backend::internal_name("term", 1)),
+               IncorrectUsageException);
+  EXPECT_THROW(backend::check_internal_name("smt_switch_internal_"),
+               IncorrectUsageException);
+  EXPECT_NO_THROW(backend::check_internal_name("smt_switch"));
+  EXPECT_NO_THROW(backend::check_internal_name("x_smt_switch_internal_term_1"));
 }
 
 TEST(SmtLibQuoteSymbol, SimpleSymbolStaysBare)

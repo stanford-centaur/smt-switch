@@ -20,12 +20,12 @@
 
 #include "available_solvers.h"
 #include "smt-switch/exceptions.h"
+#include "smt-switch/name_utils.h"
 #include "smt-switch/ops.h"
 #include "smt-switch/result.h"
 #include "smt-switch/smt_defs.h"
 #include "smt-switch/solver.h"
 #include "smt-switch/solver_enums.h"
-#include "smt-switch/solver_utils.h"
 #include "smt-switch/sort.h"
 #include "smt-switch/term.h"
 
@@ -632,10 +632,10 @@ TEST_P(QuantifiedSortConstructors, BinderPrintsAppliedSort)
   Term f = s->make_symbol(
       "f", s->make_sort(SortKind::FUNCTION, SortVec{ list_e, boolsort }));
   Term forall = s->make_term(Op::Forall, p, s->make_term(Op::Apply, f, p));
-  EXPECT_THAT(forall->to_string(),
-              testing::AllOf(testing::HasSubstr("(List E)"),
-                             testing::Not(testing::HasSubstr(
-                                 std::string(backend::INTERNAL_NAME_PREFIX)))));
+  EXPECT_THAT(
+      forall->to_string(),
+      testing::AllOf(testing::HasSubstr("(List E)"),
+                     testing::Not(testing::HasSubstr("smt_switch_internal_"))));
 }
 
 TEST_P(QuantifiedSortConstructors, BarredSymbolPrintsAsNamed)

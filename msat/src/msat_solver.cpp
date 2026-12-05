@@ -25,6 +25,7 @@
 #include "smt-switch/msat_env.h"
 #include "smt-switch/msat_sort.h"
 #include "smt-switch/msat_term.h"
+#include "smt-switch/name_utils.h"
 #include "smt-switch/ops.h"
 #include "smt-switch/option_utils.h"
 #include "smt-switch/result.h"
@@ -747,12 +748,7 @@ Sort MsatSolver::make_sort(const std::string name, uint64_t arity) const
 {
   // an instance of a sort constructor is an uninterpreted MathSAT type of an
   // internal name, which a user sort of that name would be
-  if (backend::is_internal_name(name))
-  {
-    throw IncorrectUsageException("Sort name " + name + " starts with "
-                                  + std::string(backend::INTERNAL_NAME_PREFIX)
-                                  + ", which is reserved for internal use");
-  }
+  backend::check_internal_name(name);
   const std::shared_ptr<MsatEnv> & env = env_wrapper_.get_env();
   if (arity)
   {
@@ -1004,12 +1000,7 @@ Term MsatSolver::make_symbol(const std::string name, const Sort & sort) const
         "start with it");
   }
   // assumption labels are named this way, in the table symbols share
-  if (backend::is_internal_name(name))
-  {
-    throw IncorrectUsageException("Symbol name " + name + " starts with "
-                                  + std::string(backend::INTERNAL_NAME_PREFIX)
-                                  + ", which is reserved for internal use");
-  }
+  backend::check_internal_name(name);
   const std::shared_ptr<MsatEnv> & env = env_wrapper_.get_env();
   msat_decl decl = msat_find_decl(*env, name.c_str());
   if (!MSAT_ERROR_DECL(decl))
