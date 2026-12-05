@@ -9,6 +9,8 @@
 #ifndef SMT_SWITCH_UNSAT_CORE_REDUCER_H
 #define SMT_SWITCH_UNSAT_CORE_REDUCER_H
 
+#include <cstddef>
+
 #include "smt-switch/smt_defs.h"
 #include "smt-switch/term_translator.h"
 
@@ -26,27 +28,31 @@ namespace smt {
 class UnsatCoreReducer
 {
  public:
+  /** Reduces with no limit on the iterations, so a reduced set of assumptions
+   *  is minimal
+   */
   explicit UnsatCoreReducer(SmtSolver reducer_solver);
+  /** Reduces with at most iter_limit iterations per call; 0 means no limit */
+  UnsatCoreReducer(SmtSolver reducer_solver, std::size_t iter_limit);
 
   /** The main method to reduce the assump (vector of assumptions). The method
    *  assumes that the conjunction of the formula and assump is unsatisfiable.
+   *  To try another order of the assumptions, which can give another reduced
+   *  set, shuffle assump before the call.
    *  @param formula the formula
    *  @param assump the assumptions
-   *  @param out_red output vector for the reduced assumptions
-   *  @param out_rem output vector for the removed assumptions
-   *  @param iter is the number of iterations done in the method. Default is 0,
-   *         and it means that the result in out_red will be minimal.
-   *  @param rand_seed if strickly positive then assump will be shuffled.
-   *  returns false if the formula conjoined with the assump is satisfiable,
-   *          otherwise returns true
+   *  @param out_red appended the reduced assumptions
+   *  @return whether the formula conjoined with assump is unsatisfiable
    *  @throws SolverException if the reducer answers unknown
    */
   bool reduce_assump_unsatcore(const Term & formula,
                                const TermVec & assump,
+                               TermVec & out_red);
+  /** As above, also appending the removed assumptions to out_rem */
+  bool reduce_assump_unsatcore(const Term & formula,
+                               const TermVec & assump,
                                TermVec & out_red,
-                               TermVec * out_rem = nullptr,
-                               unsigned iter = 0,
-                               unsigned rand_seed = 0);
+                               TermVec & out_rem);
 
   /** The additional method to reduce the assump (vector of assumptions). The
    * method assumes that the conjunction of the formula and assump is
@@ -54,20 +60,19 @@ class UnsatCoreReducer
    * size(assump) queries.
    *  @param formula the formula
    *  @param assump the assumptions
-   *  @param out_red output vector for the reduced assumptions
-   *  @param out_rem output vector for the removed assumptions
-   *  @param iter is the number of iterations done in the method. Default is 0,
-   *         and it means that the result in out_red will be minimal.
-   *  returns false if the formula conjoined with the assump is satisfiable,
-   *          otherwise returns true
+   *  @param out_red appended the reduced assumptions
+   *  @return whether the formula conjoined with assump is unsatisfiable
    *  @throws IncorrectUsageException if an assumption appears more than once
    *  @throws SolverException if the reducer answers unknown
    */
   bool linear_reduce_assump_unsatcore(const Term & formula,
                                       const TermVec & assump,
+                                      TermVec & out_red);
+  /** As above, also appending the removed assumptions to out_rem */
+  bool linear_reduce_assump_unsatcore(const Term & formula,
+                                      const TermVec & assump,
                                       TermVec & out_red,
-                                      TermVec * out_rem = nullptr,
-                                      unsigned iter = 0);
+                                      TermVec & out_rem);
 
   /** This clears the term translation cache. Note, term translator is used to
    *  translate the terms of the external solver to the
@@ -88,6 +93,7 @@ class UnsatCoreReducer
   TermTranslator to_reducer_;     ///< translator for converting terms from
                                   ///< ext_solver to reducer_
   UnorderedTermMap labels_ = {};  ///< labels for unsat cores
+  std::size_t iter_limit_ = 0;    ///< 0 for no limit
 };
 
 }  // namespace smt
