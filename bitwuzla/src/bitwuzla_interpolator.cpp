@@ -24,21 +24,33 @@
 #include "smt-switch/result.h"
 #include "smt-switch/solver_enums.h"
 #include "smt-switch/solver_utils.h"
-#include "smt-switch/term.h"
 
 namespace smt {
 
-BzlaInterpolator::BzlaInterpolator()
-    : ForwardingInterpolator(interpolators::BZLA,
-                             std::make_shared<BzlaSolver>()),
-      bzla_solver(std::static_pointer_cast<BzlaSolver>(backend_solver))
+BzlaInterpolator::BzlaInterpolator() : AbsSmtInterpolator(interpolators::BZLA)
 {
   initialize();
 }
 
+void BzlaInterpolator::set_logic(const std::string logic)
+{
+  // the logic only decides which formulae Bitwuzla accepts, which it checks
+  // itself
+  BzlaSolver::check_logic(logic);
+}
+
+bitwuzla::Bitwuzla & BzlaInterpolator::get_bitwuzla() const
+{
+  if (!bzla)
+  {
+    bzla = std::make_unique<bitwuzla::Bitwuzla>(*tm, options);
+  }
+  return *bzla;
+}
+
 void BzlaInterpolator::initialize()
 {
-  bzla_solver->set_opt("produce-interpolants", "true");
+  BzlaSolver::set_bitwuzla_option(options, "produce-interpolants", "true");
 }
 
 void BzlaInterpolator::do_set_opt(const std::string & option,
@@ -61,7 +73,13 @@ void BzlaInterpolator::do_set_opt(const std::string & option,
     dump_queries_prefix = value;
     return;
   }
-  bzla_solver->set_opt(option, value);
+  if (bzla)
+  {
+    // the Bitwuzla instance took its options when it was created
+    throw IncorrectUsageException(
+        "Options must be set before the interpolator is used");
+  }
+  BzlaSolver::set_bitwuzla_option(options, option, value);
 }
 
 // delegate the interpolation procedure to `compute_seq_interpolants`
@@ -84,7 +102,7 @@ Result BzlaInterpolator::compute_seq_interpolants(
   bformulae.reserve(formulae.size());
   for (const Term & f : formulae)
   {
-    bformulae.push_back(bzla_solver->bzla_term(f));
+    bformulae.push_back(bzla_term(f));
   }
   // count how many assertions can be reused; none when incremental is off,
   // so every formula the last query pushed is popped below
@@ -97,7 +115,7 @@ Result BzlaInterpolator::compute_seq_interpolants(
   }
 
   // pop formulas that cannot be reused
-  bzla_solver->get_bitwuzla()->pop(
+  get_bitwuzla().pop(
       backend::narrow_levels(last_itp_query_assertions.size() - num_reused));
 
   // update the interpolation groups and assertions
@@ -108,8 +126,8 @@ Result BzlaInterpolator::compute_seq_interpolants(
   for (size_t k = num_reused; k < formulae.size(); ++k)
   {
     // Add a new backtrack point and push the formula.
-    bzla_solver->get_bitwuzla()->push(1);
-    bzla_solver->get_bitwuzla()->assert_formula(bformulae.at(k));
+    get_bitwuzla().push(1);
+    get_bitwuzla().assert_formula(bformulae.at(k));
     last_itp_query_assertions.push_back(formulae.at(k));
   }
 
@@ -126,7 +144,7 @@ Result BzlaInterpolator::compute_seq_interpolants(
     }
     else
     {
-      bzla_solver->get_bitwuzla()->print_formula(out, "smt2");
+      get_bitwuzla().print_formula(out, "smt2");
       out.close();
       if (!out)
       {
@@ -141,7 +159,7 @@ Result BzlaInterpolator::compute_seq_interpolants(
   bitwuzla::Result bzla_res;
   try
   {
-    bzla_res = bzla_solver->get_bitwuzla()->check_sat();
+    bzla_res = get_bitwuzla().check_sat();
   }
   catch (std::exception & e)
   {
@@ -165,16 +183,13 @@ Result BzlaInterpolator::compute_seq_interpolants(
   std::vector<bitwuzla::Term> itps;
   try
   {
-    itps = bzla_solver->get_bitwuzla()->get_interpolants(partitions);
+    itps = get_bitwuzla().get_interpolants(partitions);
   }
   catch (const bitwuzla::Exception & e)
   {
     out_I.assign(partitions.size(), Term());
     return Result::unknown(std::string("Interpolation failure: ") + e.what());
   }
-  // the interpolants belong to the term manager of the formulae
-  const std::shared_ptr<BzlaTermManager> & formulae_tm =
-      backend::pointer_cast<BzlaTerm>(formulae.at(0))->tm;
   bool failed = false;
   for (const auto & itp : itps)
   {
@@ -186,7 +201,7 @@ Result BzlaInterpolator::compute_seq_interpolants(
     }
     else
     {
-      out_I.push_back(std::make_shared<BzlaTerm>(formulae_tm, itp));
+      out_I.push_back(std::make_shared<BzlaTerm>(tm, itp));
     }
   }
 
@@ -195,6 +210,18 @@ Result BzlaInterpolator::compute_seq_interpolants(
                       "get_sequence_interpolants.")
                 : Result::unsat();
 #endif
+}
+
+void BzlaInterpolator::reset_backend()
+{
+  bzla.reset();
+  options = {};
+  reset_terms();
+}
+
+void BzlaInterpolator::reset_backend_assertions()
+{
+  bzla = std::make_unique<bitwuzla::Bitwuzla>(*tm, options);
 }
 
 // these terms belong to the term manager a reset destroys

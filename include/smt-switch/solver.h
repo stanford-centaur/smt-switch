@@ -21,11 +21,9 @@
 #include <utility>
 #include <vector>
 
-#include "smt-switch/ops.h"
 #include "smt-switch/result.h"
 #include "smt-switch/smt_defs.h"
 #include "smt-switch/solver_enums.h"
-#include "smt-switch/sort.h"
 #include "smt-switch/term_builder.h"
 
 namespace smt {
@@ -271,81 +269,6 @@ class AbsSmtSolver : public virtual AbsTermBuilder,
   virtual void do_reset_assertions() = 0;
 
   // ------------------------ Helpers for subclasses ------------------------
-
-  /** Apply an operator to more than two arguments as SMT-LIB defines it in
-   *  terms of applications to two, for a solver that takes no more: fold a
-   *  :left-assoc or :right-assoc operator from that side, and conjoin the
-   *  applications to each argument and the next for a :chainable one, or to
-   *  each pair of arguments for a :pairwise one.
-   *  @param op the operator
-   *  @param terms the arguments, at least two
-   *  @return the application
-   *  @throws IncorrectUsageException if SMT-LIB defines no such application
-   */
-  Term make_nary_term(const Op & op, const TermVec & terms) const;
-
-  /** Check the arguments of a quantifier: one or more params, then the body.
-   *  A solver whose API would bind a term of another kind, crash on one, or
-   *  return the body unchanged when there are none checks with this first.
-   *  @param op the quantifier, Forall or Exists, used in the error message
-   *  @param terms the arguments
-   *  @throws IncorrectUsageException if there is no param, or a term other
-   *  than the body is not a param
-   */
-  static void check_quantifier_binders(const Op & op, const TermVec & terms);
-
-  // Readers of the numerals in a base from 2 to 36 that make_term accepts,
-  // defined in numeral_utils.cpp
-
-  /** The number val names in base `base`, in base 10: val itself in base
-   *  10, less a leading plus, and otherwise the same number in decimal, a
-   *  REAL with a point as a fraction. val is a numeral, or for a REAL also a
-   *  decimal or a fraction of numerals, of digits in that base (0 to 9, then
-   *  a to z in either case), with an optional leading sign. The slash of a
-   *  fraction may have spaces around it, as TermTranslator writes one.
-   *  @param sk the sort kind of the value, INT or REAL
-   *  @param val the number in base `base`
-   *  @param base from 2 to 36
-   *  @return the number in base 10
-   *  @throws IncorrectUsageException for another base, or a val that is not
-   *  such a number
-   */
-  static std::string arith_value_to_decimal(SortKind sk,
-                                            const std::string & val,
-                                            std::uint64_t base);
-
-  /** The bits, most significant first, of the value of bit-vector sort `sort`
-   *  that `val` names: a numeral in a base from 2 to 36 with an optional
-   *  leading minus, as passed to make_term. A short value is
-   *  zero-extended, and a negative one is written in two's complement.
-   *  Throws an IncorrectUsageException for another base, a malformed
-   *  numeral, a value outside the smallest signed and the largest unsigned
-   *  value of the sort, or a sort that is not a bit-vector sort.
-   */
-  static std::string bv_value_to_bits(const std::string & val,
-                                      std::uint64_t base,
-                                      const Sort & sort);
-
-  /** The two's complement of the bit-vector value val, a numeral in base
-   *  `base` with an optional leading sign, as make_term accepts
-   *  it
-   *  @param val the value
-   *  @param base from 2 to 36
-   *  @param width the width of the bit-vector
-   *  @return its bits in 32-bit words, least significant first, as many as
-   *  width bits take; bits of the last word above width are zero
-   *  @throws IncorrectUsageException for another base, a val that is not
-   *  such a numeral, or a value outside the smallest signed and the largest
-   *  unsigned value of width bits
-   */
-  static std::vector<std::uint32_t> bv_value_to_words(const std::string & val,
-                                                      std::uint64_t base,
-                                                      std::uint64_t width);
-
-  /** bv_value_to_words as one number, for a width of at most 64 */
-  static std::uint64_t bv_value_to_uint64(const std::string & val,
-                                          std::uint64_t base,
-                                          std::uint64_t width);
 
   /** The index-value map that a chain of stores over a constant base stands
    *  for, given the index and value each store along it writes. A backend

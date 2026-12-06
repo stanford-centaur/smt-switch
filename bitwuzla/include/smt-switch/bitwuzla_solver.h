@@ -15,9 +15,8 @@
 #include <cstdint>
 #include <memory>
 #include <string>
-#include <unordered_map>
 
-#include "smt-switch/bitwuzla_term_manager.h"
+#include "smt-switch/bitwuzla_term_builder.h"
 #include "smt-switch/smt_defs.h"
 #include "smt-switch/solver.h"
 
@@ -26,7 +25,7 @@ namespace smt {
 /**
    Bzla Solver
  */
-class BzlaSolver : public AbsSmtSolver
+class BzlaSolver : public AbsSmtSolver, public BzlaTermBuilder
 {
  public:
   BzlaSolver();
@@ -40,36 +39,6 @@ class BzlaSolver : public AbsSmtSolver
                                     Term & out_const_base) const override;
   void get_unsat_assumptions(UnorderedTermSet & out) const override;
 
-  // The datatype methods are left to AbsTermBuilder, whose defaults throw.
-  // Declaring make_sort here at all would hide AbsTermBuilder's own overloads
-  // from lookup on this type, so name them back in.
-  using AbsSmtSolver::make_sort;
-  Sort make_sort(const std::string name, std::uint64_t arity) const override;
-  Sort make_sort(SortKind sk) const override;
-  Sort make_sort(SortKind sk, std::uint64_t size) const override;
-  Sort make_sort(SortKind sk, const SortVec & sorts) const override;
-  Sort make_sort(const Sort & sort_con, const SortVec & sorts) const override;
-
-  // AbsTermBuilder's string-value overloads are not declared here, and a
-  // declaration of the name would otherwise hide them from lookup on a
-  // Bitwuzla solver. Their default throws NotImplementedException.
-  using AbsSmtSolver::make_term;
-  Term make_term(bool b) const override;
-  Term make_term(std::int64_t i, const Sort & sort) const override;
-  Term make_term(const std::string val,
-                 const Sort & sort,
-                 std::uint64_t base = 10) const override;
-  Term make_term(const Term & val, const Sort & sort) const override;
-  Term make_symbol(const std::string name, const Sort & sort) const override;
-  Term get_symbol(const std::string & name) const override;
-  Term make_param(const std::string name, const Sort & sort) const override;
-  /* build a new term */
-  Term make_term(Op op, const TermVec & terms) const override;
-  Term substitute(const Term term,
-                  const UnorderedTermMap & substitution_map) const override;
-  TermVec substitute_terms(
-      const TermVec & term,
-      const UnorderedTermMap & substitution_map) const override;
   void dump_smt2(std::string filename) const override;
 
   // getters for solver-specific objects
@@ -82,14 +51,29 @@ class BzlaSolver : public AbsSmtSolver
    */
   std::shared_ptr<bitwuzla::Bitwuzla> get_bitwuzla();
 
-  /** @return the term manager of this solver's terms and sorts; the handle
-   *  keeps it alive, so it stays usable after reset() or this solver's
-   *  destruction, though this solver then stops using it
-   */
-  std::shared_ptr<bitwuzla::TermManager> get_term_manager();
-
   // true once the Bitwuzla instance exists, which fixes its options
   bool is_initialized() const;
+
+  // BzlaInterpolator accepts options and logics as this solver does, for the
+  // Bitwuzla instance it keeps.
+
+  /** Translates an option to Bitwuzla's
+   *  @param options the options to set it in
+   *  @param option the option, other than incremental
+   *  @param value the value given for it
+   *  @throws NotImplementedException if Bitwuzla has no such option
+   *  @throws IncorrectUsageException if Bitwuzla refuses the value
+   */
+  static void set_bitwuzla_option(bitwuzla::Options & options,
+                                  const std::string & option,
+                                  const std::string & value);
+
+  /** Refuses a logic Bitwuzla does not accept
+   *  @param logic the logic
+   *  @throws IncorrectUsageException if it is not an SMT-LIB logic
+   *  @throws NotImplementedException if Bitwuzla does not support it
+   */
+  static void check_logic(const std::string & logic);
 
  protected:
   void do_assert(const Term & t) override;
@@ -99,21 +83,12 @@ class BzlaSolver : public AbsSmtSolver
   void do_reset() override;
   void do_reset_assertions() override;
 
-  bitwuzla::Term bzla_term(const Term & t) const;
-  bitwuzla::Sort bzla_sort(const Sort & s) const;
-
   // a Bitwuzla instance together with the term manager it uses
   struct Instance;
 
   bitwuzla::Options options = {};
-  std::shared_ptr<BzlaTermManager> tm;
   std::shared_ptr<Instance> instance = nullptr;
   std::string logic_ = "ALL";
-
-  // mutable, as make_symbol, which records each symbol, is const
-  mutable std::unordered_map<std::string, Term> symbol_table = {};
-
-  friend class BzlaInterpolator;
 };
 
 }  // namespace smt
