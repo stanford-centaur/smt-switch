@@ -24,19 +24,24 @@
 namespace smt {
 
 Cvc5Interpolator::Cvc5Interpolator()
-    : ForwardingInterpolator(interpolators::CVC5,
-                             std::make_shared<Cvc5Solver>()),
-      cvc5_solver(std::static_pointer_cast<Cvc5Solver>(backend_solver))
+    : AbsSmtInterpolator(interpolators::CVC5),
+      solver(std::make_unique<cvc5::Solver>(*tm))
 {
+  Cvc5Solver::set_default_options(*solver);
   initialize();
+}
+
+void Cvc5Interpolator::set_logic(const std::string logic)
+{
+  Cvc5Solver::set_cvc5_logic(*solver, logic);
 }
 
 void Cvc5Interpolator::initialize()
 {
   // set_opt refuses produce-interpolants, so this is the only place it is set
-  cvc5_solver->set_opt("produce-interpolants", "true");
+  Cvc5Solver::set_cvc5_option(*solver, "produce-interpolants", "true");
   // each query is asked between a push and a pop, which need it
-  cvc5_solver->set_opt("incremental", "true");
+  Cvc5Solver::set_cvc5_option(*solver, "incremental", "true");
 }
 
 // incremental never gets here, so cvc5's own option stays on
@@ -48,7 +53,25 @@ void Cvc5Interpolator::do_set_opt(const std::string & option,
     throw IncorrectUsageException(
         "The cvc5 interpolator does not allow the option " + option);
   }
-  cvc5_solver->set_opt(option, value);
+  Cvc5Solver::set_cvc5_option(*solver, option, value);
+}
+
+void Cvc5Interpolator::reset_backend()
+{
+  solver.reset();
+  reset_terms();
+  solver = std::make_unique<cvc5::Solver>(*tm);
+  Cvc5Solver::set_default_options(*solver);
+}
+
+void Cvc5Interpolator::reset_backend_assertions()
+try
+{
+  solver->resetAssertions();
+}
+catch (cvc5::CVC5ApiException & e)
+{
+  rethrow_cvc5_error(e);
 }
 
 // cvc5 interpolates between its assertions and a given formula, so A is
@@ -60,7 +83,6 @@ Result Cvc5Interpolator::compute_interpolant(const Term & A,
                                              const Term & B,
                                              Term & out_I) const
 {
-  std::shared_ptr<cvc5::Solver> solver = cvc5_solver->get_cvc5_solver();
   cvc5::Term notB =
       std::static_pointer_cast<Cvc5Term>(make_term(Op::Not, B))->term;
   Result r;
@@ -69,7 +91,8 @@ Result Cvc5Interpolator::compute_interpolant(const Term & A,
   try
   {
     solver->assertFormula(backend::pointer_cast<Cvc5Term>(A)->term);
-    r = cvc5_solver->check_sat_assuming(TermVec{ B });
+    r = Cvc5Solver::to_result(
+        solver->checkSatAssuming(backend::pointer_cast<Cvc5Term>(B)->term));
     // an interpolant proves unsat, so one is still worth asking for when
     // the check answers unknown
     if (!r.is_sat())
@@ -84,7 +107,6 @@ Result Cvc5Interpolator::compute_interpolant(const Term & A,
   }
   catch (...)
   {
-    // check_sat_assuming has already turned cvc5's exceptions into ours
     solver->pop();
     throw;
   }

@@ -39,7 +39,7 @@ class Cvc5DatatypeConstructorDecl : public AbsDatatypeConstructorDecl
   // add_selector_self
   std::vector<std::pair<std::string, cvc5::Sort>> selectors = {};
 
-  friend class Cvc5Solver;
+  friend class Cvc5TermBuilder;
 };
 
 class Cvc5DatatypeDecl : public AbsDatatypeDecl
@@ -58,7 +58,7 @@ class Cvc5DatatypeDecl : public AbsDatatypeDecl
   // record
   bool used = false;
 
-  friend class Cvc5Solver;
+  friend class Cvc5TermBuilder;
 };
 
 class Cvc5Datatype : public AbsDatatype
@@ -80,7 +80,7 @@ class Cvc5Datatype : public AbsDatatype
  protected:
   cvc5::Datatype datatype;
 
-  friend class Cvc5Solver;
+  friend class Cvc5TermBuilder;
 };
 
 }  // namespace smt

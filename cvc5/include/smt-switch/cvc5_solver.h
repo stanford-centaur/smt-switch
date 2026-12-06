@@ -13,9 +13,9 @@
 #include <cstdint>
 #include <memory>
 #include <string>
-#include <unordered_map>
 
-#include "smt-switch/cvc5_datatype.h"
+#include "smt-switch/cvc5_term_builder.h"
+#include "smt-switch/result.h"
 #include "smt-switch/smt_defs.h"
 #include "smt-switch/solver.h"
 
@@ -23,7 +23,7 @@ namespace smt {
 /**
    cvc5 Solver
  */
-class Cvc5Solver : public AbsSmtSolver
+class Cvc5Solver : public AbsSmtSolver, public Cvc5TermBuilder
 {
  public:
   Cvc5Solver();
@@ -36,54 +36,6 @@ class Cvc5Solver : public AbsSmtSolver
   UnorderedTermMap get_array_values(const Term & arr,
                                     Term & out_const_base) const override;
   void get_unsat_assumptions(UnorderedTermSet & out) const override;
-  // Declaring make_sort here at all would hide AbsTermBuilder's own overloads
-  // from lookup on this type, so name them back in.
-  using AbsSmtSolver::make_sort;
-  Sort make_sort(const std::string name, uint64_t arity) const override;
-  Sort make_sort(SortKind sk) const override;
-  Sort make_sort(SortKind sk, std::uint64_t size) const override;
-  Sort make_sort(SortKind sk, const SortVec & sorts) const override;
-  Sort make_sort(const Sort & sort_con, const SortVec & sorts) const override;
-  Sort make_sort(const DatatypeDecl & d) const override;
-
-  DatatypeDecl make_datatype_decl(const std::string & s) const override;
-  DatatypeConstructorDecl make_datatype_constructor_decl(
-      const std::string s) const override;
-  void add_constructor(DatatypeDecl & dt,
-                       const DatatypeConstructorDecl & con) const override;
-  void add_selector(DatatypeConstructorDecl & dt,
-                    const std::string & name,
-                    const Sort & s) const override;
-  void add_selector_self(DatatypeConstructorDecl & dt,
-                         const std::string & name) const override;
-  Term get_constructor(const Sort & s, std::string name) const override;
-  Term get_tester(const Sort & s, std::string name) const override;
-  Term get_selector(const Sort & s,
-                    std::string con,
-                    std::string name) const override;
-  SortVec make_datatype_sorts(
-      const std::vector<DatatypeDecl> & decls) const override;
-
-  // Declaring make_term here hides the AbsTermBuilder template that accepts
-  // the children as separate arguments, so name it back in.
-  using AbsSmtSolver::make_term;
-  Term make_term(bool b) const override;
-  Term make_term(std::int64_t i, const Sort & sort) const override;
-  Term make_term(const std::string & s,
-                 bool useEscSequences,
-                 const Sort & sort) const override;
-  Term make_term(const std::wstring & s, const Sort & sort) const override;
-  Term make_term(const std::string val,
-                 const Sort & sort,
-                 std::uint64_t base = 10) const override;
-  Term make_term(const Term & val, const Sort & sort) const override;
-  Term make_symbol(const std::string name, const Sort & sort) const override;
-  Term get_symbol(const std::string & name) const override;
-  Term make_param(const std::string name, const Sort & sort) const override;
-  /* build a new term */
-  Term make_term(Op op, const TermVec & terms) const override;
-  Term substitute(const Term term,
-                  const UnorderedTermMap & substitution_map) const override;
   void dump_smt2(std::string filename) const override;
 
   // getters for solver-specific objects
@@ -95,11 +47,38 @@ class Cvc5Solver : public AbsSmtSolver
    */
   std::shared_ptr<cvc5::Solver> get_cvc5_solver();
 
-  /** @return the term manager of this solver's terms and sorts; the handle
-   *  keeps it alive, so it stays usable after reset() or this solver's
-   *  destruction, though this solver then stops using it
+  // Cvc5Interpolator sets up the cvc5 solver it keeps, and reads its
+  // answers, as this solver does.
+
+  /** Sets the options every cvc5 solver of smt-switch starts from
+   *  @param solver a new cvc5 solver
    */
-  std::shared_ptr<cvc5::TermManager> get_term_manager();
+  static void set_default_options(cvc5::Solver & solver);
+
+  /** Translates an option to cvc5's and sets it
+   *  @param solver the cvc5 solver to set it in
+   *  @param option the option
+   *  @param value the value given for it
+   *  @throws NotImplementedException if cvc5 does not support the option
+   *  @throws IncorrectUsageException if cvc5 refuses the value
+   */
+  static void set_cvc5_option(cvc5::Solver & solver,
+                              const std::string & option,
+                              const std::string & value);
+
+  /** Sets the logic of a cvc5 solver
+   *  @param solver the cvc5 solver
+   *  @param logic the logic
+   *  @throws IncorrectUsageException if it is not a logic, or the solver
+   *          cannot accept a logic any more
+   *  @throws NotImplementedException if cvc5 does not support it
+   */
+  static void set_cvc5_logic(cvc5::Solver & solver, const std::string & logic);
+
+  /** @param r an answer of cvc5
+   *  @return the same answer, with cvc5's explanation for unknown
+   */
+  static Result to_result(const cvc5::Result & r);
 
  protected:
   void do_assert(const Term & t) override;
@@ -109,20 +88,10 @@ class Cvc5Solver : public AbsSmtSolver
   void do_reset() override;
   void do_reset_assertions() override;
 
-  /** A fresh cvc5 declaration of a datatype, built from what was added to
-   *  it, for cvc5 to resolve into a sort
-   *  @param d the declaration
-   *  @return the fresh declaration
-   */
-  cvc5::DatatypeDecl fresh_datatype_decl(const Cvc5DatatypeDecl & d) const;
-
   // a cvc5 solver together with the term manager it uses
   struct Instance;
 
   std::shared_ptr<Instance> instance;
-
-  // mutable, as make_symbol, which records each symbol, is const
-  mutable std::unordered_map<std::string, Term> symbol_table = {};
 };
 
 }  // namespace smt
