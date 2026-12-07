@@ -70,15 +70,13 @@ TermVec shared_symbols(const Term & A, const Term & B)
 }  // namespace
 
 Yices2Interpolator::Yices2Interpolator()
-    : ForwardingInterpolator(interpolators::YICES2,
-                             std::make_shared<Yices2Solver>())
+    : AbsSmtInterpolator(interpolators::YICES2)
 {
 }
 
 void Yices2Interpolator::set_logic(const std::string l)
 {
-  ForwardingInterpolator::set_logic(l);
-  logic = l;
+  logic = Yices2Solver::yices_logic(l);
 }
 
 void Yices2Interpolator::do_set_opt(const std::string & option,
@@ -99,10 +97,16 @@ void Yices2Interpolator::do_set_opt(const std::string & option,
     throw IncorrectUsageException(
         "The Yices2 interpolator does not allow the option " + option);
   }
-  // the regular solver refuses what a Yices2 solver would
-  backend_solver->set_opt(option, value);
+  // refused here what a Yices2 solver would refuse, rather than in a query
+  Yices2Solver::check_option(option, value);
   options.emplace_back(option, value);
 }
+
+void Yices2Interpolator::reset_backend() { reset_terms(); }
+
+// Each query checks A and B with solvers of its own, so no assertion is kept
+// between queries.
+void Yices2Interpolator::reset_backend_assertions() {}
 
 void Yices2Interpolator::initialize()
 {

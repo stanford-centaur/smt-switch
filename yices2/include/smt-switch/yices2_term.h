@@ -52,8 +52,9 @@ class Yices2Term : public AbsTerm
   Yices2InstanceRef instance = {};
   term_t term;
 
-  friend class Yices2Solver;
   friend class Yices2Interpolator;
+  friend class Yices2Solver;
+  friend class Yices2TermBuilder;
 };
 
 }  // namespace smt

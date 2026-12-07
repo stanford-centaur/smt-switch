@@ -53,7 +53,7 @@ class Yices2Sort : public AbsSort
   // the macro id of the sort constructor this sort is, or -1 if it is a type
   std::int32_t constructor_id;
 
-  friend class Yices2Solver;
+  friend class Yices2TermBuilder;
 };
 
 }  // namespace smt

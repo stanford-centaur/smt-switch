@@ -14,6 +14,7 @@
 
 #include "smt-switch/interpolator.h"
 #include "smt-switch/smt_defs.h"
+#include "smt-switch/yices2_term_builder.h"
 
 namespace smt {
 
@@ -29,14 +30,14 @@ namespace smt {
  *  an uninterpreted sort, so a query sharing one throws
  *  NotImplementedException. Such a symbol on one side only is fine.
  */
-class Yices2Interpolator : public ForwardingInterpolator
+class Yices2Interpolator : public AbsSmtInterpolator, public Yices2TermBuilder
 {
  public:
   Yices2Interpolator();
   Yices2Interpolator(const Yices2Interpolator &) = delete;
   Yices2Interpolator & operator=(const Yices2Interpolator &) = delete;
 
-  /** Sets the logic of the terms and of the queries */
+  /** Sets the logic of the queries */
   void set_logic(const std::string logic) override;
 
  protected:
@@ -47,6 +48,8 @@ class Yices2Interpolator : public ForwardingInterpolator
                                   TermVec & out_I) const override;
   void do_set_opt(const std::string & option,
                   const std::string & value) override;
+  void reset_backend() override;
+  void reset_backend_assertions() override;
 
   void initialize() override;
 
