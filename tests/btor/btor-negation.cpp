@@ -95,6 +95,18 @@ TEST(BtorNegation, LoggingSolver)
   EXPECT_EQ(s->make_term(Op::Not, nult5)->get_op(), Op::Not);
 }
 
+TEST(BtorNegation, DistinctIds)
+{
+  // Boolector gives a node and its negation one id.
+  SmtSolver s = BoolectorSolverFactory::create(false);
+  Sort bvsort8 = s->make_sort(SortKind::BV, 8);
+  Term x = s->make_symbol("x", bvsort8);
+  Term notx = s->make_term(Op::BVNot, x);
+  EXPECT_NE(x->get_id(), notx->get_id());
+  EXPECT_EQ(notx->get_id(), s->make_term(Op::BVNot, x)->get_id());
+  EXPECT_EQ(x->get_id(), s->make_term(Op::BVNot, notx)->get_id());
+}
+
 }  // namespace
 
 }  // namespace smt::tests

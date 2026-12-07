@@ -20,6 +20,7 @@ extern "C" {
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
+#include <functional>
 #include <memory>
 #include <string>
 
@@ -181,16 +182,19 @@ BoolectorTerm::~BoolectorTerm()
   boolector_release(btor->get(), node);
 }
 
-// BoolectorNode * -> id
-
 std::size_t BoolectorTerm::hash() const
 {
-  return reinterpret_cast<std::size_t>(node);
+  return std::hash<BoolectorNode *>{}(node);
 }
 
 std::size_t BoolectorTerm::get_id() const
 {
-  return reinterpret_cast<std::size_t>(node);
+  // Boolector gives a node and its negation one id. The node gets the even
+  // number twice that id and its negation the odd number after it, which no
+  // other node can get.
+  BtorNode * exp = BTOR_IMPORT_BOOLECTOR_NODE(node);
+  const auto id = static_cast<std::size_t>(btor_node_real_addr(exp)->id);
+  return 2 * id + (btor_node_is_inverted(exp) ? 1U : 0U);
 }
 
 bool BoolectorTerm::compare(const Term & absterm) const
