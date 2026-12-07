@@ -27,7 +27,7 @@ class BzlaInterpolator : public AbsSmtInterpolator, public BzlaTermBuilder
   BzlaInterpolator(const BzlaInterpolator &) = delete;
   BzlaInterpolator & operator=(const BzlaInterpolator &) = delete;
 
-  void set_logic(const std::string logic) override;
+  void set_logic(const std::string & logic) override;
 
  protected:
   Result compute_interpolant(const Term & A,

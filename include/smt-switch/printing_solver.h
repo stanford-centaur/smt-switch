@@ -32,15 +32,15 @@ class PrintingTermBuilder : public virtual AbsTermBuilder
   // Declaring make_sort here hides the AbsTermBuilder template that accepts
   // the sorts as separate arguments, so name it back in.
   using AbsTermBuilder::make_sort;
-  Sort make_sort(const std::string name, std::uint64_t arity) const override;
+  Sort make_sort(const std::string & name, std::uint64_t arity) const override;
   Sort make_sort(const DatatypeDecl & d) const override;
   SortVec make_datatype_sorts(
       const std::vector<DatatypeDecl> & decls) const override;
-  Term make_symbol(const std::string name, const Sort & sort) const override;
+  Term make_symbol(const std::string & name, const Sort & sort) const override;
 
   /* Not printed */
   Term get_symbol(const std::string & name) const override;
-  Term make_param(const std::string name, const Sort & sort) const override;
+  Term make_param(const std::string & name, const Sort & sort) const override;
   Sort make_sort(const SortKind sk) const override;
   Sort make_sort(const SortKind sk, std::uint64_t size) const override;
   Sort make_sort(const SortKind sk, const SortVec & sorts) const override;
@@ -48,7 +48,7 @@ class PrintingTermBuilder : public virtual AbsTermBuilder
   // datatype declarations are recorded, and printed when their sort is made
   DatatypeDecl make_datatype_decl(const std::string & s) const override;
   DatatypeConstructorDecl make_datatype_constructor_decl(
-      const std::string s) const override;
+      const std::string & s) const override;
   void add_constructor(DatatypeDecl & dt,
                        const DatatypeConstructorDecl & con) const override;
   void add_selector(DatatypeConstructorDecl & dt,
@@ -71,7 +71,7 @@ class PrintingTermBuilder : public virtual AbsTermBuilder
                  bool useEscSequences,
                  const Sort & sort) const override;
   Term make_term(const std::wstring & s, const Sort & sort) const override;
-  Term make_term(const std::string val,
+  Term make_term(const std::string & val,
                  const Sort & sort,
                  std::uint64_t base = 10) const override;
   Term make_term(const Term & val, const Sort & sort) const override;
@@ -107,8 +107,8 @@ class PrintingSolver : public AbsSmtSolver, public PrintingTermBuilder
   UnorderedTermMap get_array_values(const Term & arr,
                                     Term & out_const_base) const override;
   void get_unsat_assumptions(UnorderedTermSet & out) const override;
-  void set_opt(const std::string option, const std::string value) override;
-  void set_logic(const std::string logic) override;
+  void set_opt(const std::string & option, const std::string & value) override;
+  void set_logic(const std::string & logic) override;
   Result check_sat() override;
   std::uint64_t get_context_level() const override;
   void dump_smt2(std::string filename) const override;

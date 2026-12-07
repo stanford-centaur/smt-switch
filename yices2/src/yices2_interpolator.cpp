@@ -74,7 +74,7 @@ Yices2Interpolator::Yices2Interpolator()
 {
 }
 
-void Yices2Interpolator::set_logic(const std::string l)
+void Yices2Interpolator::set_logic(const std::string & l)
 {
   logic = Yices2Solver::yices_logic(l);
 }

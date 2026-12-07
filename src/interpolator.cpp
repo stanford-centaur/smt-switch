@@ -34,8 +34,8 @@ interpolators::Kind AbsSmtInterpolator::get_kind() const
 
 // ------------------------------ Configuration ------------------------------
 
-void AbsSmtInterpolator::set_opt(const std::string option,
-                                 const std::string value)
+void AbsSmtInterpolator::set_opt(const std::string & option,
+                                 const std::string & value)
 {
   if (option != "incremental")
   {

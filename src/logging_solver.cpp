@@ -44,7 +44,8 @@ LoggingSolver::LoggingSolver(SmtSolver s)
 {
 }
 
-Sort LoggingSolver::make_sort(const std::string name, std::uint64_t arity) const
+Sort LoggingSolver::make_sort(const std::string & name,
+                              std::uint64_t arity) const
 {
   Sort wrapped_sort = wrapped_solver->make_sort(name, arity);
   return std::make_shared<UninterpretedLoggingSort>(wrapped_sort, name, arity);
@@ -122,7 +123,7 @@ DatatypeDecl LoggingSolver::make_datatype_decl(const std::string & s) const
 }
 
 DatatypeConstructorDecl LoggingSolver::make_datatype_constructor_decl(
-    const std::string s) const
+    const std::string & s) const
 {
   return std::make_shared<LoggingDatatypeConstructorDecl>(
       wrapped_solver->make_datatype_constructor_decl(s), s);
@@ -365,7 +366,7 @@ Term LoggingSolver::make_term(const std::wstring & s, const Sort & sort) const
   return res;
 }
 
-Term LoggingSolver::make_term(const std::string name,
+Term LoggingSolver::make_term(const std::string & name,
                               const Sort & sort,
                               std::uint64_t base) const
 {
@@ -418,7 +419,8 @@ Term LoggingSolver::make_term(const Term & val, const Sort & sort) const
   return res;
 }
 
-Term LoggingSolver::make_symbol(const std::string name, const Sort & sort) const
+Term LoggingSolver::make_symbol(const std::string & name,
+                                const Sort & sort) const
 {
   std::shared_ptr<LoggingSort> lsort = backend::pointer_cast<LoggingSort>(sort);
   Term wrapped_sym = wrapped_solver->make_symbol(name, lsort->wrapped_sort);
@@ -455,7 +457,8 @@ Term LoggingSolver::get_symbol(const std::string & name) const
   return it->second;
 }
 
-Term LoggingSolver::make_param(const std::string name, const Sort & sort) const
+Term LoggingSolver::make_param(const std::string & name,
+                               const Sort & sort) const
 {
   std::shared_ptr<LoggingSort> lsort = backend::pointer_cast<LoggingSort>(sort);
   Term wrapped_param = wrapped_solver->make_param(name, lsort->wrapped_sort);
@@ -682,12 +685,13 @@ void LoggingSolver::do_reset()
 
 // dispatched to underlying solver
 
-void LoggingSolver::set_opt(const std::string option, const std::string value)
+void LoggingSolver::set_opt(const std::string & option,
+                            const std::string & value)
 {
   wrapped_solver->set_opt(option, value);
 }
 
-void LoggingSolver::set_logic(const std::string logic)
+void LoggingSolver::set_logic(const std::string & logic)
 {
   wrapped_solver->set_logic(logic);
 }

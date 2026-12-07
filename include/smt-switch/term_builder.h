@@ -83,7 +83,8 @@ class AbsTermBuilder
    * @param arity the arity of the sort
    * @return a Sort object
    */
-  virtual Sort make_sort(const std::string name, std::uint64_t arity) const = 0;
+  virtual Sort make_sort(const std::string & name,
+                         std::uint64_t arity) const = 0;
 
   /** Apply a sort constructor to sorts
    * SMTLIB: ( <identifier> <sort>+ ), for instance (List Int)
@@ -118,7 +119,7 @@ class AbsTermBuilder
    * decimal or fraction
    * @return a value term with Sort sort and value val
    */
-  virtual Term make_term(const std::string val,
+  virtual Term make_term(const std::string & val,
                          const Sort & sort,
                          std::uint64_t base = 10) const = 0;
 
@@ -160,7 +161,8 @@ class AbsTermBuilder
    * @param sort the sort of this constant or function
    * @return the symbolic constant or function term
    */
-  virtual Term make_symbol(const std::string name, const Sort & sort) const = 0;
+  virtual Term make_symbol(const std::string & name,
+                           const Sort & sort) const = 0;
 
   /** Look up a symbol by name.
    *  If no symbol of that name has been declared, throws
@@ -187,7 +189,8 @@ class AbsTermBuilder
    * @param sort the sort of this parameter
    * @return the parameter term
    */
-  virtual Term make_param(const std::string name, const Sort & sort) const = 0;
+  virtual Term make_param(const std::string & name,
+                          const Sort & sort) const = 0;
 
   // ----------------------------- Applications -----------------------------
 
@@ -227,7 +230,7 @@ class AbsTermBuilder
    * @return an empty Datatype declaration
    */
   virtual DatatypeConstructorDecl make_datatype_constructor_decl(
-      const std::string s) const;
+      const std::string & s) const;
 
   /** Add a datatype constructor to a datatype declaration
    * @param dt Datatype

@@ -55,7 +55,7 @@ bitwuzla::Sort BzlaTermBuilder::bzla_sort(const Sort & s) const
   return bsort->get_bitwuzla_sort();
 }
 
-Sort BzlaTermBuilder::make_sort(const std::string name,
+Sort BzlaTermBuilder::make_sort(const std::string & name,
                                 std::uint64_t arity) const
 {
   backend::check_internal_name(name);
@@ -218,7 +218,7 @@ catch (const bitwuzla::Exception & e)
   throw IncorrectUsageException(e.what());
 }
 
-Term BzlaTermBuilder::make_term(const std::string val,
+Term BzlaTermBuilder::make_term(const std::string & val,
                                 const Sort & sort,
                                 std::uint64_t base) const
 {
@@ -271,7 +271,7 @@ Term BzlaTermBuilder::make_term(const Term & val, const Sort & sort) const
   return std::make_shared<BzlaTerm>(tm, tm->mk_const_array(bsort, bterm));
 }
 
-Term BzlaTermBuilder::make_symbol(const std::string name,
+Term BzlaTermBuilder::make_symbol(const std::string & name,
                                   const Sort & sort) const
 try
 {
@@ -299,7 +299,7 @@ Term BzlaTermBuilder::get_symbol(const std::string & name) const
   return it->second;
 }
 
-Term BzlaTermBuilder::make_param(const std::string name,
+Term BzlaTermBuilder::make_param(const std::string & name,
                                  const Sort & sort) const
 try
 {

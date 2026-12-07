@@ -33,7 +33,7 @@ class LoggingSolver : public AbsSmtSolver
   // Declaring make_sort here at all would hide AbsTermBuilder's convenience
   // overloads from lookup on this type, so name them back in.
   using AbsSmtSolver::make_sort;
-  Sort make_sort(const std::string name, std::uint64_t arity) const override;
+  Sort make_sort(const std::string & name, std::uint64_t arity) const override;
   Sort make_sort(const SortKind sk) const override;
   Sort make_sort(const SortKind sk, std::uint64_t size) const override;
   Sort make_sort(const SortKind sk, const SortVec & sorts) const override;
@@ -43,7 +43,7 @@ class LoggingSolver : public AbsSmtSolver
   Sort make_sort(const DatatypeDecl & d) const override;
   DatatypeDecl make_datatype_decl(const std::string & s) const override;
   DatatypeConstructorDecl make_datatype_constructor_decl(
-      const std::string s) const override;
+      const std::string & s) const override;
   void add_constructor(DatatypeDecl & dt,
                        const DatatypeConstructorDecl & con) const override;
   void add_selector(DatatypeConstructorDecl & dt,
@@ -68,13 +68,13 @@ class LoggingSolver : public AbsSmtSolver
                  bool useEscSequences,
                  const Sort & sort) const override;
   Term make_term(const std::wstring & s, const Sort & sort) const override;
-  Term make_term(const std::string val,
+  Term make_term(const std::string & val,
                  const Sort & sort,
                  std::uint64_t base = 10) const override;
   Term make_term(const Term & val, const Sort & sort) const override;
-  Term make_symbol(const std::string name, const Sort & sort) const override;
+  Term make_symbol(const std::string & name, const Sort & sort) const override;
   Term get_symbol(const std::string & name) const override;
-  Term make_param(const std::string name, const Sort & sort) const override;
+  Term make_param(const std::string & name, const Sort & sort) const override;
   Term make_term(const Op op, const TermVec & terms) const override;
   Term get_value(const Term & t) const override;
   UnorderedTermMap get_array_values(const Term & arr,
@@ -82,8 +82,8 @@ class LoggingSolver : public AbsSmtSolver
   void get_unsat_assumptions(UnorderedTermSet & out) const override;
 
   // dispatched to underlying solver
-  void set_opt(const std::string option, const std::string value) override;
-  void set_logic(const std::string logic) override;
+  void set_opt(const std::string & option, const std::string & value) override;
+  void set_logic(const std::string & logic) override;
   Result check_sat() override;
   std::uint64_t get_context_level() const override;
   void dump_smt2(std::string filename) const override;

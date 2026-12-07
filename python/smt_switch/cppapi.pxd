@@ -102,7 +102,7 @@ cdef extern from "smt-switch/result.h" namespace "smt":
 
 cdef extern from "smt-switch/term_builder.h" namespace "smt":
     cdef cppclass AbsTermBuilder:
-        c_Sort make_sort(const string name, uint64_t arity) except +
+        c_Sort make_sort(const string & name, uint64_t arity) except +
         c_Sort make_sort(const c_SortKind sk) except +
         c_Sort make_sort(const c_SortKind sk, uint64_t size) except +
         c_Sort make_sort(const c_SortKind sk, const c_Sort & sort1) except +
@@ -115,11 +115,13 @@ cdef extern from "smt-switch/term_builder.h" namespace "smt":
         ) except +
         c_Sort make_sort(const c_SortKind sk, const c_SortVec & sorts) except +
         c_Term make_term(bint b) except +
-        c_Term make_term(const string val, const c_Sort & sort) except +
-        c_Term make_term(const string val, const c_Sort & sort, uint64_t base) except +
+        c_Term make_term(const string & val, const c_Sort & sort) except +
+        c_Term make_term(
+            const string & val, const c_Sort & sort, uint64_t base
+        ) except +
         c_Term make_term(const c_Term & val, const c_Sort & sort) except +
-        c_Term make_symbol(const string name, const c_Sort & sort) except +
-        c_Term make_param(const string name, const c_Sort & sort) except +
+        c_Term make_symbol(const string & name, const c_Sort & sort) except +
+        c_Term make_param(const string & name, const c_Sort & sort) except +
         c_Term make_term(const c_Op op, const c_TermVec & terms) except +
         c_Term substitute(
             const c_Term term, const c_UnorderedTermMap & substitution_map
@@ -128,8 +130,8 @@ cdef extern from "smt-switch/term_builder.h" namespace "smt":
 
 cdef extern from "smt-switch/solver.h" namespace "smt":
     cdef cppclass AbsSmtSolver(AbsTermBuilder):
-        void set_opt(const string option, const string value) except +
-        void set_logic(const string logic) except +
+        void set_opt(const string & option, const string & value) except +
+        void set_logic(const string & logic) except +
         void assert_formula(const c_Term & t) except +
         c_Result check_sat() except +
         c_Result check_sat_assuming(const c_TermVec & assumptions) except +
@@ -146,8 +148,8 @@ cdef extern from "smt-switch/solver.h" namespace "smt":
 
 cdef extern from "smt-switch/interpolator.h" namespace "smt":
     cdef cppclass AbsSmtInterpolator(AbsTermBuilder):
-        void set_opt(const string option, const string value) except +
-        void set_logic(const string logic) except +
+        void set_opt(const string & option, const string & value) except +
+        void set_logic(const string & logic) except +
         void reset() except +
         void reset_assertions() except +
         c_Result get_interpolant(

@@ -31,8 +31,8 @@ class BzlaSolver : public AbsSmtSolver, public BzlaTermBuilder
   BzlaSolver();
   BzlaSolver(const BzlaSolver &) = delete;
   BzlaSolver & operator=(const BzlaSolver &) = delete;
-  void set_opt(const std::string option, const std::string value) override;
-  void set_logic(const std::string logic) override;
+  void set_opt(const std::string & option, const std::string & value) override;
+  void set_logic(const std::string & logic) override;
   Result check_sat() override;
   Term get_value(const Term & t) const override;
   UnorderedTermMap get_array_values(const Term & arr,

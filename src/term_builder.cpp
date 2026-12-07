@@ -112,7 +112,7 @@ DatatypeDecl AbsTermBuilder::make_datatype_decl(
 }
 
 DatatypeConstructorDecl AbsTermBuilder::make_datatype_constructor_decl(
-    const std::string /* s */) const
+    const std::string & /* s */) const
 {
   throw NotImplementedException("Datatypes are not supported by this backend");
 }

@@ -53,7 +53,7 @@ MsatInterpolator::MsatInterpolator() : AbsSmtInterpolator(interpolators::MSAT)
   initialize();
 }
 
-void MsatInterpolator::set_logic(const std::string logic)
+void MsatInterpolator::set_logic(const std::string & logic)
 {
   env_wrapper_.set_logic(logic);
 }

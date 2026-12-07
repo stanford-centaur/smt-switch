@@ -144,7 +144,7 @@ catch (cvc5::CVC5ApiException & e)
   throw IncorrectUsageException(e.what());
 }
 
-Term Cvc5TermBuilder::make_term(std::string val,
+Term Cvc5TermBuilder::make_term(const std::string & val,
                                 const Sort & sort,
                                 std::uint64_t base) const
 try
@@ -193,7 +193,7 @@ Term Cvc5TermBuilder::make_term(const Term & val, const Sort & sort) const
   return std::make_shared<Cvc5Term>(const_arr);
 }
 
-Sort Cvc5TermBuilder::make_sort(const std::string name,
+Sort Cvc5TermBuilder::make_sort(const std::string & name,
                                 std::uint64_t arity) const
 try
 {
@@ -337,7 +337,7 @@ Sort Cvc5TermBuilder::make_sort(const Sort & sort_con,
   }
 }
 
-Term Cvc5TermBuilder::make_symbol(const std::string name,
+Term Cvc5TermBuilder::make_symbol(const std::string & name,
                                   const Sort & sort) const
 {
   // check that name is available
@@ -370,7 +370,7 @@ Term Cvc5TermBuilder::get_symbol(const std::string & name) const
   return it->second;
 }
 
-Term Cvc5TermBuilder::make_param(const std::string name,
+Term Cvc5TermBuilder::make_param(const std::string & name,
                                  const Sort & sort) const
 try
 {
@@ -398,7 +398,7 @@ catch (cvc5::CVC5ApiException & e)
 }
 
 DatatypeConstructorDecl Cvc5TermBuilder::make_datatype_constructor_decl(
-    const std::string s) const
+    const std::string & s) const
 try
 {
   return std::make_shared<Cvc5DatatypeConstructorDecl>(

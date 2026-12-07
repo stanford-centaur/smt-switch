@@ -58,7 +58,7 @@ std::shared_ptr<bitwuzla::Bitwuzla> BzlaSolver::get_bitwuzla()
 
 bool BzlaSolver::is_initialized() const { return instance != nullptr; }
 
-void BzlaSolver::set_opt(const std::string option, const std::string value)
+void BzlaSolver::set_opt(const std::string & option, const std::string & value)
 {
   if (option == "incremental")
   {
@@ -77,7 +77,7 @@ void BzlaSolver::set_opt(const std::string option, const std::string value)
   set_bitwuzla_option(options, option, value);
 }
 
-void BzlaSolver::set_logic(const std::string logic)
+void BzlaSolver::set_logic(const std::string & logic)
 {
   check_logic(logic);
   logic_ = logic;

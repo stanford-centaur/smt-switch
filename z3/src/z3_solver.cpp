@@ -303,7 +303,7 @@ Z3Solver::Z3Solver()
 {
 }
 
-void Z3Solver::set_opt(const std::string option, const std::string value)
+void Z3Solver::set_opt(const std::string & option, const std::string & value)
 {
   if (option == "incremental")
   {
@@ -348,7 +348,7 @@ void Z3Solver::set_opt(const std::string option, const std::string value)
   }
 }
 
-void Z3Solver::set_logic(const std::string logic)
+void Z3Solver::set_logic(const std::string & logic)
 {
   if (instance)
   {
@@ -511,7 +511,7 @@ catch (const z3::exception & e)
 }
 
 DatatypeConstructorDecl Z3Solver::make_datatype_constructor_decl(
-    const std::string s) const
+    const std::string & s) const
 try
 {
   return std::make_shared<Z3DatatypeConstructorDecl>(ctx, s);
@@ -633,7 +633,7 @@ Term Z3Solver::make_term(std::int64_t i, const Sort & sort) const
   return std::make_shared<Z3Term>(ctx, z_term);
 }
 
-Term Z3Solver::make_term(const std::string val,
+Term Z3Solver::make_term(const std::string & val,
                          const Sort & sort,
                          std::uint64_t base) const
 {
@@ -920,7 +920,7 @@ catch (const z3::exception & e)
   ctx->rethrow(e);
 }
 
-Sort Z3Solver::make_sort(const std::string name, std::uint64_t arity) const
+Sort Z3Solver::make_sort(const std::string & name, std::uint64_t arity) const
 {
   // an instance of a sort constructor is an uninterpreted Z3 sort of an
   // internal name, which a user sort of that name would be
@@ -1049,7 +1049,7 @@ Sort Z3Solver::make_sort(SortKind sk, const SortVec & sorts) const
   }
 }
 
-Term Z3Solver::make_symbol(const std::string name, const Sort & sort) const
+Term Z3Solver::make_symbol(const std::string & name, const Sort & sort) const
 {
   if (symbol_table.find(name) != symbol_table.end())
   {
@@ -1095,7 +1095,7 @@ Term Z3Solver::get_symbol(const std::string & name) const
   return it->second;
 }
 
-Term Z3Solver::make_param(const std::string name, const Sort & sort) const
+Term Z3Solver::make_param(const std::string & name, const Sort & sort) const
 {
   std::shared_ptr<Z3Sort> zsort = get_z3_sort(sort);
 

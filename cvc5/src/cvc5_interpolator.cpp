@@ -31,7 +31,7 @@ Cvc5Interpolator::Cvc5Interpolator()
   initialize();
 }
 
-void Cvc5Interpolator::set_logic(const std::string logic)
+void Cvc5Interpolator::set_logic(const std::string & logic)
 {
   Cvc5Solver::set_cvc5_logic(*solver, logic);
 }

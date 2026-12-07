@@ -61,7 +61,8 @@ class AbsSmtSolver : public virtual AbsTermBuilder,
    * @throws IncorrectUsageException for a value the solver does not allow,
    *         or an option it no longer accepts at this point
    */
-  virtual void set_opt(const std::string option, const std::string value) = 0;
+  virtual void set_opt(const std::string & option,
+                       const std::string & value) = 0;
 
   /** Sets a solver logic -- see smt-lib 2 logics
    * SMTLIB: (set-logic <logic>)
@@ -73,7 +74,7 @@ class AbsSmtSolver : public virtual AbsTermBuilder,
    * @throws IncorrectUsageException where the solver no longer accepts a
    *         logic
    */
-  virtual void set_logic(const std::string logic) = 0;
+  virtual void set_logic(const std::string & logic) = 0;
 
   // ------------------------ Assertions and checks -------------------------
 

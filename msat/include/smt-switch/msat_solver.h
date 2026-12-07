@@ -37,13 +37,13 @@ class MsatSolver : public AbsSmtSolver, public MsatTermBuilder
    *  seconds with zero for none, is not part of the configuration and is
    *  accepted at any time.
    */
-  void set_opt(const std::string option, const std::string value) override;
+  void set_opt(const std::string & option, const std::string & value) override;
   /** Sets the logic. Once the environment exists, as for set_opt, or once
    *  a logic was set, only that same logic is accepted, and it changes
    *  nothing. With no logic set, the environment is made from MathSAT's
    *  plain configuration, which has every theory and so counts as ALL.
    */
-  void set_logic(const std::string logic_name) override;
+  void set_logic(const std::string & logic_name) override;
   Result check_sat() override;
   std::uint64_t get_context_level() const override;
   Term get_value(const Term & t) const override;

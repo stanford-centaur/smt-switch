@@ -35,7 +35,7 @@ class Cvc5TermBuilder : public virtual AbsTermBuilder
   // Declaring make_sort here at all would hide AbsTermBuilder's own overloads
   // from lookup on this type, so name them back in.
   using AbsTermBuilder::make_sort;
-  Sort make_sort(const std::string name, std::uint64_t arity) const override;
+  Sort make_sort(const std::string & name, std::uint64_t arity) const override;
   Sort make_sort(SortKind sk) const override;
   Sort make_sort(SortKind sk, std::uint64_t size) const override;
   Sort make_sort(SortKind sk, const SortVec & sorts) const override;
@@ -44,7 +44,7 @@ class Cvc5TermBuilder : public virtual AbsTermBuilder
 
   DatatypeDecl make_datatype_decl(const std::string & s) const override;
   DatatypeConstructorDecl make_datatype_constructor_decl(
-      const std::string s) const override;
+      const std::string & s) const override;
   void add_constructor(DatatypeDecl & dt,
                        const DatatypeConstructorDecl & con) const override;
   void add_selector(DatatypeConstructorDecl & dt,
@@ -69,13 +69,13 @@ class Cvc5TermBuilder : public virtual AbsTermBuilder
                  bool useEscSequences,
                  const Sort & sort) const override;
   Term make_term(const std::wstring & s, const Sort & sort) const override;
-  Term make_term(const std::string val,
+  Term make_term(const std::string & val,
                  const Sort & sort,
                  std::uint64_t base = 10) const override;
   Term make_term(const Term & val, const Sort & sort) const override;
-  Term make_symbol(const std::string name, const Sort & sort) const override;
+  Term make_symbol(const std::string & name, const Sort & sort) const override;
   Term get_symbol(const std::string & name) const override;
-  Term make_param(const std::string name, const Sort & sort) const override;
+  Term make_param(const std::string & name, const Sort & sort) const override;
   /* build a new term */
   Term make_term(Op op, const TermVec & terms) const override;
   Term substitute(const Term term,
