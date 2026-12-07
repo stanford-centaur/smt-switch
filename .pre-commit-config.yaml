@@ -67,15 +67,15 @@ repos:
     rev: 0.29.2
     hooks:
       - id: gersemi # formats CMake
-  - repo: https://github.com/google/yamlfmt
+  - repo: https://github.com/PFCCLab/yamlfmt-pre-commit-mirror
     rev: v0.21.0
     hooks:
       # identify tags .clangd, .gersemirc and .yamlfmt as text but not as
-      # YAML, which they are, so the hook's own types: [yaml] never sees them.
-      # A file has to satisfy both files and types, so naming them in files
-      # only works once types stops demanding the tag they lack.
+      # YAML, which they are, so the hook's own types_or: [yaml] never sees
+      # them. A file has to satisfy both files and types_or, so naming them in
+      # files only works once types_or stops demanding the tag they lack.
       - id: yamlfmt
-        types: [text]
+        types_or: [text]
         files: &yaml_files >-
           \.ya?ml$|(^|/)\.(clang-format|clangd|gersemirc|yamlfmt|yamllint)$
   - repo: https://github.com/adrienverge/yamllint
@@ -88,14 +88,12 @@ repos:
         # apart and leave a file formatted but unchecked.
         types: [text]
         files: *yaml_files
-  - repo: https://github.com/rhysd/actionlint
-    rev: v1.7.12
+  - repo: https://github.com/Mateusz-Grzelinski/actionlint-py
+    rev: v1.7.12.25
     hooks:
-      # Also runs shellcheck over every `run:` block, but only if shellcheck is
-      # on PATH: the runner image ships it, a local machine may not, and it is
-      # skipped silently when missing. The shellcheck hook below does not help,
-      # as that copy lives in its own environment.
+      # Shellchecks `run:` blocks only if shellcheck is on PATH
       - id: actionlint
+        additional_dependencies: [shellcheck-py==0.11.0.1]
   - repo: https://github.com/tombi-toml/tombi-pre-commit
     rev: v1.11.4
     hooks:
