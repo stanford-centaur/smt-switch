@@ -141,10 +141,11 @@ class GenericDatatypeSort : public GenericSort
   explicit GenericDatatypeSort(std::shared_ptr<GenericDatatype> dt);
   std::shared_ptr<GenericDatatype> get_generic_datatype() const override;
   bool compare(const Sort & s) const override;
-  std::string compute_string() const override;
   std::string to_string() const override;
 
  protected:
+  std::string compute_string() const override;
+
   std::shared_ptr<GenericDatatype> gdt;
 };
 
@@ -158,7 +159,6 @@ class DatatypeComponentSort : public GenericSort
   DatatypeComponentSort(SortKind k, std::string n, Sort dt);
   bool compare(const Sort & s) const override;
   std::size_t hash() const override;
-  std::string compute_string() const override;
   std::string to_string() const override;
   SortVec get_domain_sorts() const override;
   Sort get_codomain_sort() const override;
@@ -170,6 +170,8 @@ class DatatypeComponentSort : public GenericSort
   std::string get_name() const;
 
  protected:
+  std::string compute_string() const override;
+
   std::string name;
   std::shared_ptr<GenericSort> dt_sort;
   Sort selector_sort = nullptr;

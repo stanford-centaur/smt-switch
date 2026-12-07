@@ -202,7 +202,7 @@ bool GenericSort::compare(const Sort & s) const
           std::dynamic_pointer_cast<GenericDatatypeSort>(s);
       return other_type_cast
              && get_generic_datatype()->get_name()
-                    == other_type_cast->compute_string();
+                    == other_type_cast->to_string();
     }
     case SortKind::CONSTRUCTOR:
     case SortKind::SELECTOR:
