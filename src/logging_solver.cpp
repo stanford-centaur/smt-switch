@@ -366,12 +366,12 @@ Term LoggingSolver::make_term(const std::wstring & s, const Sort & sort) const
   return res;
 }
 
-Term LoggingSolver::make_term(const std::string & name,
+Term LoggingSolver::make_term(const std::string & val,
                               const Sort & sort,
                               std::uint64_t base) const
 {
   std::shared_ptr<LoggingSort> lsort = backend::pointer_cast<LoggingSort>(sort);
-  Term wrapped_res = wrapped_solver->make_term(name, lsort->wrapped_sort, base);
+  Term wrapped_res = wrapped_solver->make_term(val, lsort->wrapped_sort, base);
   Term res = std::make_shared<LoggingTerm>(
       wrapped_res, sort, Op(), TermVec{}, next_term_id);
 

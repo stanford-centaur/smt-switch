@@ -27,7 +27,7 @@ namespace smt {
 class BzlaTerm : public AbsTerm
 {
  public:
-  BzlaTerm(const std::shared_ptr<BzlaTermManager> & manager, bitwuzla::Term n);
+  BzlaTerm(const std::shared_ptr<BzlaTermManager> & manager, bitwuzla::Term t);
   /** The application of op to children
    *  @throws NotImplementedException for an operator Bitwuzla does not support
    *  @throws bitwuzla::Exception where Bitwuzla rejects the application

@@ -20,7 +20,8 @@ namespace smt {
 class SubstitutionWalker : public IdentityWalker
 {
  public:
-  SubstitutionWalker(const SmtSolver & solver, const UnorderedTermMap & smap);
+  SubstitutionWalker(const SmtSolver & solver,
+                     const UnorderedTermMap & substitution_map);
   // defined in the .cpp to anchor the vtable
   ~SubstitutionWalker() override;
 };

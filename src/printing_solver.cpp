@@ -246,11 +246,11 @@ Term PrintingTermBuilder::make_term(const std::wstring & s,
   return wrapped_builder->make_term(s, sort);
 }
 
-Term PrintingTermBuilder::make_term(const std::string & name,
+Term PrintingTermBuilder::make_term(const std::string & val,
                                     const Sort & sort,
                                     std::uint64_t base) const
 {
-  return wrapped_builder->make_term(name, sort, base);
+  return wrapped_builder->make_term(val, sort, base);
 }
 
 Term PrintingTermBuilder::make_term(const Term & val, const Sort & sort) const

@@ -1627,10 +1627,10 @@ Term GenericSolver::make_non_negative_bv_const(std::string abs_decimal,
   return store_term(term);
 }
 
-Term GenericSolver::make_non_negative_bv_const(std::int64_t i,
+Term GenericSolver::make_non_negative_bv_const(std::int64_t abs_value,
                                                std::uint64_t width) const
 {
-  return make_non_negative_bv_const(std::to_string(i), width);
+  return make_non_negative_bv_const(std::to_string(abs_value), width);
 }
 
 Term GenericSolver::make_negative_bv_const(std::string abs_decimal,
