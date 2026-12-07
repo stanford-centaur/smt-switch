@@ -223,9 +223,9 @@ TEST_P(UnitTests, SelfAssignIter)
 
 TEST_P(UnitTests, MoveIter)
 {
-  static_assert(std::is_nothrow_move_constructible<TermIter>::value,
+  static_assert(std::is_nothrow_move_constructible_v<TermIter>,
                 "TermIter moves without cloning");
-  static_assert(std::is_nothrow_move_assignable<TermIter>::value,
+  static_assert(std::is_nothrow_move_assignable_v<TermIter>,
                 "TermIter moves without cloning");
 
   Term x = s->make_symbol("x", bvsort);

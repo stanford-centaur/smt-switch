@@ -113,14 +113,14 @@ class AbsSmtSolver : public virtual AbsTermBuilder,
    */
   template <class Range,
             class = std::enable_if_t<
-                !std::is_same<Range, Term>::value
-                && std::is_constructible<
+                !std::is_same_v<Range, Term>
+                && std::is_constructible_v<
                     TermVec,
                     decltype(std::begin(std::declval<const Range &>())),
-                    decltype(std::end(std::declval<const Range &>()))>::value
-                && std::is_convertible<
+                    decltype(std::end(std::declval<const Range &>()))>
+                && std::is_convertible_v<
                     decltype(*std::begin(std::declval<const Range &>())),
-                    Term>::value>>
+                    Term>>>
   Result check_sat_assuming(const Range & assumptions)
   {
     return check_sat_assuming(
