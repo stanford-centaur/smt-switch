@@ -102,11 +102,11 @@ void Yices2Interpolator::do_set_opt(const std::string & option,
   options.emplace_back(option, value);
 }
 
-void Yices2Interpolator::reset_backend() { reset_terms(); }
+void Yices2Interpolator::do_reset() { reset_terms(); }
 
 // Each query checks A and B with solvers of its own, so no assertion is kept
 // between queries.
-void Yices2Interpolator::reset_backend_assertions() {}
+void Yices2Interpolator::do_reset_assertions() {}
 
 void Yices2Interpolator::initialize()
 {

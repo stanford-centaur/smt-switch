@@ -48,8 +48,8 @@ class Yices2Interpolator : public AbsSmtInterpolator, public Yices2TermBuilder
                                   TermVec & out_I) const override;
   void do_set_opt(const std::string & option,
                   const std::string & value) override;
-  void reset_backend() override;
-  void reset_backend_assertions() override;
+  void do_reset() override;
+  void do_reset_assertions() override;
 
   void initialize() override;
 

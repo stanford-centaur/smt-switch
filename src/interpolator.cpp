@@ -9,16 +9,13 @@
 
 #include <algorithm>
 #include <cstddef>
-#include <cstdint>
 #include <memory>
 #include <string>
-#include <utility>
 #include <vector>
 
 #include "smt-switch/exceptions.h"
 #include "smt-switch/ops.h"
 #include "smt-switch/option_utils.h"
-#include "smt-switch/solver.h"
 #include "smt-switch/solver_enums.h"
 #include "smt-switch/sort.h"
 #include "smt-switch/term.h"
@@ -96,8 +93,7 @@ void AbsSmtInterpolator::reset()
   // first, as what is kept can be terms that the reset destroys
   last_itp_query_formulae.clear();
   last_itp_query_interpolants.clear();
-  forget_queries();
-  reset_backend();
+  do_reset();
   incremental_mode = true;
   initialize();
 }
@@ -106,17 +102,12 @@ void AbsSmtInterpolator::reset_assertions()
 {
   last_itp_query_formulae.clear();
   last_itp_query_interpolants.clear();
-  forget_queries();
-  reset_backend_assertions();
+  do_reset_assertions();
 }
 
-// ------------------------------ Handled here -------------------------------
-
-void AbsSmtInterpolator::forget_queries() {}
+// -------------------------------- Optional ---------------------------------
 
 void AbsSmtInterpolator::initialize() {}
-
-// -------------------------------- Optional ---------------------------------
 
 Result AbsSmtInterpolator::refute_model(const Term & /* A */,
                                         const Term & /* B */,
@@ -225,185 +216,6 @@ Result AbsSmtInterpolator::sequence_from_interpolants(const TermVec & formulae,
   last_itp_query_formulae = formulae;
   last_itp_query_interpolants = out_I;
   return Result::unsat();
-}
-
-// -------------------------- ForwardingInterpolator --------------------------
-
-ForwardingInterpolator::ForwardingInterpolator(interpolators::Kind kind,
-                                               SmtSolver backend)
-    : AbsSmtInterpolator(kind), backend_solver(std::move(backend))
-{
-}
-
-void ForwardingInterpolator::set_logic(const std::string logic)
-{
-  backend_solver->set_logic(logic);
-}
-
-Sort ForwardingInterpolator::make_sort(const SortKind sk) const
-{
-  return backend_solver->make_sort(sk);
-}
-
-Sort ForwardingInterpolator::make_sort(const SortKind sk,
-                                       std::uint64_t size) const
-{
-  return backend_solver->make_sort(sk, size);
-}
-
-Sort ForwardingInterpolator::make_sort(const SortKind sk,
-                                       const SortVec & sorts) const
-{
-  return backend_solver->make_sort(sk, sorts);
-}
-
-Sort ForwardingInterpolator::make_sort(const std::string name,
-                                       std::uint64_t arity) const
-{
-  return backend_solver->make_sort(name, arity);
-}
-
-Sort ForwardingInterpolator::make_sort(const Sort & sort_con,
-                                       const SortVec & sorts) const
-{
-  return backend_solver->make_sort(sort_con, sorts);
-}
-
-Term ForwardingInterpolator::make_term(bool b) const
-{
-  return backend_solver->make_term(b);
-}
-
-Term ForwardingInterpolator::make_term(std::int64_t i, const Sort & sort) const
-{
-  return backend_solver->make_term(i, sort);
-}
-
-Term ForwardingInterpolator::make_term(const std::string val,
-                                       const Sort & sort,
-                                       std::uint64_t base) const
-{
-  return backend_solver->make_term(val, sort, base);
-}
-
-Term ForwardingInterpolator::make_term(const std::string & s,
-                                       bool useEscSequences,
-                                       const Sort & sort) const
-{
-  return backend_solver->make_term(s, useEscSequences, sort);
-}
-
-Term ForwardingInterpolator::make_term(const std::wstring & s,
-                                       const Sort & sort) const
-{
-  return backend_solver->make_term(s, sort);
-}
-
-Term ForwardingInterpolator::make_term(const Term & val,
-                                       const Sort & sort) const
-{
-  return backend_solver->make_term(val, sort);
-}
-
-Term ForwardingInterpolator::make_symbol(const std::string name,
-                                         const Sort & sort) const
-{
-  return backend_solver->make_symbol(name, sort);
-}
-
-Term ForwardingInterpolator::get_symbol(const std::string & name) const
-{
-  return backend_solver->get_symbol(name);
-}
-
-Term ForwardingInterpolator::make_param(const std::string name,
-                                        const Sort & sort) const
-{
-  return backend_solver->make_param(name, sort);
-}
-
-Term ForwardingInterpolator::make_term(const Op op, const TermVec & terms) const
-{
-  return backend_solver->make_term(op, terms);
-}
-
-DatatypeDecl ForwardingInterpolator::make_datatype_decl(
-    const std::string & s) const
-{
-  return backend_solver->make_datatype_decl(s);
-}
-
-DatatypeConstructorDecl ForwardingInterpolator::make_datatype_constructor_decl(
-    const std::string s) const
-{
-  return backend_solver->make_datatype_constructor_decl(s);
-}
-
-void ForwardingInterpolator::add_constructor(
-    DatatypeDecl & dt, const DatatypeConstructorDecl & con) const
-{
-  backend_solver->add_constructor(dt, con);
-}
-
-void ForwardingInterpolator::add_selector(DatatypeConstructorDecl & dt,
-                                          const std::string & name,
-                                          const Sort & s) const
-{
-  backend_solver->add_selector(dt, name, s);
-}
-
-void ForwardingInterpolator::add_selector_self(DatatypeConstructorDecl & dt,
-                                               const std::string & name) const
-{
-  backend_solver->add_selector_self(dt, name);
-}
-
-Sort ForwardingInterpolator::make_sort(const DatatypeDecl & d) const
-{
-  return backend_solver->make_sort(d);
-}
-
-SortVec ForwardingInterpolator::make_datatype_sorts(
-    const std::vector<DatatypeDecl> & decls) const
-{
-  return backend_solver->make_datatype_sorts(decls);
-}
-
-Term ForwardingInterpolator::get_constructor(const Sort & s,
-                                             std::string name) const
-{
-  return backend_solver->get_constructor(s, name);
-}
-
-Term ForwardingInterpolator::get_tester(const Sort & s, std::string name) const
-{
-  return backend_solver->get_tester(s, name);
-}
-
-Term ForwardingInterpolator::get_selector(const Sort & s,
-                                          std::string con,
-                                          std::string name) const
-{
-  return backend_solver->get_selector(s, con, name);
-}
-
-Term ForwardingInterpolator::substitute(
-    const Term term, const UnorderedTermMap & substitution_map) const
-{
-  return backend_solver->substitute(term, substitution_map);
-}
-
-TermVec ForwardingInterpolator::substitute_terms(
-    const TermVec & terms, const UnorderedTermMap & substitution_map) const
-{
-  return backend_solver->substitute_terms(terms, substitution_map);
-}
-
-void ForwardingInterpolator::reset_backend() { backend_solver->reset(); }
-
-void ForwardingInterpolator::reset_backend_assertions()
-{
-  backend_solver->reset_assertions();
 }
 
 }  // namespace smt

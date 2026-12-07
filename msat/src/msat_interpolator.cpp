@@ -87,14 +87,19 @@ void MsatInterpolator::do_set_opt(const std::string & option,
   set_msat_option(option, value);
 }
 
-void MsatInterpolator::reset_backend()
+void MsatInterpolator::do_reset()
 {
+  // first, as these terms belong to the environment the reset destroys
+  last_itp_query_assertions_.clear();
+  itp_grps_.clear();
   reset_terms();
   time_limit = std::chrono::duration<double>::zero();
 }
 
-void MsatInterpolator::reset_backend_assertions()
+void MsatInterpolator::do_reset_assertions()
 {
+  last_itp_query_assertions_.clear();
+  itp_grps_.clear();
   // with no environment yet, nothing is asserted
   if (is_initialized())
   {
@@ -234,12 +239,6 @@ Result MsatInterpolator::compute_seq_interpolants(const TermVec & formulae,
   }
 
   return failure.empty() ? Result::unsat() : Result::unknown(failure);
-}
-
-void MsatInterpolator::forget_queries()
-{
-  last_itp_query_assertions_.clear();
-  itp_grps_.clear();
 }
 
 }  // namespace smt

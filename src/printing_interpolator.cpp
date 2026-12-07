@@ -324,22 +324,20 @@ void PrintingInterpolator::do_set_opt(const std::string & option,
                    << value << ")" << std::endl;
 }
 
-void PrintingInterpolator::reset_backend_assertions()
+void PrintingInterpolator::do_reset()
 {
-  out_stream.get() << "(" << smtlib::RESET_ASSERTIONS_STR << ")" << std::endl;
-  wrapped_interpolator->reset_assertions();
-}
-
-void PrintingInterpolator::reset_backend()
-{
+  record->asserted.clear();
+  record->asserted_names.clear();
   out_stream.get() << "(" << smtlib::RESET_STR << ")" << std::endl;
   wrapped_interpolator->reset();
 }
 
-void PrintingInterpolator::forget_queries()
+void PrintingInterpolator::do_reset_assertions()
 {
   record->asserted.clear();
   record->asserted_names.clear();
+  out_stream.get() << "(" << smtlib::RESET_ASSERTIONS_STR << ")" << std::endl;
+  wrapped_interpolator->reset_assertions();
 }
 
 void PrintingInterpolator::initialize()

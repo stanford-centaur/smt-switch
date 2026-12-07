@@ -48,9 +48,8 @@ class PrintingInterpolator : public AbsSmtInterpolator,
                                   TermVec & out_I) const override;
   void do_set_opt(const std::string & option,
                   const std::string & value) override;
-  void reset_backend_assertions() override;
-  void reset_backend() override;
-  void forget_queries() override;
+  void do_reset() override;
+  void do_reset_assertions() override;
   void initialize() override;
 
   /* Runs a query on the wrapped interpolator, prints the commands it runs,

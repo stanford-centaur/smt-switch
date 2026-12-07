@@ -12,7 +12,6 @@
 // IWYU pragma: private, include "smt-switch/smt.h"
 #endif
 
-#include <cstdint>
 #include <string>
 #include <utility>
 #include <vector>
@@ -27,29 +26,7 @@ namespace smt {
 /**
    Abstract interpolator, to be implemented by each backend that supports
    interpolation. It answers interpolation queries, and builds its terms
-   and sorts as its subclass does.
-
-   The contract:
-   - Required: the hooks compute_interpolant, compute_seq_interpolants
-     and do_set_opt. A backend usually computes only one of the first two
-     natively, and implements the other with interpolant_from_sequence or
-     sequence_from_interpolants; implementing both with them would recurse
-     forever.
-   - Handled here: set_opt takes incremental, which decides whether a query
-     may reuse what it shares with the one before (on by default, and read
-     from incremental_mode), and hands every other option to do_set_opt.
-     An interpolator holds no assertions of the caller's, so
-     reset_assertions discards what it keeps between queries instead, and
-     the next query starts afresh; it never changes what a query answers.
-     reset and reset_assertions both forget the queries
-     sequence_from_interpolants keeps for reuse, call forget_queries and
-     then reset the backend through reset_backend and
-     reset_backend_assertions, and reset also turns incremental back on and
-     calls initialize. A backend overrides forget_queries if it keeps
-     anything else between queries, and initialize if the backend needs
-     setting up for interpolation, which its constructor then calls too.
-   - Optional: refute_model, one round of a backend that interpolates by
-     refuting models of B.
+   and sorts as its subclass does. It holds no assertions of the caller's.
  */
 class AbsSmtInterpolator : public virtual AbsTermBuilder
 {
@@ -62,7 +39,9 @@ class AbsSmtInterpolator : public virtual AbsTermBuilder
 
   // ---------------------------- Configuration -----------------------------
 
-  /** Takes incremental, and hands every other option to do_set_opt
+  /** Sets an option. incremental, on by default, decides whether a query
+   *  may reuse what it shares with the one before; every other option is
+   *  passed to do_set_opt.
    *  SMTLIB: (set-option :<option> <value>)
    *  @throws IncorrectUsageException if incremental is neither true nor false
    */
@@ -113,15 +92,15 @@ class AbsSmtInterpolator : public virtual AbsTermBuilder
 
   // -------------------------------- Resets --------------------------------
 
-  /** As reset_assertions, but returns the backend to its startup state,
-   *  which destroys all created terms and sorts, turns incremental back on
-   *  and calls initialize
+  /** As reset_assertions, but also returns the backend to its startup
+   *  state, which destroys all created terms and sorts, turns incremental
+   *  back on and calls initialize
    *  SMTLIB: (reset)
    */
   void reset();
 
-  /** Forgets the queries and drops the backend's assertions; see the
-   *  contract
+  /** Forgets what is kept between queries, so that the next query starts
+   *  afresh; it never changes what a query answers
    *  SMTLIB: (reset-assertions)
    */
   void reset_assertions();
@@ -131,33 +110,39 @@ class AbsSmtInterpolator : public virtual AbsTermBuilder
 
   // ------------------------------- Required -------------------------------
 
-  /** Takes an option other than incremental, which set_opt takes itself */
+  /** Sets an option other than incremental, which set_opt handles itself */
   virtual void do_set_opt(const std::string & option,
                           const std::string & value) = 0;
 
-  /** Computes an interpolant of boolean A and B; see get_interpolant */
+  /** Computes an interpolant of boolean A and B; see get_interpolant. A
+   *  backend that computes sequence interpolants natively implements this
+   *  with interpolant_from_sequence.
+   */
   virtual Result compute_interpolant(const Term & A,
                                      const Term & B,
                                      Term & out_I) const = 0;
 
   /** Computes a sequence interpolant of at least two boolean formulae into
-   *  an empty out_I; see get_sequence_interpolants
+   *  an empty out_I; see get_sequence_interpolants. A backend that computes
+   *  single interpolants natively implements this with
+   *  sequence_from_interpolants. Implementing both this and
+   *  compute_interpolant with those helpers would recurse forever.
    */
   virtual Result compute_seq_interpolants(const TermVec & formulae,
                                           TermVec & out_I) const = 0;
 
-  // ----------------------------- Handled here -----------------------------
-
-  /** Returns the backend to its startup state; see reset */
-  virtual void reset_backend() = 0;
-
-  /** Drops the backend's assertions; see reset_assertions */
-  virtual void reset_backend_assertions() = 0;
-
-  /** Drops what the interpolator keeps between queries, before the backend
-   *  is reset; does nothing unless overridden
+  /** Returns the backend to its startup state, dropping what it keeps
+   *  between queries first, as that can be terms the reset destroys; see
+   *  reset
    */
-  virtual void forget_queries();
+  virtual void do_reset() = 0;
+
+  /** Drops the backend's assertions and what it keeps between queries; see
+   *  reset_assertions
+   */
+  virtual void do_reset_assertions() = 0;
+
+  // ------------------------------- Optional -------------------------------
 
   /** Sets up the backend for interpolation, again after reset returned it
    *  to its startup state; does nothing unless overridden. A
@@ -165,8 +150,6 @@ class AbsSmtInterpolator : public virtual AbsTermBuilder
    *  constructor would only reach this one.
    */
   virtual void initialize();
-
-  // ------------------------------- Optional -------------------------------
 
   /** One round of interpolating A and B by refuting models of B: checks B
    *  with the model interpolants of the rounds before, and if it has a
@@ -229,89 +212,6 @@ class AbsSmtInterpolator : public virtual AbsTermBuilder
 
  private:
   interpolators::Kind interpolator_kind;
-};
-
-/**
-   An interpolator that builds its terms and sorts with a regular solver of
-   the same backend, which it holds and forwards those calls to, and whose
-   logic and resets it sets
- */
-class ForwardingInterpolator : public AbsSmtInterpolator
-{
- public:
-  /** @param kind the interpolator's kind
-   *  @param backend a fresh regular solver of the same backend, which
-   *         builds the interpolator's terms and sorts
-   */
-  ForwardingInterpolator(interpolators::Kind kind, SmtSolver backend);
-
-  /** Sets the logic of the regular solver
-   *  SMTLIB: (set-logic <logic>)
-   */
-  void set_logic(const std::string logic) override;
-
-  // Declaring make_sort here hides the AbsTermBuilder template that accepts
-  // the sorts as separate arguments, so name it back in.
-  using AbsTermBuilder::make_sort;
-  Sort make_sort(const SortKind sk) const override;
-  Sort make_sort(const SortKind sk, std::uint64_t size) const override;
-  Sort make_sort(const SortKind sk, const SortVec & sorts) const override;
-  Sort make_sort(const std::string name, std::uint64_t arity) const override;
-  Sort make_sort(const Sort & sort_con, const SortVec & sorts) const override;
-
-  // Declaring make_term here hides the AbsTermBuilder template that accepts
-  // the children as separate arguments, so name it back in.
-  using AbsTermBuilder::make_term;
-  Term make_term(bool b) const override;
-  Term make_term(std::int64_t i, const Sort & sort) const override;
-  Term make_term(const std::string val,
-                 const Sort & sort,
-                 std::uint64_t base = 10) const override;
-  Term make_term(const std::string & s,
-                 bool useEscSequences,
-                 const Sort & sort) const override;
-  Term make_term(const std::wstring & s, const Sort & sort) const override;
-  Term make_term(const Term & val, const Sort & sort) const override;
-
-  Term make_symbol(const std::string name, const Sort & sort) const override;
-  Term get_symbol(const std::string & name) const override;
-  Term make_param(const std::string name, const Sort & sort) const override;
-
-  Term make_term(const Op op, const TermVec & terms) const override;
-
-  DatatypeDecl make_datatype_decl(const std::string & s) const override;
-  DatatypeConstructorDecl make_datatype_constructor_decl(
-      const std::string s) const override;
-  void add_constructor(DatatypeDecl & dt,
-                       const DatatypeConstructorDecl & con) const override;
-  void add_selector(DatatypeConstructorDecl & dt,
-                    const std::string & name,
-                    const Sort & s) const override;
-  void add_selector_self(DatatypeConstructorDecl & dt,
-                         const std::string & name) const override;
-  Sort make_sort(const DatatypeDecl & d) const override;
-  SortVec make_datatype_sorts(
-      const std::vector<DatatypeDecl> & decls) const override;
-  Term get_constructor(const Sort & s, std::string name) const override;
-  Term get_tester(const Sort & s, std::string name) const override;
-  Term get_selector(const Sort & s,
-                    std::string con,
-                    std::string name) const override;
-
-  Term substitute(const Term term,
-                  const UnorderedTermMap & substitution_map) const override;
-  TermVec substitute_terms(
-      const TermVec & terms,
-      const UnorderedTermMap & substitution_map) const override;
-
- protected:
-  /** Returns the regular solver to its startup state */
-  void reset_backend() override;
-
-  /** Drops the regular solver's assertions */
-  void reset_backend_assertions() override;
-
-  SmtSolver backend_solver;
 };
 
 }  // namespace smt

@@ -36,8 +36,8 @@ class Cvc5Interpolator : public AbsSmtInterpolator, public Cvc5TermBuilder
                                   TermVec & out_I) const override;
   void do_set_opt(const std::string & option,
                   const std::string & value) override;
-  void reset_backend() override;
-  void reset_backend_assertions() override;
+  void do_reset() override;
+  void do_reset_assertions() override;
   // sets the options interpolation needs, on construction and after reset()
   void initialize() override;
 

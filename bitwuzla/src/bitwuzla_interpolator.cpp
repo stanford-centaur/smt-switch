@@ -212,19 +212,19 @@ Result BzlaInterpolator::compute_seq_interpolants(
 #endif
 }
 
-void BzlaInterpolator::reset_backend()
+void BzlaInterpolator::do_reset()
 {
+  // first, as these terms belong to the term manager the reset destroys
+  last_itp_query_assertions.clear();
   bzla.reset();
   options = {};
   reset_terms();
 }
 
-void BzlaInterpolator::reset_backend_assertions()
+void BzlaInterpolator::do_reset_assertions()
 {
+  last_itp_query_assertions.clear();
   bzla = std::make_unique<bitwuzla::Bitwuzla>(*tm, options);
 }
-
-// these terms belong to the term manager a reset destroys
-void BzlaInterpolator::forget_queries() { last_itp_query_assertions.clear(); }
 
 }  // namespace smt
