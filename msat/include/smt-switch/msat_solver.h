@@ -10,7 +10,6 @@
 
 #include <mathsat.h>
 
-#include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <string>
@@ -18,6 +17,7 @@
 #include <vector>
 
 #include "smt-switch/msat_term_builder.h"
+#include "smt-switch/option_utils.h"
 #include "smt-switch/smt_defs.h"
 #include "smt-switch/solver.h"
 
@@ -95,8 +95,7 @@ class MsatSolver : public AbsSmtSolver, public MsatTermBuilder
   // helper function for creating labels for assumptions
   msat_term label(msat_term p) const;
 
-  std::chrono::duration<double> time_limit =
-      std::chrono::duration<double>::zero();  ///< zero means no limit
+  backend::options::TimeLimit time_limit = {};  ///< zero means no limit
 
   /** Runs a query under the time limit, if one is set
    *  @param labels the assumption labels for msat_solve_with_assumptions,

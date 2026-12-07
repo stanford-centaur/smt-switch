@@ -8,12 +8,12 @@
 #ifndef SMT_SWITCH_MSAT_INTERPOLATOR_H
 #define SMT_SWITCH_MSAT_INTERPOLATOR_H
 
-#include <chrono>
 #include <string>
 #include <vector>
 
 #include "smt-switch/interpolator.h"
 #include "smt-switch/msat_term_builder.h"
+#include "smt-switch/option_utils.h"
 #include "smt-switch/smt_defs.h"
 
 namespace smt {
@@ -42,8 +42,7 @@ class MsatInterpolator : public AbsSmtInterpolator, public MsatTermBuilder
   void initialize() override;
 
   // zero means no limit
-  std::chrono::duration<double> time_limit =
-      std::chrono::duration<double>::zero();
+  backend::options::TimeLimit time_limit = {};
 
   // assertions from the last interpolation query, indexed by the context level
   // (although one can get assertions using `msat_get_asserted_formulas`,

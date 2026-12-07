@@ -31,13 +31,18 @@ bool to_bool(const std::string & option, const std::string & value);
  */
 std::uint64_t to_nat(const std::string & option, const std::string & value);
 
+/** A time limit, in the steady clock's ticks so that it adds to a time of
+ *  that clock without a cast; zero means no limit
+ */
+using TimeLimit = std::chrono::steady_clock::duration;
+
 /** The value of the time-limit option
  *  @param value the value given for it, in seconds
- *  @return the limit
+ *  @return the limit, rounded to the clock's tick
  *  @throws IncorrectUsageException for a value that is not a nonnegative
  *  number
  */
-std::chrono::duration<double> to_time_limit(const std::string & value);
+TimeLimit to_time_limit(const std::string & value);
 
 }  // namespace smt::backend::options
 

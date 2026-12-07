@@ -39,6 +39,8 @@ extern "C" {
 
 namespace smt {
 
+using namespace std::chrono_literals;
+
 namespace {
 
 /** Refuses op applied to num_args arguments, which Boolector has no operator
@@ -228,7 +230,7 @@ BoolectorSort BoolectorSolver::btor_sort(const Sort & s) const
 int32_t BoolectorSolver::reached_deadline(void * solver)
 {
   const BoolectorSolver * s = static_cast<const BoolectorSolver *>(solver);
-  if (s->time_limit == std::chrono::duration<double>::zero())
+  if (s->time_limit == 0s)
   {
     return 0;
   }
@@ -463,12 +465,9 @@ Result BoolectorSolver::do_check_sat_assuming(const TermVec & assumptions)
 
 Result BoolectorSolver::solve()
 {
-  if (time_limit != std::chrono::duration<double>::zero())
+  if (time_limit != 0s)
   {
-    deadline =
-        std::chrono::steady_clock::now()
-        + std::chrono::duration_cast<std::chrono::steady_clock::duration>(
-            time_limit);
+    deadline = std::chrono::steady_clock::now() + time_limit;
     // Boolector latches termination and has no API to clear it, so without
     // this every query after the first timeout would answer unknown.
     btor->get()->cbs.term.done = 0;
@@ -906,7 +905,7 @@ void BoolectorSolver::do_reset()
   base_context_1 = false;
   unsat_assumptions = false;
   incremental_off = false;
-  time_limit = std::chrono::duration<double>::zero();
+  time_limit = {};
   assertions.clear();
   scope_starts.clear();
   last_assumptions.clear();

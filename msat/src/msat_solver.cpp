@@ -301,7 +301,7 @@ void MsatSolver::do_reset()
   // again until then, as after construction
   reset_terms();
   base_assertions_.clear();
-  time_limit = std::chrono::duration<double>::zero();
+  time_limit = {};
   last_unsat = false;
 }
 

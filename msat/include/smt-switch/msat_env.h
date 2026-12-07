@@ -16,13 +16,14 @@
 
 #include <mathsat.h>
 
-#include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <string>
 #include <unordered_map>
 #include <utility>
 #include <vector>
+
+#include "smt-switch/option_utils.h"
 
 namespace smt {
 
@@ -69,7 +70,7 @@ class MsatEnv : public msat_env
    *  @throws SolverException if MathSAT refuses the time limit
    */
   msat_result solve(const std::vector<msat_term> & labels,
-                    std::chrono::duration<double> time_limit,
+                    backend::options::TimeLimit time_limit,
                     bool & timed_out);
 
  private:

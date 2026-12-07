@@ -16,10 +16,12 @@
 
 #include <algorithm>
 #include <atomic>
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <fstream>
 #include <memory>
+#include <ratio>
 #include <string>
 #include <utility>
 #include <vector>
@@ -39,6 +41,8 @@
 // IWYU pragma: no_include <csignal>
 
 namespace smt {
+
+using namespace std::chrono_literals;
 
 namespace {
 
@@ -588,7 +592,7 @@ void Yices2Solver::do_reset()
   config = yices_new_config();
   reset_terms();
   pushes_after_unsat = 0;
-  time_limit = std::chrono::duration<double>::zero();
+  time_limit = {};
   logic_ = "ALL";
   assertions.clear();
   scope_starts.clear();
@@ -623,7 +627,7 @@ void Yices2Solver::dump_smt2(std::string filename) const
 // helpers
 void Yices2Solver::timelimit_start()
 {
-  if (time_limit != std::chrono::duration<double>::zero())
+  if (time_limit != 0s)
   {
     context_t * none = nullptr;
     if (!running_ctx.compare_exchange_strong(none, get_context().get()))
@@ -652,14 +656,20 @@ void Yices2Solver::timelimit_start()
     sigemptyset(&timelimit_action.sa_mask);
     timelimit_action.sa_flags = SA_RESTART;
     sigaction(SIGALRM, &timelimit_action, &program_alarm_action);
-    // macOS's setitimer refuses more than 100000000 seconds, which a longer
-    // limit is cut to, and a timer of zero is disarmed rather than fired, so
-    // a positive limit under a microsecond waits one.
-    const double seconds = std::min(time_limit.count(), 100000000.0);
+    // macOS's setitimer refuses more, so a longer limit is cut to this
+    constexpr backend::options::TimeLimit max_timer = 100000000s;
+    const backend::options::TimeLimit limit = std::min(time_limit, max_timer);
+    // The timer stores the limit as whole seconds and the microseconds left
+    // over, each in a type of its own, whose sizes differ between systems.
+    const auto seconds =
+        std::chrono::duration_cast<std::chrono::duration<time_t>>(limit);
+    const auto microseconds = std::chrono::duration_cast<
+        std::chrono::duration<suseconds_t, std::micro>>(limit - seconds);
     itimerval timer{};
-    timer.it_value.tv_sec = static_cast<time_t>(seconds);
-    timer.it_value.tv_usec = static_cast<suseconds_t>(
-        (seconds - static_cast<double>(timer.it_value.tv_sec)) * 1e6);
+    timer.it_value.tv_sec = seconds.count();
+    timer.it_value.tv_usec = microseconds.count();
+    // a timer of zero is disarmed rather than fired, so a positive limit
+    // under a microsecond waits one
     if (timer.it_value.tv_sec == 0 && timer.it_value.tv_usec == 0)
     {
       timer.it_value.tv_usec = 1;
@@ -671,7 +681,7 @@ void Yices2Solver::timelimit_start()
 bool Yices2Solver::timelimit_end()
 {
   bool res = false;
-  if (time_limit != std::chrono::duration<double>::zero())
+  if (time_limit != 0s)
   {
     // Cancel first: clearing running_ctx before the timer is off leaves a
     // window where the handler runs against a null context.
