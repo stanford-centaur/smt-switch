@@ -17,9 +17,7 @@
 #include "smt-switch/smt_defs.h"
 #include "smt-switch/sort.h"
 
-namespace smt {
-
-namespace smtlib {
+namespace smt::smtlib {
 
 /* string constants for the SMT-LIB commands */
 inline constexpr std::string_view SET_OPTION_STR = "set-option";
@@ -156,8 +154,6 @@ void benchmark(std::ostream & out,
  */
 bool is_logic(const std::string & name);
 
-}  // namespace smtlib
-
-}  // namespace smt
+}  // namespace smt::smtlib
 
 #endif  // SMT_SWITCH_TEXT_UTILS_H
