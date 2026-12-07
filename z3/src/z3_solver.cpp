@@ -129,7 +129,7 @@ Z3_ast ext_Z3_mk_real_div(Z3_context c, Z3_ast t1, Z3_ast t2)
  *          arguments
  *  @throws NotImplementedException otherwise
  */
-[[noreturn]] void throw_unsupported(const Op & op, size_t num_args)
+[[noreturn]] void throw_unsupported(const Op & op, std::size_t num_args)
 {
   const auto arity = op.arity();
   if (num_args < arity.first || num_args > arity.second)
@@ -605,7 +605,7 @@ Term Z3Solver::get_selector(const Sort & s,
   throw IncorrectUsageException("Selector " + name + " not found");
 }
 
-Term Z3Solver::make_term(int64_t i, const Sort & sort) const
+Term Z3Solver::make_term(std::int64_t i, const Sort & sort) const
 {
   SortKind sk = sort->get_kind();
   z3::expr z_term = z3::expr(*ctx);
@@ -635,7 +635,7 @@ Term Z3Solver::make_term(int64_t i, const Sort & sort) const
 
 Term Z3Solver::make_term(const std::string val,
                          const Sort & sort,
-                         uint64_t base) const
+                         std::uint64_t base) const
 {
   z3::expr z_term = z3::expr(*ctx);
   SortKind sk = sort->get_kind();
@@ -795,10 +795,10 @@ catch (const z3::exception & e)
   throw SolverException(e.msg());
 }
 
-void Z3Solver::do_push(uint64_t num)
+void Z3Solver::do_push(std::uint64_t num)
 try
 {
-  for (uint64_t i = 0; i < num; i++)
+  for (std::uint64_t i = 0; i < num; i++)
   {
     get_z3_solver()->push();
   }
@@ -808,7 +808,7 @@ catch (const z3::exception & e)
   ctx->rethrow(e);
 }
 
-void Z3Solver::do_pop(uint64_t num)
+void Z3Solver::do_pop(std::uint64_t num)
 try
 {
   get_z3_solver()->pop(backend::narrow_levels(num));
@@ -920,7 +920,7 @@ catch (const z3::exception & e)
   ctx->rethrow(e);
 }
 
-Sort Z3Solver::make_sort(const std::string name, uint64_t arity) const
+Sort Z3Solver::make_sort(const std::string name, std::uint64_t arity) const
 {
   // an instance of a sort constructor is an uninterpreted Z3 sort of an
   // internal name, which a user sort of that name would be
@@ -987,7 +987,7 @@ Sort Z3Solver::make_sort(SortKind sk) const
   return final_sort;
 }
 
-Sort Z3Solver::make_sort(SortKind sk, uint64_t size) const
+Sort Z3Solver::make_sort(SortKind sk, std::uint64_t size) const
 try
 {
   if (sk == SortKind::BV)
@@ -1111,7 +1111,7 @@ Term Z3Solver::make_param(const std::string name, const Sort & sort) const
 Term Z3Solver::make_term(Op op, const TermVec & terms) const
 try
 {
-  size_t size = terms.size();
+  std::size_t size = terms.size();
   Z3_ast res;
 
   if (!size)
@@ -1157,7 +1157,7 @@ try
   // the operands, leaving out the function an Apply applies
   std::vector<Z3_ast> zargs;
   zargs.reserve(size);
-  for (size_t i = op.kind() == Op::Apply ? 1 : 0; i < size; ++i)
+  for (std::size_t i = op.kind() == Op::Apply ? 1 : 0; i < size; ++i)
   {
     std::shared_ptr<Z3Term> zterm = get_z3_term(terms[i]);
     if (zterm->is_function)
@@ -1186,7 +1186,7 @@ try
     // the last term is the body, bound by the rest one quantifier each, as a
     // quantifier binds one param (see ops.cpp)
     z3::expr body = to_expr(*ctx, zargs.back());
-    for (size_t i = size - 1; i-- > 0;)
+    for (std::size_t i = size - 1; i-- > 0;)
     {
       z3::expr_vector param(*ctx);
       param.push_back(to_expr(*ctx, zargs[i]));

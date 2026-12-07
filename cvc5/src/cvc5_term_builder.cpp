@@ -61,7 +61,7 @@ catch (cvc5::CVC5ApiException & e)
   rethrow_cvc5_error(e);
 }
 
-Term Cvc5TermBuilder::make_term(int64_t i, const Sort & sort) const
+Term Cvc5TermBuilder::make_term(std::int64_t i, const Sort & sort) const
 try
 {
   SortKind sk = sort->get_kind();
@@ -146,7 +146,7 @@ catch (cvc5::CVC5ApiException & e)
 
 Term Cvc5TermBuilder::make_term(std::string val,
                                 const Sort & sort,
-                                uint64_t base) const
+                                std::uint64_t base) const
 try
 {
   SortKind sk = sort->get_kind();
@@ -193,7 +193,8 @@ Term Cvc5TermBuilder::make_term(const Term & val, const Sort & sort) const
   return std::make_shared<Cvc5Term>(const_arr);
 }
 
-Sort Cvc5TermBuilder::make_sort(const std::string name, uint64_t arity) const
+Sort Cvc5TermBuilder::make_sort(const std::string name,
+                                std::uint64_t arity) const
 try
 {
   // as cvc5::Solver::declareSort does, which needs a solver
@@ -236,7 +237,7 @@ catch (cvc5::CVC5ApiException & e)
   rethrow_cvc5_error(e);
 }
 
-Sort Cvc5TermBuilder::make_sort(SortKind sk, uint64_t size) const
+Sort Cvc5TermBuilder::make_sort(SortKind sk, std::uint64_t size) const
 try
 {
   if (sk == SortKind::BV)
@@ -266,12 +267,12 @@ try
     }
 
     // arity is one less, because last sort is return sort
-    size_t arity = sorts.size() - 1;
+    std::size_t arity = sorts.size() - 1;
 
     std::vector<cvc5::Sort> csorts;
     csorts.reserve(arity);
     cvc5::Sort csort;
-    for (size_t i = 0; i < arity; i++)
+    for (std::size_t i = 0; i < arity; i++)
     {
       csort = term_sort(sorts[i]);
       csorts.push_back(csort);
@@ -308,8 +309,8 @@ Sort Cvc5TermBuilder::make_sort(const Sort & sort_con,
                                   + " is not a sort constructor");
   }
 
-  size_t numsorts = sorts.size();
-  size_t arity = csort_con.getUninterpretedSortConstructorArity();
+  std::size_t numsorts = sorts.size();
+  std::size_t arity = csort_con.getUninterpretedSortConstructorArity();
   if (numsorts != arity)
   {
     throw IncorrectUsageException("Expected " + std::to_string(arity)
@@ -320,7 +321,7 @@ Sort Cvc5TermBuilder::make_sort(const Sort & sort_con,
   std::vector<cvc5::Sort> csorts;
   csorts.reserve(sorts.size());
   cvc5::Sort csort;
-  for (uint32_t i = 0; i < arity; i++)
+  for (std::uint32_t i = 0; i < arity; i++)
   {
     csort = term_sort(sorts[i]);
     csorts.push_back(csort);
@@ -459,7 +460,7 @@ try
 {
   std::shared_ptr<Cvc5Sort> cs = backend::pointer_cast<Cvc5Sort>(s);
   cvc5::Datatype dt = cs->get_cvc5_datatype();
-  for (size_t i = 0; i != dt.getNumConstructors(); i++)
+  for (std::size_t i = 0; i != dt.getNumConstructors(); i++)
   {
     cvc5::DatatypeConstructor ct = dt[i];
     if (ct.getName() == name)
@@ -480,7 +481,7 @@ try
 {
   std::shared_ptr<Cvc5Sort> cs = backend::pointer_cast<Cvc5Sort>(s);
   cvc5::Datatype dt = cs->get_cvc5_datatype();
-  for (size_t i = 0; i != dt.getNumConstructors(); i++)
+  for (std::size_t i = 0; i != dt.getNumConstructors(); i++)
   {
     cvc5::DatatypeConstructor ct = dt[i];
     if (ct.getName() == name)
@@ -503,14 +504,14 @@ try
 {
   std::shared_ptr<Cvc5Sort> cs = backend::pointer_cast<Cvc5Sort>(s);
   cvc5::Datatype dt = cs->get_cvc5_datatype();
-  for (size_t i = 0; i != dt.getNumConstructors(); i++)
+  for (std::size_t i = 0; i != dt.getNumConstructors(); i++)
   {
     cvc5::DatatypeConstructor ct = dt[i];
     if (ct.getName() != con)
     {
       continue;
     }
-    for (size_t j = 0; j != ct.getNumSelectors(); j++)
+    for (std::size_t j = 0; j != ct.getNumSelectors(); j++)
     {
       cvc5::DatatypeSelector sel = ct[j];
       if (sel.getName() == name)

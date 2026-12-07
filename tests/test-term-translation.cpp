@@ -720,7 +720,7 @@ TEST_P(RealTranslationTests, IteOverIntegerValuedReal)
 
   TermTranslator to_s2(s2);
   TermVec distinct;
-  for (size_t n = 0; n < ites.size(); ++n)
+  for (std::size_t n = 0; n < ites.size(); ++n)
   {
     SCOPED_TRACE(ites[n]->to_string());
     Term ite2 = to_s2.transfer_term(ites[n]);

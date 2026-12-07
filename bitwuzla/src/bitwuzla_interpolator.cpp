@@ -106,7 +106,7 @@ Result BzlaInterpolator::compute_seq_interpolants(
   }
   // count how many assertions can be reused; none when incremental is off,
   // so every formula the last query pushed is popped below
-  size_t num_reused = 0;
+  std::size_t num_reused = 0;
   while (incremental_mode && num_reused < last_itp_query_assertions.size()
          && num_reused < formulae.size()
          && last_itp_query_assertions.at(num_reused) == formulae.at(num_reused))
@@ -123,7 +123,7 @@ Result BzlaInterpolator::compute_seq_interpolants(
   last_itp_query_assertions.reserve(formulae.size());
 
   // add new assertions from formulas
-  for (size_t k = num_reused; k < formulae.size(); ++k)
+  for (std::size_t k = num_reused; k < formulae.size(); ++k)
   {
     // Add a new backtrack point and push the formula.
     get_bitwuzla().push(1);
@@ -176,7 +176,7 @@ Result BzlaInterpolator::compute_seq_interpolants(
   }
 
   std::vector<std::vector<bitwuzla::Term>> partitions;
-  for (size_t i = 0, n = formulae.size() - 1; i < n; ++i)
+  for (std::size_t i = 0, n = formulae.size() - 1; i < n; ++i)
   {
     partitions.push_back({ bformulae.at(i) });
   }

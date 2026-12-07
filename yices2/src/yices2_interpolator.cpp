@@ -235,7 +235,8 @@ Result Yices2Interpolator::refute_model(const Term & A,
       ctx_a,
       nullptr,
       model_b.get(),
-      backend::narrow<uint32_t>(shared.size(), "a number of shared symbols"),
+      backend::narrow<std::uint32_t>(shared.size(),
+                                     "a number of shared symbols"),
       shared.data());
   if (status_a == YICES_STATUS_ERROR)
   {

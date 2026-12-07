@@ -163,7 +163,7 @@ TEST_P(BVOpDefinitionTests, BVXnor)
 TEST_P(BVOpDefinitionTests, BVSmod)
 {
   // the definition of bvsmod in the SMT-LIB logic QF_BV
-  uint64_t width = x->get_sort()->get_width();
+  std::uint64_t width = x->get_sort()->get_width();
   Term zero_1bit = s->make_term(0, s->make_sort(SortKind::BV, 1));
   Term one_1bit = s->make_term(1, s->make_sort(SortKind::BV, 1));
   Term zero_width = s->make_term(0, s->make_sort(SortKind::BV, width));
@@ -252,7 +252,7 @@ TEST_P(IntOpDefinitionTests, PowByNegativeExponent)
 {
   Sort intsort = v->get_sort();
   // an integer only for a base of 1 or -1, and 0 otherwise
-  constexpr int64_t cases[][3] = {
+  constexpr std::int64_t cases[][3] = {
     { 2, -1, 0 }, { 0, -1, 0 }, { -1, -3, -1 }, { -1, -2, 1 }, { 1, -2, 1 },
   };
   for (const auto & c : cases)

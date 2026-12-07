@@ -35,7 +35,7 @@ class Cvc5TermBuilder : public virtual AbsTermBuilder
   // Declaring make_sort here at all would hide AbsTermBuilder's own overloads
   // from lookup on this type, so name them back in.
   using AbsTermBuilder::make_sort;
-  Sort make_sort(const std::string name, uint64_t arity) const override;
+  Sort make_sort(const std::string name, std::uint64_t arity) const override;
   Sort make_sort(SortKind sk) const override;
   Sort make_sort(SortKind sk, std::uint64_t size) const override;
   Sort make_sort(SortKind sk, const SortVec & sorts) const override;

@@ -62,7 +62,7 @@ class StatusChecker : public SmtLibReader
   }
 
   /** The number of check-sats answered */
-  size_t checks() const { return checks_; }
+  std::size_t checks() const { return checks_; }
 
   /** A status no check-sat has followed, or empty */
   const std::string & pending_status() const { return expected_; }
@@ -77,7 +77,7 @@ class StatusChecker : public SmtLibReader
   }
 
   std::string expected_;
-  size_t checks_ = 0;
+  std::size_t checks_ = 0;
 };
 
 /** The .smt2 inputs in a directory of the test resources, in name order */

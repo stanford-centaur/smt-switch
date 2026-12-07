@@ -425,7 +425,7 @@ Term AbsTermBuilder::cast_op(const Op & op, const TermVec & terms) const
                                     + " to " + std::to_string(terms.size() - 1)
                                     + " arguments");
     }
-    for (size_t i = 1; i < terms.size(); ++i)
+    for (std::size_t i = 1; i < terms.size(); ++i)
     {
       casted_children.push_back(cast_term(terms[i], domain_sorts[i - 1]));
     }

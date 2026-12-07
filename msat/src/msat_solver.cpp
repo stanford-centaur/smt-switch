@@ -156,16 +156,16 @@ Result MsatSolver::do_check_sat_assuming(const TermVec & assumptions)
   }
 }
 
-void MsatSolver::do_push(uint64_t num)
+void MsatSolver::do_push(std::uint64_t num)
 {
   const std::shared_ptr<MsatEnv> & env = env_wrapper_.get_env();
-  for (uint64_t i = 0; i < num; i++)
+  for (std::uint64_t i = 0; i < num; i++)
   {
     if (msat_push_backtrack_point(*env))
     {
       std::string error = msat_last_error_message(*env);
       // undo the levels this call pushed before the refused one
-      for (uint64_t j = 0; j < i; j++)
+      for (std::uint64_t j = 0; j < i; j++)
       {
         msat_pop_backtrack_point(*env);
       }
@@ -174,10 +174,10 @@ void MsatSolver::do_push(uint64_t num)
   }
 }
 
-void MsatSolver::do_pop(uint64_t num)
+void MsatSolver::do_pop(std::uint64_t num)
 {
   const std::shared_ptr<MsatEnv> & env = env_wrapper_.get_env();
-  for (uint64_t i = 0; i < num; i++)
+  for (std::uint64_t i = 0; i < num; i++)
   {
     if (msat_pop_backtrack_point(*env))
     {
@@ -187,7 +187,7 @@ void MsatSolver::do_pop(uint64_t num)
   }
 }
 
-uint64_t MsatSolver::get_context_level() const
+std::uint64_t MsatSolver::get_context_level() const
 {
   // with no environment yet, there are no backtrack points
   if (!env_wrapper_.is_initialized())
@@ -276,7 +276,7 @@ void MsatSolver::get_unsat_assumptions(UnorderedTermSet & out) const
     return;
   }
   const std::shared_ptr<MsatEnv> & env = env_wrapper_.get_env();
-  size_t core_size;
+  std::size_t core_size;
   std::unique_ptr<msat_term, decltype(&msat_free)> mcore(
       msat_get_unsat_assumptions(*env, &core_size), &msat_free);
   if (!mcore)
@@ -323,7 +323,7 @@ void MsatSolver::dump_smt2(std::string filename) const
   std::shared_ptr<MsatEnv> env = env_wrapper_.is_initialized()
                                      ? env_wrapper_.get_env()
                                      : EnvWrapper().get_env();
-  size_t num_asserted;
+  std::size_t num_asserted;
   msat_term * assertions = msat_get_asserted_formulas(*env, &num_asserted);
   if (!assertions)
   {
@@ -399,8 +399,14 @@ void MsatSolver::clear_assumption_clauses()
   }
 }
 
-size_t MsatSolver::max_assump_clauses() const { return max_assump_clauses_; }
+std::size_t MsatSolver::max_assump_clauses() const
+{
+  return max_assump_clauses_;
+}
 
-void MsatSolver::set_max_assump_clauses(size_t m) { max_assump_clauses_ = m; }
+void MsatSolver::set_max_assump_clauses(std::size_t m)
+{
+  max_assump_clauses_ = m;
+}
 
 }  // namespace smt

@@ -33,9 +33,9 @@ namespace smt::tests {
 
 namespace {
 
-const uint64_t uint64_max = std::numeric_limits<uint64_t>::max();
-const int64_t int64_max = std::numeric_limits<int64_t>::max();
-const int64_t int64_min = std::numeric_limits<int64_t>::min();
+const std::uint64_t uint64_max = std::numeric_limits<std::uint64_t>::max();
+const std::int64_t int64_max = std::numeric_limits<std::int64_t>::max();
+const std::int64_t int64_min = std::numeric_limits<std::int64_t>::min();
 
 class ToIntTests : public testing::Test,
                    public testing::WithParamInterface<SolverConfiguration>
@@ -65,7 +65,7 @@ class ToIntTests : public testing::Test,
   TermVec with_model_value(const Term & t) { return { t, model_value(t) }; }
 
   SmtSolver s;
-  size_t num_symbols = 0;
+  std::size_t num_symbols = 0;
 };
 
 GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(ToIntBVTests);
@@ -77,17 +77,17 @@ GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(ToIntIntTests);
 class ToIntIntTests : public ToIntTests
 {
  protected:
-  /** Returns the integer n, outside the int64_t range, and equal to the
+  /** Returns the integer n, outside the std::int64_t range, and equal to the
    *  sum of the addends: as a constant made from the string n, then as a
    *  model value of the sum
    */
   TermVec big_int_values(const std::string & n,
-                         std::initializer_list<int64_t> addends)
+                         std::initializer_list<std::int64_t> addends)
   {
     Sort intsort = s->make_sort(SortKind::INT);
     TermVec res = { s->make_term(n, intsort) };
     Term sum;
-    for (int64_t a : addends)
+    for (std::int64_t a : addends)
     {
       Term addend = s->make_term(a, intsort);
       sum = sum ? s->make_term(Op::Plus, sum, addend) : addend;
@@ -122,14 +122,14 @@ TEST_P(ToIntBVTests, Unsigned)
 {
   Sort bv32 = s->make_sort(SortKind::BV, 32);
   Sort bv64 = s->make_sort(SortKind::BV, 64);
-  const std::pair<Term, uint64_t> cases[] = {
+  const std::pair<Term, std::uint64_t> cases[] = {
     { s->make_term(0, bv64), 0 },
-    { s->make_term("2147483648", bv32, 10), uint64_t(1) << 31 },
-    { s->make_term("2147483648", bv64, 10), uint64_t(1) << 31 },
-    { s->make_term("9223372036854775808", bv64, 10), uint64_t(1) << 63 },
+    { s->make_term("2147483648", bv32, 10), std::uint64_t(1) << 31 },
+    { s->make_term("2147483648", bv64, 10), std::uint64_t(1) << 31 },
+    { s->make_term("9223372036854775808", bv64, 10), std::uint64_t(1) << 63 },
     { s->make_term("18446744073709551615", bv64, 10), uint64_max },
     { s->make_term("0F", bv32, 16), 15 },
-    { s->make_term("80000000", bv32, 16), uint64_t(1) << 31 },
+    { s->make_term("80000000", bv32, 16), std::uint64_t(1) << 31 },
     { s->make_term("ffffffffffffffff", bv64, 16), uint64_max },
   };
   for (const auto & c : cases)
@@ -146,7 +146,7 @@ TEST_P(ToIntBVTests, Signed)
 {
   Sort bv4 = s->make_sort(SortKind::BV, 4);
   Sort bv64 = s->make_sort(SortKind::BV, 64);
-  const std::pair<Term, int64_t> cases[] = {
+  const std::pair<Term, std::int64_t> cases[] = {
     { s->make_term("0000", bv4, 2), 0 },
     { s->make_term("1111", bv4, 2), -1 },
     { s->make_term("0111", bv4, 2), 7 },
@@ -169,15 +169,16 @@ TEST_P(ToIntBVTests, Signed)
   }
 
   // the same bits, read as unsigned
-  EXPECT_EQ(s->make_term("1111", bv4, 2)->to_int(), uint64_t(15));
-  EXPECT_EQ(s->make_term("1000", bv4, 2)->to_int(), uint64_t(8));
+  EXPECT_EQ(s->make_term("1111", bv4, 2)->to_int(), std::uint64_t(15));
+  EXPECT_EQ(s->make_term("1000", bv4, 2)->to_int(), std::uint64_t(8));
 }
 
 TEST_P(ToIntBVTests, MadeFromInt64)
 {
   // values that need more than 32 bits
   Sort bv64 = s->make_sort(SortKind::BV, 64);
-  for (int64_t i : { int64_min, int64_t(1) << 40, -(int64_t(1) << 40) })
+  for (std::int64_t i :
+       { int64_min, std::int64_t(1) << 40, -(std::int64_t(1) << 40) })
   {
     Term v = model_value(s->make_term(i, bv64));
     SCOPED_TRACE(v->to_string());
@@ -187,7 +188,7 @@ TEST_P(ToIntBVTests, MadeFromInt64)
 
 TEST_P(ToIntBVTests, WideValueThatFits)
 {
-  for (uint64_t width : { 65u, 128u, 1024u })
+  for (std::uint64_t width : { 65u, 128u, 1024u })
   {
     Sort sort = s->make_sort(SortKind::BV, width);
     for (const Term & v : with_model_value(s->make_term("2", sort, 10)))
@@ -221,7 +222,7 @@ TEST_P(ToIntBVTests, WideValueThatFits)
 
 TEST_P(ToIntBVTests, WideValueThatDoesNotFit)
 {
-  for (uint64_t width : { 65u, 128u, 1024u })
+  for (std::uint64_t width : { 65u, 128u, 1024u })
   {
     Sort sort = s->make_sort(SortKind::BV, width);
     const char * const values[] = { "18446744073709551616",
@@ -242,7 +243,7 @@ TEST_P(ToIntBVTests, WideValueThatDoesNotFit)
        with_model_value(s->make_term("9223372036854775808", bv65, 10)))
   {
     SCOPED_TRACE(v->to_string());
-    EXPECT_EQ(v->to_int(), uint64_t(1) << 63);
+    EXPECT_EQ(v->to_int(), std::uint64_t(1) << 63);
     EXPECT_THROW(v->to_signed_int(), IncorrectUsageException);
   }
 }
@@ -271,12 +272,13 @@ TEST_P(ToIntBVTests, NotAValue)
 TEST_P(ToIntIntTests, InRange)
 {
   Sort intsort = s->make_sort(SortKind::INT);
-  for (int64_t i : { int64_t(0), int64_t(5), int64_t(1) << 40, int64_max })
+  for (std::int64_t i :
+       { std::int64_t(0), std::int64_t(5), std::int64_t(1) << 40, int64_max })
   {
     for (const Term & v : with_model_value(s->make_term(i, intsort)))
     {
       SCOPED_TRACE(v->to_string());
-      EXPECT_EQ(v->to_int(), static_cast<uint64_t>(i));
+      EXPECT_EQ(v->to_int(), static_cast<std::uint64_t>(i));
       EXPECT_EQ(v->to_signed_int(), i);
     }
   }
@@ -285,7 +287,7 @@ TEST_P(ToIntIntTests, InRange)
 TEST_P(ToIntIntTests, Negative)
 {
   Sort intsort = s->make_sort(SortKind::INT);
-  for (int64_t i : { int64_t(-5), int64_min })
+  for (std::int64_t i : { std::int64_t(-5), int64_min })
   {
     for (const Term & v : with_model_value(s->make_term(i, intsort)))
     {
@@ -301,7 +303,7 @@ TEST_P(ToIntIntTests, AboveInt64Max)
   for (const Term & v : big_int_values("9223372036854775808", { int64_max, 1 }))
   {
     SCOPED_TRACE(v->to_string());
-    EXPECT_EQ(v->to_int(), uint64_t(1) << 63);
+    EXPECT_EQ(v->to_int(), std::uint64_t(1) << 63);
     EXPECT_THROW(v->to_signed_int(), IncorrectUsageException);
   }
   for (const Term & v :
@@ -343,7 +345,7 @@ TEST_P(ToIntRealTests, IntegralValue)
   for (const Term & v : with_model_value(s->make_term(2, realsort)))
   {
     SCOPED_TRACE(v->to_string());
-    EXPECT_EQ(v->to_int(), uint64_t(2));
+    EXPECT_EQ(v->to_int(), std::uint64_t(2));
     EXPECT_EQ(v->to_signed_int(), 2);
   }
   for (const Term & v : with_model_value(s->make_term(-2, realsort)))

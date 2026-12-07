@@ -129,7 +129,7 @@ Sort BzlaTermBuilder::make_sort(SortKind sk) const
   }
 }
 
-Sort BzlaTermBuilder::make_sort(SortKind sk, uint64_t size) const
+Sort BzlaTermBuilder::make_sort(SortKind sk, std::uint64_t size) const
 try
 {
   if (sk == SortKind::BV)

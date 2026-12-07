@@ -77,13 +77,13 @@ Term checked_term(term_t res)
  */
 term_t bv_value_to_int(term_t bv_value, bool is_signed)
 {
-  const uint32_t width = yices_term_bitsize(bv_value);
+  const std::uint32_t width = yices_term_bitsize(bv_value);
   // yices gives the bits least significant first
-  std::vector<int32_t> bits(width);
+  std::vector<std::int32_t> bits(width);
   yices_bv_const_value(bv_value, bits.data());
   mpz_t value;
   mpz_init(value);
-  for (uint32_t i = 0; i < width; ++i)
+  for (std::uint32_t i = 0; i < width; ++i)
   {
     if (bits[i])
     {
@@ -104,13 +104,13 @@ term_t bv_value_to_int(term_t bv_value, bool is_signed)
 }
 
 /**
- * The exponent of a Pow, which yices_power accepts as a uint32_t, so only a
- * constant non-negative integer that fits in one
+ * The exponent of a Pow, which yices_power accepts as a std::uint32_t, so only
+ * a constant non-negative integer that fits in one
  */
-uint32_t pow_exponent(term_t term)
+std::uint32_t pow_exponent(term_t term)
 {
   bool fits = false;
-  uint32_t res = 0;
+  std::uint32_t res = 0;
   // checked first, as yices_rational_const_value fails on anything else
   if (yices_term_constructor(term) == YICES_ARITH_CONSTANT)
   {
@@ -121,7 +121,7 @@ uint32_t pow_exponent(term_t term)
         && mpz_cmp_ui(mpq_numref(value), UINT32_MAX) <= 0)
     {
       fits = true;
-      res = static_cast<uint32_t>(mpz_get_ui(mpq_numref(value)));
+      res = static_cast<std::uint32_t>(mpz_get_ui(mpq_numref(value)));
     }
     mpq_clear(value);
   }
@@ -139,7 +139,7 @@ uint32_t pow_exponent(term_t term)
  *          arguments
  *  @throws NotImplementedException otherwise
  */
-[[noreturn]] void throw_unsupported(const Op & op, size_t num_args)
+[[noreturn]] void throw_unsupported(const Op & op, std::size_t num_args)
 {
   const auto arity = op.arity();
   if (num_args < arity.first || num_args > arity.second)
@@ -235,7 +235,7 @@ term_t unary_term(const Op & op, term_t a)
         throw NotImplementedException(
             "Yices2 has no int_to_bv, so it can only apply it to an Int value");
       }
-      const uint32_t width = backend::narrow_index(op, op.indices[0]);
+      const std::uint32_t width = backend::narrow_index(op, op.indices[0]);
       mpq_t value;
       mpq_init(value);
       yices_rational_const_value(a, value);
@@ -313,7 +313,7 @@ term_t binary_term(const Op & op, term_t a, term_t b)
  */
 Term variadic_term(const Op & op, std::vector<term_t> & args)
 {
-  const uint32_t n = backend::narrow_num_args(args.size());
+  const std::uint32_t n = backend::narrow_num_args(args.size());
   term_t * a = args.data();
   term_t res;
   switch (op.kind())
@@ -367,7 +367,7 @@ Term Yices2TermBuilder::make_term(bool b) const
   return checked_term(y_term);
 }
 
-Term Yices2TermBuilder::make_term(int64_t i, const Sort & sort) const
+Term Yices2TermBuilder::make_term(std::int64_t i, const Sort & sort) const
 {
   SortKind sk = sort->get_kind();
   term_t y_term;
@@ -393,7 +393,7 @@ Term Yices2TermBuilder::make_term(int64_t i, const Sort & sort) const
 
 Term Yices2TermBuilder::make_term(const std::string val,
                                   const Sort & sort,
-                                  uint64_t base) const
+                                  std::uint64_t base) const
 {
   term_t y_term;
 
@@ -476,7 +476,8 @@ Term Yices2TermBuilder::make_term(const Term & val, const Sort & sort) const
   return std::make_shared<Yices2Term>(y_term);
 }
 
-Sort Yices2TermBuilder::make_sort(const std::string name, uint64_t arity) const
+Sort Yices2TermBuilder::make_sort(const std::string name,
+                                  std::uint64_t arity) const
 {
   if (arity)
   {
@@ -562,7 +563,7 @@ Sort Yices2TermBuilder::make_sort(SortKind sk) const
   return std::make_shared<Yices2Sort>(y_sort);
 }
 
-Sort Yices2TermBuilder::make_sort(SortKind sk, uint64_t size) const
+Sort Yices2TermBuilder::make_sort(SortKind sk, std::uint64_t size) const
 {
   type_t y_sort;
 
@@ -596,14 +597,14 @@ Sort Yices2TermBuilder::make_sort(SortKind sk, const SortVec & sorts) const
     }
 
     // arity is one less, because last sort is return sort
-    uint32_t arity = backend::narrow_num_args(sorts.size() - 1);
+    std::uint32_t arity = backend::narrow_num_args(sorts.size() - 1);
 
     std::vector<type_t> ysorts;
 
     ysorts.reserve(arity);
 
     type_t ys;
-    for (uint32_t i = 0; i < arity; i++)
+    for (std::uint32_t i = 0; i < arity; i++)
     {
       ys = backend::pointer_cast<Yices2Sort>(sorts[i])->get_ytype();
       ysorts.push_back(ys);
@@ -681,7 +682,7 @@ Term Yices2TermBuilder::make_param(const std::string name,
 
 Term Yices2TermBuilder::make_term(Op op, const TermVec & terms) const
 {
-  size_t size = terms.size();
+  std::size_t size = terms.size();
   if (!size)
   {
     throw IncorrectUsageException("Can't apply " + op.to_string()
@@ -770,11 +771,12 @@ Term Yices2TermBuilder::substitute(
     values.push_back(tmp_val->term);
   }
 
-  term_t res = yices_subst_term(
-      backend::narrow<uint32_t>(to_subst.size(), "a number of substitutions"),
-      to_subst.data(),
-      values.data(),
-      yterm->term);
+  term_t res =
+      yices_subst_term(backend::narrow<std::uint32_t>(
+                           to_subst.size(), "a number of substitutions"),
+                       to_subst.data(),
+                       values.data(),
+                       yterm->term);
 
   return checked_term(res);
 }

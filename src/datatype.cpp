@@ -137,13 +137,13 @@ bool operator>=(const Datatype & d1, const Datatype & d2) { return !(d1 < d2); }
 
 namespace std {
 
-size_t hash<smt::DatatypeConstructorDecl>::operator()(
+std::size_t hash<smt::DatatypeConstructorDecl>::operator()(
     const smt::DatatypeConstructorDecl & d) const
 {
   return d ? d->hash() : 0;
 }
 
-size_t hash<smt::Datatype>::operator()(const smt::Datatype & d) const
+std::size_t hash<smt::Datatype>::operator()(const smt::Datatype & d) const
 {
   return d ? d->hash() : 0;
 }

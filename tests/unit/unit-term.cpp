@@ -234,14 +234,14 @@ TEST_P(UnitTermTests, SymbolSurvivesSubstitution)
 
 TEST_P(UnitTermTests, TermContainers)
 {
-  const size_t num_terms = 20;
+  const std::size_t num_terms = 20;
   Sort bvsort8 = s->make_sort(SortKind::BV, 8);
 
   UnorderedTermSet uts;
   UnorderedTermMap utm;
   TermVec v;
   v.reserve(num_terms);
-  for (size_t i = 0; i < num_terms; ++i)
+  for (std::size_t i = 0; i < num_terms; ++i)
   {
     Term x = s->make_symbol("x" + std::to_string(i), bvsort8);
     Term y = s->make_symbol("y" + std::to_string(i), bvsort8);
@@ -253,7 +253,7 @@ TEST_P(UnitTermTests, TermContainers)
   EXPECT_EQ(utm.size(), num_terms);
 
   Term one = s->make_term(1, bvsort8);
-  for (size_t i = 1; i < num_terms; ++i)
+  for (std::size_t i = 1; i < num_terms; ++i)
   {
     s->assert_formula(
         s->make_term(Op::Equal, v[i], s->make_term(Op::BVAdd, v[i - 1], one)));
@@ -273,7 +273,7 @@ TEST_P(UnitTermTests, TermContainers)
   ASSERT_TRUE(s->check_sat().is_sat());
 
   // v[0] = 0 and each v[i] = v[i-1] + 1, so v[i] = i; each y equals its x
-  for (size_t i = 0; i < num_terms; ++i)
+  for (std::size_t i = 0; i < num_terms; ++i)
   {
     EXPECT_EQ(s->get_value(v[i])->to_int(), i);
     EXPECT_EQ(s->get_value(utm.at(v[i]))->to_int(), i);
@@ -374,11 +374,12 @@ TEST_P(UnitTermArithTests, RealStringValues)
 {
   s->set_opt("incremental", "true");
   // each string, and the numerator and denominator of its value
-  const std::vector<std::tuple<const char *, int64_t, int64_t>> cases = {
-    { "5", 5, 1 },   { "-5", -5, 1 },   { "+5", 5, 1 },
-    { "1.5", 3, 2 }, { "-1.5", -3, 2 }, { "+1.5", 3, 2 },
-    { "1/2", 1, 2 }, { "-1/2", -1, 2 }, { "+1/2", 1, 2 },
-  };
+  const std::vector<std::tuple<const char *, std::int64_t, std::int64_t>>
+      cases = {
+        { "5", 5, 1 },   { "-5", -5, 1 },   { "+5", 5, 1 },
+        { "1.5", 3, 2 }, { "-1.5", -3, 2 }, { "+1.5", 3, 2 },
+        { "1/2", 1, 2 }, { "-1/2", -1, 2 }, { "+1/2", 1, 2 },
+      };
   for (const auto & [val, num, den] : cases)
   {
     SCOPED_TRACE(val);

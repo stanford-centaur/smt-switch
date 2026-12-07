@@ -157,7 +157,7 @@ struct ScopedArrayModel
   Btor * btor;
   char ** indices = nullptr;
   char ** values = nullptr;
-  uint32_t size = 0;
+  std::uint32_t size = 0;
 };
 
 ScopedArrayModel::ScopedArrayModel(Btor * b, BoolectorNode * arr) : btor(b)
@@ -227,7 +227,7 @@ BoolectorSort BoolectorSolver::btor_sort(const Sort & s) const
   return bs->sort;
 }
 
-int32_t BoolectorSolver::reached_deadline(void * solver)
+std::int32_t BoolectorSolver::reached_deadline(void * solver)
 {
   const BoolectorSolver * s = static_cast<const BoolectorSolver *>(solver);
   if (s->time_limit == 0s)
@@ -374,22 +374,22 @@ Term BoolectorSolver::make_term(bool b) const
   }
 }
 
-Term BoolectorSolver::make_term(int64_t i, const Sort & sort) const
+Term BoolectorSolver::make_term(std::int64_t i, const Sort & sort) const
 {
   BoolectorSort bs = btor_sort(sort);
   // note: give the constant value a null Op
-  if (backend::fits_in<int32_t>(i))
+  if (backend::fits_in<std::int32_t>(i))
   {
     return std::make_shared<BoolectorTerm>(
-        btor, boolector_int(btor->get(), static_cast<int32_t>(i), bs));
+        btor, boolector_int(btor->get(), static_cast<std::int32_t>(i), bs));
   }
-  // boolector_int takes an int32_t, so write out the bits it would give a
-  // wider value: truncated to the width, or sign-extended to it
-  uint64_t width = sort->get_width();
+  // boolector_int accepts an std::int32_t, so write out the bits it would give
+  // a wider value: truncated to the width, or sign-extended to it
+  std::uint64_t width = sort->get_width();
   std::string bits(width, '0');
-  for (uint64_t k = 0; k < width; ++k)
+  for (std::uint64_t k = 0; k < width; ++k)
   {
-    bool bit = k < 64 ? (static_cast<uint64_t>(i) >> k) & 1 : i < 0;
+    bool bit = k < 64 ? (static_cast<std::uint64_t>(i) >> k) & 1 : i < 0;
     bits[width - 1 - k] = bit ? '1' : '0';
   }
   return std::make_shared<BoolectorTerm>(
@@ -398,7 +398,7 @@ Term BoolectorSolver::make_term(int64_t i, const Sort & sort) const
 
 Term BoolectorSolver::make_term(std::string val,
                                 const Sort & sort,
-                                uint64_t base) const
+                                std::uint64_t base) const
 {
   // Boolector's own string constructors ignore the sort in base 2, read a
   // minus differently in base 16 and accept malformed numerals, so write
@@ -480,7 +480,7 @@ Result BoolectorSolver::solve()
         "Boolector can only check more than once when incremental");
   }
 
-  int32_t res = boolector_sat(btor->get());
+  std::int32_t res = boolector_sat(btor->get());
   if (res == BOOLECTOR_SAT)
   {
     return Result::sat();
@@ -499,7 +499,7 @@ Result BoolectorSolver::solve()
   }
 }
 
-void BoolectorSolver::do_push(uint64_t num)
+void BoolectorSolver::do_push(std::uint64_t num)
 {
   // SMT-LIB allows push without incremental
   if (!boolector_get_opt(btor->get(), BTOR_OPT_INCREMENTAL))
@@ -510,7 +510,7 @@ void BoolectorSolver::do_push(uint64_t num)
   scope_starts.insert(scope_starts.end(), num, assertions.size());
 }
 
-void BoolectorSolver::do_pop(uint64_t num)
+void BoolectorSolver::do_pop(std::uint64_t num)
 {
   boolector_pop(btor->get(), backend::narrow_levels(num));
   assertions.resize(scope_starts[scope_starts.size() - num]);
@@ -626,7 +626,7 @@ void BoolectorSolver::get_unsat_assumptions(UnorderedTermSet & out) const
 }
 
 Sort BoolectorSolver::make_sort(const std::string /* name */,
-                                uint64_t /* arity */) const
+                                std::uint64_t /* arity */) const
 {
   throw NotImplementedException("Uninterpreted sorts are not supported by "
                                 + to_string(get_kind()));
@@ -647,7 +647,7 @@ Sort BoolectorSolver::make_sort(SortKind sk) const
   }
 }
 
-Sort BoolectorSolver::make_sort(SortKind sk, uint64_t size) const
+Sort BoolectorSolver::make_sort(SortKind sk, std::uint64_t size) const
 {
   if (sk == SortKind::BV)
   {
@@ -676,10 +676,10 @@ Sort BoolectorSolver::make_sort(SortKind sk, const SortVec & sorts) const
     BoolectorSort btor_return_sort = btor_sort(returnsort);
 
     // arity is one less, because last sort is return sort
-    uint32_t arity = backend::narrow_num_args(sorts.size() - 1);
+    std::uint32_t arity = backend::narrow_num_args(sorts.size() - 1);
     std::vector<BoolectorSort> btor_sorts;
     btor_sorts.reserve(arity);
-    for (size_t i = 0; i < arity; i++)
+    for (std::size_t i = 0; i < arity; i++)
     {
       btor_sorts.push_back(btor_sort(sorts[i]));
     }
@@ -783,7 +783,7 @@ Term BoolectorSolver::make_param(const std::string name,
 
 Term BoolectorSolver::make_term(Op op, const TermVec & terms) const
 {
-  size_t size = terms.size();
+  std::size_t size = terms.size();
   if (!size)
   {
     throw IncorrectUsageException("Can't apply " + op.to_string()
@@ -820,8 +820,8 @@ Term BoolectorSolver::make_term(Op op, const TermVec & terms) const
     // taken as that quantifier, and only the params outside it are bound.
     const BtorNodeKind kind =
         op.kind() == Op::Forall ? BTOR_FORALL_NODE : BTOR_EXISTS_NODE;
-    uint32_t num_params =
-        backend::narrow<uint32_t>(size - 1, "a number of params");
+    std::uint32_t num_params =
+        backend::narrow<std::uint32_t>(size - 1, "a number of params");
     BtorNode * body = BTOR_IMPORT_BOOLECTOR_NODE(nodes.back());
     while (num_params > 0)
     {

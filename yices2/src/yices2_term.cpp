@@ -32,14 +32,14 @@ namespace {
 /** The number of children Yices gives term
  *  @throws SolverException if Yices reports an error
  */
-uint32_t num_children(term_t term)
+std::uint32_t num_children(term_t term)
 {
-  int32_t n = yices_term_num_children(term);
+  std::int32_t n = yices_term_num_children(term);
   if (n < 0)
   {
     Yices2InstanceRef::throw_error();
   }
-  return static_cast<uint32_t>(n);
+  return static_cast<std::uint32_t>(n);
 }
 
 /** Returns a term as Yices prints it, in its own language and on one line,
@@ -82,23 +82,23 @@ std::string rational_const_text(term_t term)
  * Returns that bitvector and fills in low and high, or NULL_TERM when the
  * array is some other shape, a concatenation for instance.
  */
-term_t extract_argument(term_t term, uint32_t & low, uint32_t & high)
+term_t extract_argument(term_t term, std::uint32_t & low, std::uint32_t & high)
 {
-  int32_t num_bits = yices_term_num_children(term);
+  std::int32_t num_bits = yices_term_num_children(term);
   if (num_bits < 1)
   {
     return NULL_TERM;
   }
 
   term_t argument = NULL_TERM;
-  for (int32_t i = 0; i < num_bits; i++)
+  for (std::int32_t i = 0; i < num_bits; i++)
   {
     term_t bit = yices_term_child(term, i);
     if (bit == NULL_TERM || yices_term_constructor(bit) != YICES_BIT_TERM)
     {
       return NULL_TERM;
     }
-    int32_t index = yices_proj_index(bit);
+    std::int32_t index = yices_proj_index(bit);
     term_t bit_argument = yices_proj_arg(bit);
     if (index < 0 || bit_argument == NULL_TERM)
     {
@@ -107,16 +107,17 @@ term_t extract_argument(term_t term, uint32_t & low, uint32_t & high)
     if (i == 0)
     {
       argument = bit_argument;
-      low = static_cast<uint32_t>(index);
+      low = static_cast<std::uint32_t>(index);
     }
     else if (bit_argument != argument
-             || static_cast<uint32_t>(index) != low + static_cast<uint32_t>(i))
+             || static_cast<std::uint32_t>(index)
+                    != low + static_cast<std::uint32_t>(i))
     {
       // a different bitvector, or a gap: not one contiguous extract
       return NULL_TERM;
     }
   }
-  high = low + static_cast<uint32_t>(num_bits) - 1;
+  high = low + static_cast<std::uint32_t>(num_bits) - 1;
   return argument;
 }
 
@@ -141,7 +142,7 @@ Op divisible_op(term_t term)
   const bool is_index = mpz_cmp_ui(mpq_denref(divisor), 1) == 0
                         && mpq_sgn(divisor) > 0
                         && mpz_fits_ulong_p(mpq_numref(divisor));
-  const uint64_t n = is_index ? mpz_get_ui(mpq_numref(divisor)) : 0;
+  const std::uint64_t n = is_index ? mpz_get_ui(mpq_numref(divisor)) : 0;
   mpq_clear(divisor);
   if (!is_index)
   {
@@ -153,12 +154,12 @@ Op divisible_op(term_t term)
 /** Returns the bits of a bit-vector constant, most significant first */
 std::string bv_constant_to_bits(term_t term)
 {
-  const uint32_t width = yices_term_bitsize(term);
+  const std::uint32_t width = yices_term_bitsize(term);
   // yices gives the bits least significant first
-  std::vector<int32_t> bits(width);
+  std::vector<std::int32_t> bits(width);
   yices_bv_const_value(term, bits.data());
   std::string res;
-  for (uint32_t i = width; i > 0; --i)
+  for (std::uint32_t i = width; i > 0; --i)
   {
     res += bits[i - 1] ? '1' : '0';
   }
@@ -171,13 +172,16 @@ std::string bv_constant_to_bits(term_t term)
 
 Yices2Term::Yices2Term(term_t t) : term(t) {}
 
-size_t Yices2Term::hash() const
+std::size_t Yices2Term::hash() const
 {
   // term_t is a unique id for the term.
-  return static_cast<size_t>(term);
+  return static_cast<std::size_t>(term);
 }
 
-size_t Yices2Term::get_id() const { return static_cast<size_t>(term); }
+std::size_t Yices2Term::get_id() const
+{
+  return static_cast<std::size_t>(term);
+}
 
 bool Yices2Term::compare(const Term & absterm) const
 {
@@ -249,8 +253,8 @@ Op Yices2Term::get_op() const
     case YICES_FORALL_TERM: no_smt_switch_op(term);
     case YICES_LAMBDA_TERM: return Op();
     case YICES_BV_ARRAY: {
-      uint32_t low = 0;
-      uint32_t high = 0;
+      std::uint32_t low = 0;
+      std::uint32_t high = 0;
       if (extract_argument(term, low, high) != NULL_TERM)
       {
         return Op(Op::Extract, high, low);
@@ -372,7 +376,7 @@ std::string Yices2Term::get_symbol_name() const
   return yices_get_term_name(term);
 }
 
-uint64_t Yices2Term::to_int() const
+std::uint64_t Yices2Term::to_int() const
 {
   term_constructor_t tc = yices_term_constructor(term);
   if (tc == YICES_BV_CONSTANT)
@@ -388,7 +392,7 @@ uint64_t Yices2Term::to_int() const
       "to an integer");
 }
 
-int64_t Yices2Term::to_signed_int() const
+std::int64_t Yices2Term::to_signed_int() const
 {
   term_constructor_t tc = yices_term_constructor(term);
   if (tc == YICES_BV_CONSTANT)
@@ -416,7 +420,7 @@ std::string Yices2Term::to_bits() const
 
 bool Yices2Term::to_bool() const
 {
-  int32_t value;
+  std::int32_t value;
   if (yices_term_constructor(term) != YICES_BOOL_CONSTANT
       || yices_bool_const_value(term, &value) != 0)
   {
@@ -436,7 +440,7 @@ bool Yices2Term::to_bool() const
  */
 std::size_t Yices2Term::get_num_children() const
 {
-  uint32_t yices_children = num_children(term);
+  std::uint32_t yices_children = num_children(term);
   if (yices_children == 0)
   {
     // atoms, and anything Yices does not consider composite, have none
@@ -463,8 +467,8 @@ std::size_t Yices2Term::get_num_children() const
     // a projection reports one child, reachable only through proj_arg
     return 1;
   }
-  uint32_t low = 0;
-  uint32_t high = 0;
+  std::uint32_t low = 0;
+  std::uint32_t high = 0;
   if (tc == YICES_BV_ARRAY)
   {
     if (extract_argument(term, low, high) != NULL_TERM)
@@ -487,15 +491,15 @@ std::size_t Yices2Term::get_num_children() const
 Term Yices2Term::get_child(std::size_t i) const
 {
   // the index as Yices takes a child index
-  const int32_t pos = backend::narrow<int32_t>(i, "a child position");
+  const std::int32_t pos = backend::narrow<std::int32_t>(i, "a child position");
   term_t ret_term;
 
   if (yices_term_is_bvsum(term))
   {
     // each component is a bitvector coefficient times a term, and a constant
     // summand has no term at all: then the coefficient is the value
-    uint32_t width = yices_term_bitsize(term);
-    std::vector<int32_t> coeff(width);
+    std::uint32_t width = yices_term_bitsize(term);
+    std::vector<std::int32_t> coeff(width);
     term_t component;
     // the BVMul reading has the one component's coefficient and term as its
     // children; rebuilding the product would give back this very term
@@ -548,7 +552,7 @@ Term Yices2Term::get_child(std::size_t i) const
   else if (yices_term_is_product(term))
   {
     term_t component;
-    uint32_t exponent;
+    std::uint32_t exponent;
     bool one_component = num_children(term) == 1;
     if (yices_product_component(
             term, one_component ? 0 : pos, &component, &exponent)
@@ -594,8 +598,8 @@ Term Yices2Term::get_child(std::size_t i) const
   else if (yices_term_constructor(term) == YICES_BIT_TERM)
   {
     // the Equal reading: ((_ extract i i) x) and then #b1
-    uint32_t index =
-        backend::from_solver<uint32_t>(yices_proj_index(term), "a bit index");
+    std::uint32_t index = backend::from_solver<std::uint32_t>(
+        yices_proj_index(term), "a bit index");
     ret_term = pos == 0 ? yices_bvextract(yices_proj_arg(term), index, index)
                         : yices_bvconst_one(1);
   }
@@ -606,10 +610,10 @@ Term Yices2Term::get_child(std::size_t i) const
   }
   else if (yices_term_constructor(term) == YICES_BV_ARRAY)
   {
-    uint32_t low = 0;
-    uint32_t high = 0;
+    std::uint32_t low = 0;
+    std::uint32_t high = 0;
     term_t argument = extract_argument(term, low, high);
-    uint32_t num_bits = num_children(term);
+    std::uint32_t num_bits = num_children(term);
     if (num_bits == 0)
     {
       throw SolverException("Yices2 gave a bit-vector array with no bits");
@@ -631,9 +635,9 @@ Term Yices2Term::get_child(std::size_t i) const
       // the high child is the last one, and the low child is everything
       // below it, itself an array that is read the same way.
       std::vector<term_t> bits(num_bits);
-      for (uint32_t bit = 0; bit < num_bits; bit++)
+      for (std::uint32_t bit = 0; bit < num_bits; bit++)
       {
-        bits[bit] = yices_term_child(term, static_cast<int32_t>(bit));
+        bits[bit] = yices_term_child(term, static_cast<std::int32_t>(bit));
       }
       ret_term = pos == 0 ? yices_bvarray(1, &bits[num_bits - 1])
                           : yices_bvarray(num_bits - 1, bits.data());

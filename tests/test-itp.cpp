@@ -128,7 +128,7 @@ void expect_chain(interpolators::Kind interpolator,
   {
     f.push_back(to_checker.transfer_term(t));
   }
-  for (size_t i = 0; i < interpolants.size(); ++i)
+  for (std::size_t i = 0; i < interpolants.size(); ++i)
   {
     ASSERT_TRUE(interpolants[i]) << query << ", split " << i;
     I.push_back(to_checker.transfer_term(interpolants[i]));
@@ -143,7 +143,7 @@ void expect_chain(interpolators::Kind interpolator,
   };
   EXPECT_TRUE(inconsistent(f.front(), checker->make_term(Op::Not, I.front())))
       << query << ": the first formula does not imply " << interpolants.front();
-  for (size_t i = 1; i < I.size(); ++i)
+  for (std::size_t i = 1; i < I.size(); ++i)
   {
     EXPECT_TRUE(inconsistent(checker->make_term(Op::And, I[i - 1], f[i]),
                              checker->make_term(Op::Not, I[i])))

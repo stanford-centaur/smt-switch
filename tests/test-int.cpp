@@ -47,7 +47,7 @@ class IntTests : public testing::Test,
 // defines them: t = c * (div t c) + (mod t c), with 0 <= (mod t c) < |c|
 struct DivModCase
 {
-  int64_t t, c, div, mod;
+  std::int64_t t, c, div, mod;
 };
 
 /** Checks div and mod for every sign of t and c, with a remainder and
@@ -69,7 +69,7 @@ void check_div_mod_cases(const SmtSolver & s, bool by_symbol)
   } };
   Sort intsort = s->make_sort(SortKind::INT);
   TermVec divs, mods;
-  for (size_t i = 0; i < std::size(cases); ++i)
+  for (std::size_t i = 0; i < std::size(cases); ++i)
   {
     const DivModCase & k = cases[i];
     Term t = s->make_symbol("t" + std::to_string(i), intsort);
@@ -85,7 +85,7 @@ void check_div_mod_cases(const SmtSolver & s, bool by_symbol)
     mods.push_back(s->make_term(Op::Mod, t, c));
   }
   ASSERT_TRUE(s->check_sat().is_sat());
-  for (size_t i = 0; i < std::size(cases); ++i)
+  for (std::size_t i = 0; i < std::size(cases); ++i)
   {
     const DivModCase & k = cases[i];
     SCOPED_TRACE("t = " + std::to_string(k.t) + ", c = " + std::to_string(k.c));
@@ -237,9 +237,9 @@ TEST_P(IntArithmeticTests, NonlinearConstraints)
   ASSERT_TRUE(r.is_sat());
 
   // the model is not unique, so check that it satisfies each constraint
-  int64_t xv = s->get_value(x)->to_signed_int();
-  int64_t yv = s->get_value(y)->to_signed_int();
-  int64_t zv = s->get_value(z)->to_signed_int();
+  std::int64_t xv = s->get_value(x)->to_signed_int();
+  std::int64_t yv = s->get_value(y)->to_signed_int();
+  std::int64_t zv = s->get_value(z)->to_signed_int();
   EXPECT_GE(xv, yv);
   EXPECT_LE(zv, xv + yv);
   EXPECT_LT(-zv, xv - yv);

@@ -42,13 +42,13 @@ void assert_pigeonhole(const SmtSolver & s)
 {
   Sort bvsort = s->make_sort(SortKind::BV, 6);
   TermVec vars;
-  for (size_t i = 0; i < 65; ++i)
+  for (std::size_t i = 0; i < 65; ++i)
   {
     vars.push_back(s->make_symbol("x" + std::to_string(i), bvsort));
   }
-  for (size_t i = 0; i + 1 < vars.size(); ++i)
+  for (std::size_t i = 0; i + 1 < vars.size(); ++i)
   {
-    for (size_t j = i + 1; j < vars.size(); ++j)
+    for (std::size_t j = i + 1; j < vars.size(); ++j)
     {
       s->assert_formula(s->make_term(Op::Distinct, vars[i], vars[j]));
     }

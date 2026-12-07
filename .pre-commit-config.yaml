@@ -187,3 +187,14 @@ repos:
         language: pygrep
         entry: ^\s*#\s*define\b(?!\s+SMT_SWITCH_\w+_H\s*$)
         files: \.(c|cc|cpp|cxx|h|hh|hpp|hxx|yy)(\.in)?$
+      # <cstdint> and <cstddef> declare their integer types in namespace
+      # std, and whether the global names exist too is unspecified, so they
+      # are written std::uint64_t and std::size_t, comments included. The
+      # lookbehind leaves qualified names and longer identifiers, such as
+      # ssize_t, alone. u?int\w*_t covers every integer type of <cstdint>,
+      # and would refuse another name of that shape, which none has yet.
+      - id: std-integer-types
+        name: std-qualified integer types
+        language: pygrep
+        entry: (?<![\w:])(u?int\w*_t|size_t|ptrdiff_t)\b
+        files: \.(c|cc|cpp|cxx|h|hh|hpp|hxx|yy|l)(\.in)?$

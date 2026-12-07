@@ -23,14 +23,14 @@ namespace smt::tests {
 namespace {
 
 // asserts x = 3 for a fresh 4-bit x on b and solves
-int32_t solve_on(Btor * b)
+std::int32_t solve_on(Btor * b)
 {
   BoolectorSort bv = boolector_bitvec_sort(b, 4);
   BoolectorNode * x = boolector_var(b, bv, "x");
   BoolectorNode * three = boolector_unsigned_int(b, 3, bv);
   BoolectorNode * eq = boolector_eq(b, x, three);
   boolector_assert(b, eq);
-  int32_t result = boolector_sat(b);
+  std::int32_t result = boolector_sat(b);
   boolector_release(b, eq);
   boolector_release(b, three);
   boolector_release(b, x);
