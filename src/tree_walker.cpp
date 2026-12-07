@@ -12,17 +12,27 @@
 #include <utility>
 #include <vector>
 
+#include "smt-switch/exceptions.h"
 #include "smt-switch/smt_defs.h"
 #include "smt-switch/term.h"
 #include "smt-switch/visit_result.h"
 
 namespace smt {
 
-TreeWalker::TreeWalker(const SmtSolver & solver,
-                       bool clear_cache,
-                       UnorderedTermPairMap * ext_cache)
-    : solver_(solver), clear_cache_(clear_cache), ext_cache_(ext_cache)
+TreeWalker::TreeWalker(SmtSolver solver)
+    : solver_(std::move(solver)),
+      cache_(std::make_shared<UnorderedTermPairMap>())
 {
+}
+
+TreeWalker::TreeWalker(SmtSolver solver,
+                       std::shared_ptr<UnorderedTermPairMap> cache)
+    : solver_(std::move(solver)), cache_(std::move(cache))
+{
+  if (!cache_)
+  {
+    throw IncorrectUsageException("TreeWalker got a null cache");
+  }
 }
 
 std::pair<Term, std::vector<int>> TreeWalker::visit(Term & node)
@@ -31,16 +41,6 @@ std::pair<Term, std::vector<int>> TreeWalker::visit(Term & node)
   int child_no;
   // path for parts of the formula
   std::vector<int> tree_path;
-
-  if (clear_cache_)
-  {
-    cache_.clear();
-
-    if (ext_cache_)
-    {
-      ext_cache_->clear();
-    }
-  }
 
   // out is meant to store the result of querying the query cache
   // by default, out gives topmost node's occurrence with which to query cache
@@ -186,50 +186,24 @@ VisitResult TreeWalker::visit_term(Term & formula,
 
 bool TreeWalker::in_cache(const Term & key) const
 {
-  if (ext_cache_)
-  {
-    return ext_cache_->find(key) != ext_cache_->end();
-  }
-  else
-  {
-    return cache_.find(key) != cache_.end();
-  }
+  return cache_->find(key) != cache_->end();
 }
 
 bool TreeWalker::query_cache(const Term & key,
                              std::pair<Term, std::vector<int>> & out) const
 {
-  if (ext_cache_)
+  auto it = cache_->find(key);
+  if (it == cache_->end())
   {
-    auto it = ext_cache_->find(key);
-    if (it != ext_cache_->end())
-    {
-      out = it->second;
-      return true;
-    }
+    return false;
   }
-  else
-  {
-    auto it = cache_.find(key);
-    if (it != cache_.end())
-    {
-      out = it->second;
-      return true;
-    }
-  }
-  return false;
+  out = it->second;
+  return true;
 }
 
 void TreeWalker::save_in_cache(const Term & key,
                                const std::pair<Term, std::vector<int>> & val)
 {
-  if (ext_cache_)
-  {
-    (*ext_cache_)[key] = val;
-  }
-  else
-  {
-    cache_[key] = val;
-  }
+  (*cache_)[key] = val;
 }
 }  // namespace smt

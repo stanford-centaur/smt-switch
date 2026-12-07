@@ -120,7 +120,7 @@ TEST_P(ConstArrUnitTests, IdentityWalker)
   Term store_1 = s->make_term(Op::Store, store_0, y, shift);
   Term final_term = s->make_term(Op::Select, store_1, ypfx);
 
-  IdentityWalker iw(s, false);  // don't clear the cache between calls
+  IdentityWalker iw(s);
   Term id_final_term = iw.visit(final_term);
   ASSERT_TRUE(round_trip_matches(GetParam(), s, id_final_term, final_term));
 }
