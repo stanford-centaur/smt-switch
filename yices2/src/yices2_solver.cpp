@@ -9,7 +9,6 @@
  */
 #include "smt-switch/yices2_solver.h"
 
-#include <signal.h>  // IWYU pragma: keep (POSIX names)
 #include <sys/time.h>
 #include <sys/types.h>
 #include <yices.h>
@@ -17,6 +16,7 @@
 #include <algorithm>
 #include <atomic>
 #include <chrono>
+#include <csignal>
 #include <cstddef>
 #include <cstdint>
 #include <fstream>
@@ -37,8 +37,6 @@
 #include "smt-switch/text_utils.h"
 #include "smt-switch/yices2_instance_ref.h"
 #include "smt-switch/yices2_term.h"
-
-// IWYU pragma: no_include <csignal>
 
 namespace smt {
 
