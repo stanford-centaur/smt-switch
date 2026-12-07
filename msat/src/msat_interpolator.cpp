@@ -9,6 +9,7 @@
 
 #include <mathsat.h>
 
+#include <chrono>
 #include <cstddef>
 #include <memory>
 #include <string>
@@ -93,7 +94,7 @@ void MsatInterpolator::do_reset()
   last_itp_query_assertions_.clear();
   itp_grps_.clear();
   reset_terms();
-  time_limit = std::chrono::duration<double>::zero();
+  time_limit = {};
 }
 
 void MsatInterpolator::do_reset_assertions()

@@ -11,13 +11,13 @@
 
 #include <yices_types.h>
 
-#include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <string>
 #include <vector>
 
+#include "smt-switch/option_utils.h"
 #include "smt-switch/smt_defs.h"
 #include "smt-switch/solver.h"
 #include "smt-switch/yices2_term_builder.h"
@@ -98,8 +98,7 @@ class Yices2Solver : public AbsSmtSolver, public Yices2TermBuilder
   uint64_t pushes_after_unsat = 0;  ///< how many pushes after trivial unsat
                                     ///< context status
 
-  std::chrono::duration<double> time_limit =
-      std::chrono::duration<double>::zero();  ///< zero means no limit
+  backend::options::TimeLimit time_limit = {};  ///< zero means no limit
 
   // Yices cannot list a context's assertions, so dump_smt2 writes these:
   // the logic given to set_logic, ALL for none, since SMT-LIB declares

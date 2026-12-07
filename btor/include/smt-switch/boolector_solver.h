@@ -19,6 +19,7 @@
 #include <vector>
 
 #include "smt-switch/boolector_instance.h"
+#include "smt-switch/option_utils.h"
 #include "smt-switch/result.h"
 #include "smt-switch/smt_defs.h"
 #include "smt-switch/solver.h"
@@ -127,8 +128,7 @@ class BoolectorSolver : public AbsSmtSolver
   // the last query's assumptions are kept here
   TermVec last_assumptions = {};
 
-  std::chrono::duration<double> time_limit =
-      std::chrono::duration<double>::zero();  ///< zero means no limit
+  backend::options::TimeLimit time_limit = {};  ///< zero means no limit
   std::chrono::steady_clock::time_point
       deadline = {};  ///< of the running query
 

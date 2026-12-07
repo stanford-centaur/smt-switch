@@ -21,6 +21,8 @@
 
 namespace smt {
 
+using namespace std::chrono_literals;
+
 namespace {
 
 /** The end of a query's time limit, and whether MathSAT was stopped at it */
@@ -131,16 +133,11 @@ std::string MsatEnv::to_smtlib2_term(msat_term t) const
 }
 
 msat_result MsatEnv::solve(const std::vector<msat_term> & labels,
-                           std::chrono::duration<double> time_limit,
+                           backend::options::TimeLimit time_limit,
                            bool & timed_out)
 {
-  const bool limited = time_limit > std::chrono::duration<double>::zero();
-  Deadline deadline{
-    std::chrono::steady_clock::now()
-        + std::chrono::duration_cast<std::chrono::steady_clock::duration>(
-            time_limit),
-    false
-  };
+  const bool limited = time_limit > 0s;
+  Deadline deadline{ std::chrono::steady_clock::now() + time_limit, false };
   // installed for this query only, as the environment can outlive the
   // solver or interpolator, which owns the time limit
   if (limited && msat_set_termination_test(*this, reached_deadline, &deadline))

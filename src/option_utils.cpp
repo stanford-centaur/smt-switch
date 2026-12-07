@@ -42,7 +42,7 @@ std::uint64_t to_nat(const std::string & option, const std::string & value)
   return number;
 }
 
-std::chrono::duration<double> to_time_limit(const std::string & value)
+TimeLimit to_time_limit(const std::string & value)
 {
   double seconds = 0;
   std::size_t end = 0;
@@ -57,16 +57,15 @@ std::chrono::duration<double> to_time_limit(const std::string & value)
   if (end == 0 || end != value.size() || !std::isfinite(seconds) || seconds < 0)
   {
     throw IncorrectUsageException(
-        "The option time-limit takes a nonnegative number of seconds, not "
+        "The option time-limit accepts a nonnegative number of seconds, not "
         + value);
   }
-  // Half of what a clock counting nanoseconds in 64 bits holds, so that a
-  // solver adding the limit to the time now cannot overflow; a longer limit
-  // is as good as none.
+  // Half of what the clock holds, so that a solver adding the limit to the
+  // time now cannot overflow; a longer limit is as good as none.
   constexpr double longest =
-      std::chrono::duration<double>(std::chrono::nanoseconds::max()).count()
-      / 2;
-  return std::chrono::duration<double>(std::min(seconds, longest));
+      std::chrono::duration<double>(TimeLimit::max()).count() / 2;
+  return std::chrono::round<TimeLimit>(
+      std::chrono::duration<double>(std::min(seconds, longest)));
 }
 
 }  // namespace smt::backend::options
