@@ -59,7 +59,7 @@ void MsatSolver::set_logic(const std::string logic_name)
 
 void MsatSolver::do_assert(const Term & t)
 {
-  const std::shared_ptr<MsatEnv> & env = env_wrapper_.get_env();
+  const std::shared_ptr<MsatEnv> & env = env_wrapper_.env();
   std::shared_ptr<MsatTerm> mterm = get_msat_term(t);
   if (msat_assert_formula(env->get(), mterm->term))
   {
@@ -78,7 +78,7 @@ void MsatSolver::do_assert(const Term & t)
 
 Result MsatSolver::check_sat()
 {
-  const std::shared_ptr<MsatEnv> & env = env_wrapper_.get_env();
+  const std::shared_ptr<MsatEnv> & env = env_wrapper_.env();
   last_query_assuming = false;
   clear_assumption_clauses();
   bool timed_out = false;
@@ -107,7 +107,7 @@ Result MsatSolver::check_sat()
 
 Result MsatSolver::do_check_sat_assuming(const TermVec & assumptions)
 {
-  const std::shared_ptr<MsatEnv> & env = env_wrapper_.get_env();
+  const std::shared_ptr<MsatEnv> & env = env_wrapper_.env();
   // unwrapped before anything changes, so a refused assumption leaves
   // no label clause behind
   std::vector<msat_term> massumptions;
@@ -160,7 +160,7 @@ Result MsatSolver::do_check_sat_assuming(const TermVec & assumptions)
 
 void MsatSolver::do_push(std::uint64_t num)
 {
-  const std::shared_ptr<MsatEnv> & env = env_wrapper_.get_env();
+  const std::shared_ptr<MsatEnv> & env = env_wrapper_.env();
   for (std::uint64_t i = 0; i < num; i++)
   {
     if (msat_push_backtrack_point(env->get()))
@@ -178,7 +178,7 @@ void MsatSolver::do_push(std::uint64_t num)
 
 void MsatSolver::do_pop(std::uint64_t num)
 {
-  const std::shared_ptr<MsatEnv> & env = env_wrapper_.get_env();
+  const std::shared_ptr<MsatEnv> & env = env_wrapper_.env();
   for (std::uint64_t i = 0; i < num; i++)
   {
     if (msat_pop_backtrack_point(env->get()))
@@ -196,13 +196,13 @@ std::uint64_t MsatSolver::get_context_level() const
   {
     return 0;
   }
-  const std::shared_ptr<MsatEnv> & env = env_wrapper_.get_env();
+  const std::shared_ptr<MsatEnv> & env = env_wrapper_.env();
   return msat_num_backtrack_points(env->get());
 }
 
 Term MsatSolver::get_value(const Term & t) const
 {
-  const std::shared_ptr<MsatEnv> & env = env_wrapper_.get_env();
+  const std::shared_ptr<MsatEnv> & env = env_wrapper_.env();
   std::shared_ptr<MsatTerm> mterm = get_msat_term(t);
   msat_term val = msat_get_model_value(env->get(), mterm->term);
 
@@ -222,7 +222,7 @@ Term MsatSolver::get_value(const Term & t) const
 UnorderedTermMap MsatSolver::get_array_values(const Term & arr,
                                               Term & out_const_base) const
 {
-  const std::shared_ptr<MsatEnv> & env = env_wrapper_.get_env();
+  const std::shared_ptr<MsatEnv> & env = env_wrapper_.env();
   UnorderedTermMap assignments;
   out_const_base = nullptr;
 
@@ -277,7 +277,7 @@ void MsatSolver::get_unsat_assumptions(UnorderedTermSet & out) const
   {
     return;
   }
-  const std::shared_ptr<MsatEnv> & env = env_wrapper_.get_env();
+  const std::shared_ptr<MsatEnv> & env = env_wrapper_.env();
   std::size_t core_size;
   std::unique_ptr<msat_term, decltype(&msat_free)> mcore(
       msat_get_unsat_assumptions(env->get(), &core_size), &msat_free);
@@ -299,8 +299,8 @@ void MsatSolver::get_unsat_assumptions(UnorderedTermSet & out) const
 
 void MsatSolver::do_reset()
 {
-  // get_env() creates the environment on first use, so options can be set
-  // again until then, as after construction
+  // env() creates the environment on first use, so options can be set again
+  // until then, as after construction
   reset_terms();
   base_assertions_.clear();
   time_limit = {};
@@ -312,7 +312,7 @@ void MsatSolver::do_reset_assertions()
   // with no environment yet, nothing is asserted
   if (env_wrapper_.is_initialized())
   {
-    msat_reset_env(env_wrapper_.get_env()->get());
+    msat_reset_env(env_wrapper_.env()->get());
   }
   base_assertions_.clear();
   last_unsat = false;
@@ -322,9 +322,8 @@ void MsatSolver::dump_smt2(std::string filename) const
 {
   // with no environment yet nothing is asserted, and a throwaway one prints
   // that without fixing this solver's configuration
-  std::shared_ptr<MsatEnv> env = env_wrapper_.is_initialized()
-                                     ? env_wrapper_.get_env()
-                                     : EnvWrapper().get_env();
+  std::shared_ptr<MsatEnv> env =
+      env_wrapper_.is_initialized() ? env_wrapper_.env() : EnvWrapper().env();
   std::size_t num_asserted;
   msat_term * assertions =
       msat_get_asserted_formulas(env->get(), &num_asserted);
@@ -361,7 +360,7 @@ void MsatSolver::dump_smt2(std::string filename) const
 // helpers
 msat_term MsatSolver::label(msat_term p) const
 {
-  const std::shared_ptr<MsatEnv> & env = env_wrapper_.get_env();
+  const std::shared_ptr<MsatEnv> & env = env_wrapper_.env();
 
   // A (negated) Boolean constant needs a label too: MathSAT's model can
   // contradict an assumed constant that occurs in no remaining clause (e.g.,
@@ -378,15 +377,14 @@ msat_term MsatSolver::label(msat_term p) const
 msat_result MsatSolver::solve(const std::vector<msat_term> & labels,
                               bool & timed_out)
 {
-  msat_result res =
-      env_wrapper_.get_env()->solve(labels, time_limit, timed_out);
+  msat_result res = env_wrapper_.env()->solve(labels, time_limit, timed_out);
   last_unsat = res == MSAT_UNSAT;
   return res;
 }
 
 void MsatSolver::clear_assumption_clauses()
 {
-  const std::shared_ptr<MsatEnv> & env = env_wrapper_.get_env();
+  const std::shared_ptr<MsatEnv> & env = env_wrapper_.env();
   // can only reset at context 0, and only do so if
   // there's a "magic large number" of assumption clauses
   if (!msat_num_backtrack_points(env->get())

@@ -123,10 +123,10 @@ class MsatTermBuilder : public virtual AbsTermBuilder
   static msat_config as_msat_config(const ConfigPtr & cfg);
 
  protected:
-  /** The configuration and the environment made from it. Only get_env()
-   *  hands out the environment, so no method can use one that does not
-   *  exist yet. No configuration is made before one is needed, as MathSAT
-   *  accepts a logic only when it makes one.
+  /** The configuration and the environment made from it. Only env() hands out
+   *  the environment, so no method can use one that does not exist yet. No
+   *  configuration is made before one is needed, as MathSAT accepts a logic
+   *  only when it makes one.
    */
   class EnvWrapper
   {
@@ -140,33 +140,35 @@ class MsatTermBuilder : public virtual AbsTermBuilder
      *  there is a configuration, only its own logic is accepted.
      */
     void set_logic(const std::string & logic_name);
-    /** Sets an option, or keeps it until there is a configuration. */
-    void set_option(const std::string & name, const std::string & value);
-    /** @return the environment, created on first use */
-    const std::shared_ptr<MsatEnv> & get_env();
-    /** @return whether the environment exists */
-    bool is_initialized() const;
-    /** @return whether e is the environment, without creating it */
-    bool owns(const std::shared_ptr<MsatEnv> & e) const;
-    /** Drops the environment and the configuration. */
-    void reset();
-    /** @return the logic the configuration was made for, or an empty
-     *  string before there is one
+    /** @return the logic the configuration was made for, or an empty string
+     *  before there is one
      */
     const std::string & get_logic() const;
+    /** Sets an option, or keeps it until there is a configuration. */
+    void set_option(const std::string & name, const std::string & value);
+
+    /** @return the environment, created on first use */
+    const std::shared_ptr<MsatEnv> & env();
+    /** @return whether the environment exists */
+    bool is_initialized() const;
+    /** @return whether other is the environment, without creating it */
+    bool owns(const std::shared_ptr<MsatEnv> & other) const;
+
+    /** Drops the environment and the configuration. */
+    void reset();
 
    private:
-    // empty until a configuration is made, and again once env owns it
+    // empty until a configuration is made, and again once environment owns it
     ConfigPtr cfg = nullptr;
     // the options set while there is no configuration yet, in order
     std::vector<std::pair<std::string, std::string>> pending = {};
-    // the logic the configuration was made for, held by cfg or by env, ALL
-    // for the plain configuration, and empty while there is none
+    // the logic the configuration was made for, held by cfg or by environment,
+    // ALL for the plain configuration, and empty while there is none
     std::string logic = "";
     // shared with every term and sort, so the environment lives until the
     // last of them is released, even past a reset or this object's
     // destruction
-    std::shared_ptr<MsatEnv> env = nullptr;
+    std::shared_ptr<MsatEnv> environment = nullptr;
   };
 
   // mutable, as const methods such as make_sort create the environment

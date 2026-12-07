@@ -104,7 +104,7 @@ void MsatInterpolator::do_reset_assertions()
   // with no environment yet, nothing is asserted
   if (is_initialized())
   {
-    msat_reset_env(env_wrapper_.get_env()->get());
+    msat_reset_env(env_wrapper_.env()->get());
   }
 }
 
@@ -134,7 +134,7 @@ Result MsatInterpolator::compute_interpolant(const Term & A,
 Result MsatInterpolator::compute_seq_interpolants(const TermVec & formulae,
                                                   TermVec & out_I) const
 {
-  const std::shared_ptr<MsatEnv> & env = env_wrapper_.get_env();
+  const std::shared_ptr<MsatEnv> & env = env_wrapper_.env();
 
   // unwrapped before anything changes, so a refused formula leaves the
   // assertion stack as it was
