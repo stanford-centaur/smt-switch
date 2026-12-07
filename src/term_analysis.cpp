@@ -28,18 +28,17 @@ namespace {
 // Collects the theory atoms of a formula, going through its connectives.
 // With split_ites, an application with if-then-else children is visited
 // once for each choice of their branches, and their conditions too.
-class TheoryAtomsVisitor : public TermVisitor
+class TheoryAtomsVisitor : public TermVisitor<UnorderedTermSet>
 {
  public:
   TheoryAtomsVisitor(std::shared_ptr<const AbsSmtSolver> solver,
-                     bool split_ites,
-                     UnorderedTermSet & out)
-      : solver_(solver), split_ites_(split_ites), out_(out)
+                     bool split_ites)
+      : solver_(solver), split_ites_(split_ites)
   {
   }
 
  protected:
-  VisitResult visit_term(const Term & term) override
+  VisitResult visit_term(const Term & term, UnorderedTermSet & out) override
   {
     if (!term->get_sort()->is_boolean() || term->is_value())
     {
@@ -56,7 +55,7 @@ class TheoryAtomsVisitor : public TermVisitor
         {
           has_ite = true;
           TermVec ite(c->begin(), c->end());
-          visit(ite[0]);
+          visit(ite[0], out);
           choices.push_back({ ite[1], ite[2] });
         }
         else
@@ -76,7 +75,7 @@ class TheoryAtomsVisitor : public TermVisitor
           {
             children.push_back(choices[j][picks[j]]);
           }
-          visit(solver_->make_term(term->get_op(), children));
+          visit(solver_->make_term(term->get_op(), children), out);
           for (i = 0; i < picks.size() && ++picks[i] == choices[i].size(); ++i)
           {
             picks[i] = 0;
@@ -87,7 +86,7 @@ class TheoryAtomsVisitor : public TermVisitor
     }
     if (term->is_theory_atom())
     {
-      out_.insert(term);
+      out.insert(term);
       return VisitResult::Skip;
     }
     return VisitResult::Continue;
@@ -96,39 +95,38 @@ class TheoryAtomsVisitor : public TermVisitor
  private:
   std::shared_ptr<const AbsSmtSolver> solver_;
   bool split_ites_;
-  UnorderedTermSet & out_;
 };
 
 // Collects the symbolic constants that fix the values of terms in the
 // model, following only the child that decides a term's value when one
 // does
-class JustificationVisitor : public TermVisitor
+class JustificationVisitor : public TermVisitor<UnorderedTermSet>
 {
  public:
-  JustificationVisitor(std::shared_ptr<const AbsSmtSolver> solver,
-                       UnorderedTermSet & out)
-      : solver_(solver), out_(out)
+  explicit JustificationVisitor(std::shared_ptr<const AbsSmtSolver> solver)
+      : solver_(solver)
   {
   }
 
  protected:
-  VisitResult visit_term(const Term & term) override
+  VisitResult visit_term(const Term & term, UnorderedTermSet & out) override
   {
     Op op = term->get_op();
     if (op.is_null())
     {
       if (term->is_symbolic_const())
       {
-        out_.insert(term);
+        out.insert(term);
       }
       return VisitResult::Skip;
     }
     TermVec children(term->begin(), term->end());
     if (op == Op::Ite)
     {
-      visit(children[0]);
+      visit(children[0], out);
       visit(solver_->get_value(children[0])->to_bool() ? children[1]
-                                                       : children[2]);
+                                                       : children[2],
+            out);
       return VisitResult::Skip;
     }
     Term decider;
@@ -184,7 +182,7 @@ class JustificationVisitor : public TermVisitor
     }
     if (decider)
     {
-      visit(decider);
+      visit(decider, out);
       return VisitResult::Skip;
     }
     return VisitResult::Continue;
@@ -192,7 +190,6 @@ class JustificationVisitor : public TermVisitor
 
  private:
   std::shared_ptr<const AbsSmtSolver> solver_;
-  UnorderedTermSet & out_;
 };
 
 }  // namespace
@@ -201,13 +198,13 @@ void AbsSmtSolver::get_theory_atoms(const Term & formula,
                                     UnorderedTermSet & out,
                                     bool split_ites) const
 {
-  TheoryAtomsVisitor(shared_from_this(), split_ites, out).visit(formula);
+  TheoryAtomsVisitor(shared_from_this(), split_ites).visit(formula, out);
 }
 
 void AbsSmtSolver::get_justifying_symbols(const Term & term,
                                           UnorderedTermSet & out) const
 {
-  JustificationVisitor(shared_from_this(), out).visit(term);
+  JustificationVisitor(shared_from_this()).visit(term, out);
 }
 
 }  // namespace smt

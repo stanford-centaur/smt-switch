@@ -192,43 +192,41 @@ namespace {
 
 // Goes down through the applications of one operator and collects the
 // terms where they stop
-class OpPartitionVisitor : public TermVisitor
+class OpPartitionVisitor : public TermVisitor<TermVec>
 {
  public:
-  OpPartitionVisitor(Op::Kind kind, TermVec & out) : kind_(kind), out_(out) {}
+  explicit OpPartitionVisitor(Op::Kind kind) : kind_(kind) {}
 
  protected:
-  VisitResult visit_term(const Term & term) override
+  VisitResult visit_term(const Term & term, TermVec & out) override
   {
     if (term->get_op().kind() == kind_)
     {
       return VisitResult::Continue;
     }
-    out_.push_back(term);
+    out.push_back(term);
     return VisitResult::Skip;
   }
 
  private:
   Op::Kind kind_;
-  TermVec & out_;
 };
 
 // Collects the terms that match, without going below them
-class MatchingTermsVisitor : public TermVisitor
+class MatchingTermsVisitor : public TermVisitor<UnorderedTermSet>
 {
  public:
-  MatchingTermsVisitor(bool (*matches)(const Term & term),
-                       UnorderedTermSet & out)
-      : matches_(matches), out_(out)
+  explicit MatchingTermsVisitor(bool (*matches)(const Term & term))
+      : matches_(matches)
   {
   }
 
  protected:
-  VisitResult visit_term(const Term & term) override
+  VisitResult visit_term(const Term & term, UnorderedTermSet & out) override
   {
     if (matches_(term))
     {
-      out_.insert(term);
+      out.insert(term);
       return VisitResult::Skip;
     }
     return VisitResult::Continue;
@@ -236,17 +234,14 @@ class MatchingTermsVisitor : public TermVisitor
 
  private:
   bool (*matches_)(const Term & term);
-  UnorderedTermSet & out_;
 };
 
 // Collects the operators of the applications in a term
-class OpsVisitor : public TermVisitor
+class OpsVisitor : public TermVisitor<std::unordered_set<Op>>
 {
- public:
-  explicit OpsVisitor(std::unordered_set<Op> & out) : out_(out) {}
-
  protected:
-  VisitResult visit_term(const Term & term) override
+  VisitResult visit_term(const Term & term,
+                         std::unordered_set<Op> & out) override
   {
     Op op = term->get_op();
     // a null operator is a leaf's
@@ -254,45 +249,40 @@ class OpsVisitor : public TermVisitor
     {
       return VisitResult::Skip;
     }
-    out_.insert(op);
+    out.insert(op);
     return VisitResult::Continue;
   }
-
- private:
-  std::unordered_set<Op> & out_;
 };
 
 // Collects the applications of some operators, going below each one too
-class TermsWithOpsVisitor : public TermVisitor
+class TermsWithOpsVisitor : public TermVisitor<UnorderedTermSet>
 {
  public:
-  TermsWithOpsVisitor(const std::unordered_set<Op::Kind> & ops,
-                      UnorderedTermSet & out)
-      : ops_(ops), out_(out)
+  explicit TermsWithOpsVisitor(std::unordered_set<Op::Kind> ops)
+      : ops_(std::move(ops))
   {
   }
 
  protected:
-  VisitResult visit_term(const Term & term) override
+  VisitResult visit_term(const Term & term, UnorderedTermSet & out) override
   {
     Op op = term->get_op();
     if (!op.is_null() && ops_.find(op.kind()) != ops_.end())
     {
-      out_.insert(term);
+      out.insert(term);
     }
     return VisitResult::Continue;
   }
 
  private:
-  const std::unordered_set<Op::Kind> & ops_;
-  UnorderedTermSet & out_;
+  std::unordered_set<Op::Kind> ops_;
 };
 
 }  // namespace
 
 void AbsTerm::op_partition(Op::Kind kind, TermVec & out)
 {
-  OpPartitionVisitor(kind, out).visit(shared_from_this());
+  OpPartitionVisitor(kind).visit(shared_from_this(), out);
 }
 
 void AbsTerm::conjunctive_partition(TermVec & out, bool include_bvand)
@@ -350,7 +340,7 @@ void AbsTerm::disjunctive_partition(TermVec & out, bool include_bvor)
 void AbsTerm::get_matching_terms(UnorderedTermSet & out,
                                  bool (*matching_fun)(const Term & term))
 {
-  MatchingTermsVisitor(matching_fun, out).visit(shared_from_this());
+  MatchingTermsVisitor(matching_fun).visit(shared_from_this(), out);
 }
 
 void AbsTerm::get_free_symbolic_consts(UnorderedTermSet & out)
@@ -367,13 +357,13 @@ void AbsTerm::get_free_symbols(UnorderedTermSet & out)
 
 void AbsTerm::get_ops(std::unordered_set<Op> & out)
 {
-  OpsVisitor(out).visit(shared_from_this());
+  OpsVisitor().visit(shared_from_this(), out);
 }
 
 void AbsTerm::get_terms_with_ops(const std::unordered_set<Op::Kind> & ops,
                                  UnorderedTermSet & out)
 {
-  TermsWithOpsVisitor(ops, out).visit(shared_from_this());
+  TermsWithOpsVisitor(ops).visit(shared_from_this(), out);
 }
 
 bool AbsTerm::is_lit()
