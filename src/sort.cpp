@@ -197,7 +197,7 @@ std::string AbsSort::to_string() const
 
 namespace std {
 
-size_t hash<smt::Sort>::operator()(const smt::Sort & s) const
+std::size_t hash<smt::Sort>::operator()(const smt::Sort & s) const
 {
   return s ? s->hash() : 0;
 }

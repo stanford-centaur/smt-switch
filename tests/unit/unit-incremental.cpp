@@ -115,7 +115,8 @@ TEST_P(UnitIncrementalTests, PushMoreLevelsThanTheSolverTakes)
     GTEST_SKIP() << "This backend pushes one level at a time, so it takes "
                     "any number of levels, and pushing this many would not end";
   }
-  const uint64_t levels = uint64_t{ std::numeric_limits<uint32_t>::max() } + 2;
+  const std::uint64_t levels =
+      std::uint64_t{ std::numeric_limits<std::uint32_t>::max() } + 2;
   EXPECT_THROW(s->push(levels), IncorrectUsageException);
   EXPECT_EQ(s->get_context_level(), 0);
 }

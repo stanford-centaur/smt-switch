@@ -25,7 +25,7 @@ namespace smt::tests {
 namespace {
 
 /** How many values the sort holds, or 0 if it holds infinitely many. */
-uint64_t domain_size(const Sort & sort)
+std::uint64_t domain_size(const Sort & sort)
 {
   SortKind sk = sort->get_kind();
   if (sk == SortKind::BOOL)
@@ -36,7 +36,7 @@ uint64_t domain_size(const Sort & sort)
   // 64 or more would not fit the count below
   if (sk == SortKind::BV && sort->get_width() < 32)
   {
-    return uint64_t(1) << sort->get_width();
+    return std::uint64_t(1) << sort->get_width();
   }
   return 0;
 }
@@ -44,12 +44,12 @@ uint64_t domain_size(const Sort & sort)
 /** The product of the symbols' domain sizes, or 0 when some sort is infinite
  *  or the product exceeds `cap` and is not worth walking.
  */
-uint64_t assignment_count(const TermVec & symbols, uint64_t cap)
+std::uint64_t assignment_count(const TermVec & symbols, std::uint64_t cap)
 {
-  uint64_t total = 1;
+  std::uint64_t total = 1;
   for (const Term & symbol : symbols)
   {
-    uint64_t size = domain_size(symbol->get_sort());
+    std::uint64_t size = domain_size(symbol->get_sort());
     if (size == 0 || total > cap / size)
     {
       return 0;
@@ -62,14 +62,14 @@ uint64_t assignment_count(const TermVec & symbols, uint64_t cap)
 /** The `index`th assignment, counting each symbol's values in turn. */
 UnorderedTermMap assignment(const SmtSolver & solver,
                             const TermVec & symbols,
-                            uint64_t index)
+                            std::uint64_t index)
 {
   UnorderedTermMap values;
   for (const Term & symbol : symbols)
   {
     Sort sort = symbol->get_sort();
-    uint64_t size = domain_size(sort);
-    uint64_t value = index % size;
+    std::uint64_t size = domain_size(sort);
+    std::uint64_t value = index % size;
     index /= size;
     values[symbol] =
         sort->get_kind() == SortKind::BOOL
@@ -104,9 +104,9 @@ testing::AssertionResult round_trip_matches(const SolverConfiguration & config,
   read_back->get_free_symbolic_consts(symbol_set);
   TermVec symbols(symbol_set.begin(), symbol_set.end());
 
-  constexpr uint64_t cap = 1024;
-  uint64_t count = symbols.empty() ? 0 : assignment_count(symbols, cap);
-  for (uint64_t i = 0; i < count; i++)
+  constexpr std::uint64_t cap = 1024;
+  std::uint64_t count = symbols.empty() ? 0 : assignment_count(symbols, cap);
+  for (std::uint64_t i = 0; i < count; i++)
   {
     UnorderedTermMap values = assignment(solver, symbols, i);
     Term got = solver->substitute(read_back, values);

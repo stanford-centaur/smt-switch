@@ -73,7 +73,7 @@ Z3Term::Z3Term(const std::shared_ptr<Z3Context> & c, z3::func_decl zfunc)
 {
 }
 
-size_t Z3Term::hash() const
+std::size_t Z3Term::hash() const
 {
   if (!is_function)
   {
@@ -226,7 +226,7 @@ Op Z3Term::get_op() const
       case Z3_OP_ROTATE_LEFT: return Op(Op::Rotate_Left, decl_index(decl, 0));
       case Z3_OP_ROTATE_RIGHT: return Op(Op::Rotate_Right, decl_index(decl, 0));
       case Z3_OP_INT2BV: {
-        size_t out_width = decl.range().bv_size();
+        std::size_t out_width = decl.range().bv_size();
         return Op(Op::Int_To_BV, out_width);
       }
       case Z3_OP_BV2INT: return Op(Op::UBV_To_Int);
@@ -357,7 +357,7 @@ std::string Z3Term::get_symbol_name() const
   return name.str();
 }
 
-uint64_t Z3Term::to_int() const
+std::uint64_t Z3Term::to_int() const
 {
   if (!is_function && term.is_numeral())
   {
@@ -367,7 +367,7 @@ uint64_t Z3Term::to_int() const
     }
     // succeeds for integer values and for real values with an integral
     // value, if they fit
-    uint64_t res;
+    std::uint64_t res;
     if (term.is_arith() && term.is_numeral_u64(res))
     {
       return res;
@@ -378,7 +378,7 @@ uint64_t Z3Term::to_int() const
       + " to an unsigned integer: it is not a value that fits in 64 bits");
 }
 
-int64_t Z3Term::to_signed_int() const
+std::int64_t Z3Term::to_signed_int() const
 {
   if (!is_function && term.is_numeral())
   {
@@ -388,7 +388,7 @@ int64_t Z3Term::to_signed_int() const
     }
     // succeeds for integer values and for real values with an integral
     // value, if they fit
-    int64_t res;
+    std::int64_t res;
     if (term.is_arith() && term.is_numeral_i64(res))
     {
       return res;

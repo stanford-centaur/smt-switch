@@ -132,7 +132,7 @@ class PrintingBitVectorTests : public PrintingTests
     y = s->make_symbol("y", bvsort);
   }
 
-  Term make_bv(int64_t value) { return s->make_term(value, bvsort); }
+  Term make_bv(std::int64_t value) { return s->make_term(value, bvsort); }
 
   Sort bvsort;
   Term b, x, y;

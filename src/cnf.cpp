@@ -137,7 +137,7 @@ void to_dimacs(const Term & cnf, std::ostringstream & y)
   y << ptr;  // number of distinct symbols
   y << " ";
 
-  size_t sz = clauses.size();
+  std::size_t sz = clauses.size();
 
   y << sz;  // number of clauses
   y << "\n";
@@ -275,7 +275,7 @@ class TseitinTraversal : public IdentityWalker
     if (connective == Op::Xor)
     {
       Term acc = children[0];
-      for (size_t i = 1; i + 1 < children.size(); ++i)
+      for (std::size_t i = 1; i + 1 < children.size(); ++i)
       {
         Term step = give_symbolic_name();
         reduced.push_back({ step, Op::Xor, { acc, children[i] } });
@@ -435,7 +435,7 @@ class EliminateBooleanConstants : public IdentityWalker
         // chainable: the conjunction of each adjacent pair's equality
         TermVec children = cached_children();
         TermVec pairs;
-        for (size_t i = 0; i + 1 < children.size(); ++i)
+        for (std::size_t i = 0; i + 1 < children.size(); ++i)
         {
           pairs.push_back(simplify_equal(children[i], children[i + 1]));
         }
@@ -446,7 +446,7 @@ class EliminateBooleanConstants : public IdentityWalker
         // right associative
         TermVec children = cached_children();
         Term acc = children.back();
-        for (size_t i = children.size() - 1; i > 0; --i)
+        for (std::size_t i = children.size() - 1; i > 0; --i)
         {
           acc = simplify_implies(children[i - 1], acc);
         }

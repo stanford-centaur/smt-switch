@@ -131,25 +131,25 @@ namespace std {
 template <>
 struct hash<smt::Sort>
 {
-  size_t operator()(const smt::Sort & s) const;
+  std::size_t operator()(const smt::Sort & s) const;
 };
 
 template <>
 struct hash<smt::Term>
 {
-  size_t operator()(const smt::Term & t) const;
+  std::size_t operator()(const smt::Term & t) const;
 };
 
 template <>
 struct hash<smt::DatatypeConstructorDecl>
 {
-  size_t operator()(const smt::DatatypeConstructorDecl & d) const;
+  std::size_t operator()(const smt::DatatypeConstructorDecl & d) const;
 };
 
 template <>
 struct hash<smt::Datatype>
 {
-  size_t operator()(const smt::Datatype & d) const;
+  std::size_t operator()(const smt::Datatype & d) const;
 };
 }  // namespace std
 

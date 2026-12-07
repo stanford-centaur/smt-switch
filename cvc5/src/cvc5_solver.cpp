@@ -201,7 +201,7 @@ catch (cvc5::CVC5ApiException & e)
   rethrow_cvc5_error(e);
 }
 
-void Cvc5Solver::do_push(uint64_t num)
+void Cvc5Solver::do_push(std::uint64_t num)
 try
 {
   instance->solver.push(backend::narrow_levels(num));
@@ -211,7 +211,7 @@ catch (cvc5::CVC5ApiException & e)
   rethrow_cvc5_error(e);
 }
 
-void Cvc5Solver::do_pop(uint64_t num)
+void Cvc5Solver::do_pop(std::uint64_t num)
 try
 {
   instance->solver.pop(backend::narrow_levels(num));

@@ -43,7 +43,7 @@ class UnitUtilTests : public testing::Test,
     s = create_solver(GetParam());
 
     boolsort = s->make_sort(SortKind::BOOL);
-    for (size_t i = 0; i < 30; ++i)
+    for (std::size_t i = 0; i < 30; ++i)
     {
       symbols.push_back(s->make_symbol("x" + std::to_string(i), boolsort));
     }
@@ -88,7 +88,7 @@ class UnitUtilIntTests : public UnitUtilTests
 TEST_P(UnitUtilTests, ConjunctivePartition)
 {
   Term conjunction = symbols[0];
-  for (size_t j = 1; j < symbols.size(); ++j)
+  for (std::size_t j = 1; j < symbols.size(); ++j)
   {
     conjunction = s->make_term(Op::And, conjunction, symbols[j]);
   }
@@ -106,7 +106,7 @@ TEST_P(UnitUtilTests, ConjunctivePartition)
     // its own conjunct, though the order is not maintained
     ASSERT_EQ(symbols.size(), conjuncts.size());
     UnorderedTermSet conjuncts_set(conjuncts.begin(), conjuncts.end());
-    for (size_t j = 0; j < symbols.size(); ++j)
+    for (std::size_t j = 0; j < symbols.size(); ++j)
     {
       ASSERT_TRUE(conjuncts_set.find(symbols[j]) != conjuncts_set.end());
     }
@@ -117,7 +117,7 @@ TEST_P(UnitUtilTests, ConjunctivePartition)
   // any partition whose conjunction is the original, down to the one
   // conjunct that is the whole formula
   Term rebuilt = conjuncts[0];
-  for (size_t j = 1; j < conjuncts.size(); ++j)
+  for (std::size_t j = 1; j < conjuncts.size(); ++j)
   {
     rebuilt = s->make_term(Op::And, rebuilt, conjuncts[j]);
   }
@@ -134,7 +134,7 @@ TEST_P(UnitUtilTests, DisjunctivePartition)
   }
 
   Term disjunction = symbols[0];
-  for (size_t j = 1; j < symbols.size(); ++j)
+  for (std::size_t j = 1; j < symbols.size(); ++j)
   {
     disjunction = s->make_term(Op::Or, disjunction, symbols[j]);
   }
@@ -149,7 +149,7 @@ TEST_P(UnitUtilTests, DisjunctivePartition)
   // order not necessarily maintained
   UnorderedTermSet disjuncts_set(disjuncts.begin(), disjuncts.end());
 
-  for (size_t j = 0; j < symbols.size(); ++j)
+  for (std::size_t j = 0; j < symbols.size(); ++j)
   {
     ASSERT_TRUE(disjuncts_set.find(symbols[j]) != disjuncts_set.end());
   }

@@ -82,8 +82,8 @@ class Yices2Solver : public AbsSmtSolver, public Yices2TermBuilder
  protected:
   void do_assert(const Term & t) override;
   Result do_check_sat_assuming(const TermVec & assumptions) override;
-  void do_push(uint64_t num) override;
-  void do_pop(uint64_t num) override;
+  void do_push(std::uint64_t num) override;
+  void do_pop(std::uint64_t num) override;
   void do_reset() override;
   void do_reset_assertions() override;
 
@@ -95,8 +95,8 @@ class Yices2Solver : public AbsSmtSolver, public Yices2TermBuilder
   ctx_config_t * config;
 
   // workaround for: https://github.com/makaimann/smt-switch/issues/218
-  uint64_t pushes_after_unsat = 0;  ///< how many pushes after trivial unsat
-                                    ///< context status
+  std::uint64_t pushes_after_unsat = 0;  ///< how many pushes after trivial
+                                         ///< unsat context status
 
   backend::options::TimeLimit time_limit = {};  ///< zero means no limit
 

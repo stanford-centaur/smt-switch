@@ -67,7 +67,7 @@ class SmtLibScanner::Lexer : public smtlibFlexLexer
   smt::SmtLibParser::symbol_type smt::SmtLibScanner::Lexer::next_token()
 
 // The length of the token, as the location counts it. Some flex versions
-// declare yyleng as an int and others as a size_t. A token too long for
+// declare yyleng as an int and others as a std::size_t. A token too long for
 // the count would only misplace the columns of a later error.
 #define TOKEN_LENGTH \
   static_cast<smt::SmtLibParser::location_type::counter_type>(yyleng)

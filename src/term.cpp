@@ -432,7 +432,7 @@ bool AbsTerm::is_theory_atom()
 
 namespace std {
 
-size_t hash<smt::Term>::operator()(const smt::Term & t) const
+std::size_t hash<smt::Term>::operator()(const smt::Term & t) const
 {
   return t ? t->hash() : 0;
 }

@@ -41,10 +41,10 @@ class Z3Solver : public AbsSmtSolver
   // Declaring make_sort here at all would hide AbsTermBuilder's own overloads
   // from lookup on this type, so name them back in.
   using AbsSmtSolver::make_sort;
-  Sort make_sort(const std::string name, uint64_t arity) const override;
+  Sort make_sort(const std::string name, std::uint64_t arity) const override;
   Sort make_sort(const Sort & sort_con, const SortVec & sorts) const override;
   Sort make_sort(SortKind sk) const override;
-  Sort make_sort(SortKind sk, uint64_t size) const override;
+  Sort make_sort(SortKind sk, std::uint64_t size) const override;
   Sort make_sort(SortKind sk, const SortVec & sorts) const override;
   Sort make_sort(const DatatypeDecl & d) const override;
   SortVec make_datatype_sorts(
@@ -72,10 +72,10 @@ class Z3Solver : public AbsSmtSolver
   using AbsSmtSolver::make_term;
 
   Term make_term(bool b) const override;
-  Term make_term(int64_t i, const Sort & sort) const override;
+  Term make_term(std::int64_t i, const Sort & sort) const override;
   Term make_term(const std::string val,
                  const Sort & sort,
-                 uint64_t base = 10) const override;
+                 std::uint64_t base = 10) const override;
   Term make_term(const Term & val, const Sort & sort) const override;
   Term make_symbol(const std::string name, const Sort & sort) const override;
   Term get_symbol(const std::string & name) const override;
@@ -102,8 +102,8 @@ class Z3Solver : public AbsSmtSolver
  protected:
   void do_assert(const Term & t) override;
   Result do_check_sat_assuming(const TermVec & assumptions) override;
-  void do_push(uint64_t num) override;
-  void do_pop(uint64_t num) override;
+  void do_push(std::uint64_t num) override;
+  void do_pop(std::uint64_t num) override;
   void do_reset() override;
   void do_reset_assertions() override;
 

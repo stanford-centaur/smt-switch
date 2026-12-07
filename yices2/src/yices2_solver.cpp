@@ -113,7 +113,7 @@ Term term_from_yval(const Yices2Solver & solver,
   switch (node.node_tag)
   {
     case YVAL_BOOL: {
-      int32_t b = 0;
+      std::int32_t b = 0;
       if (yices_val_get_bool(model, &node, &b) < 0)
       {
         Yices2InstanceRef::throw_error();
@@ -121,23 +121,23 @@ Term term_from_yval(const Yices2Solver & solver,
       return solver.make_term(b != 0);
     }
     case YVAL_BV: {
-      uint32_t width = yices_val_bitsize(model, &node);
-      std::vector<int32_t> bits(width);
+      std::uint32_t width = yices_val_bitsize(model, &node);
+      std::vector<std::int32_t> bits(width);
       if (yices_val_get_bv(model, &node, bits.data()) < 0)
       {
         Yices2InstanceRef::throw_error();
       }
       // bits[0] is the low-order bit, so read the array back to front
       std::string digits;
-      for (uint32_t pos = width; pos > 0; pos--)
+      for (std::uint32_t pos = width; pos > 0; pos--)
       {
         digits += bits[pos - 1] ? '1' : '0';
       }
       return solver.make_term(digits, sort, 2);
     }
     case YVAL_RATIONAL: {
-      int64_t num = 0;
-      uint64_t den = 0;
+      std::int64_t num = 0;
+      std::uint64_t den = 0;
       if (yices_val_get_rational64(model, &node, &num, &den) < 0)
       {
         Yices2InstanceRef::throw_error();
@@ -343,8 +343,8 @@ Result Yices2Solver::do_check_sat_assuming(const TermVec & assumptions)
   }
 
   // Narrowed before the timer is claimed, which a throw would leave claimed
-  const uint32_t num_assumps =
-      backend::narrow<uint32_t>(y_assumps.size(), "a number of assumptions");
+  const std::uint32_t num_assumps = backend::narrow<std::uint32_t>(
+      y_assumps.size(), "a number of assumptions");
   timelimit_start();
   smt_status_t res = yices_check_context_with_assumptions(
       get_context().get(), NULL, num_assumps, y_assumps.data());
@@ -373,7 +373,7 @@ Result Yices2Solver::do_check_sat_assuming(const TermVec & assumptions)
   }
 }
 
-void Yices2Solver::do_push(uint64_t num)
+void Yices2Solver::do_push(std::uint64_t num)
 {
   if (yices_context_status(get_context().get()) == YICES_STATUS_UNSAT)
   {
@@ -382,12 +382,12 @@ void Yices2Solver::do_push(uint64_t num)
     return;
   }
 
-  for (size_t i = 0; i < num; ++i)
+  for (std::size_t i = 0; i < num; ++i)
   {
     if (yices_push(get_context().get()) < 0)
     {
       // undo the levels this call pushed before the refused one
-      for (size_t j = 0; j < i; ++j)
+      for (std::size_t j = 0; j < i; ++j)
       {
         yices_pop(get_context().get());
       }
@@ -397,9 +397,9 @@ void Yices2Solver::do_push(uint64_t num)
   scope_starts.insert(scope_starts.end(), num, assertions.size());
 }
 
-void Yices2Solver::do_pop(uint64_t num)
+void Yices2Solver::do_pop(std::uint64_t num)
 {
-  for (size_t i = 0; i < num; ++i)
+  for (std::size_t i = 0; i < num; ++i)
   {
     if (pushes_after_unsat)
     {
@@ -555,7 +555,7 @@ void Yices2Solver::get_unsat_assumptions(UnorderedTermSet & out) const
   }
   term_vector_t ycore;
   yices_init_term_vector(&ycore);
-  int32_t err_code = yices_get_unsat_core(ctx.get(), &ycore);
+  std::int32_t err_code = yices_get_unsat_core(ctx.get(), &ycore);
   // yices2 documentation: returns -1 if ctx status was not UNSAT
   if (err_code == -1)
   {

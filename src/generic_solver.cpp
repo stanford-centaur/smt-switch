@@ -1306,7 +1306,7 @@ SortVec GenericSolver::make_datatype_sorts(
   dt_sorts.reserve(datatypes.size());
   std::string names_text;
   std::string bodies_text;
-  for (size_t i = 0; i < datatypes.size(); ++i)
+  for (std::size_t i = 0; i < datatypes.size(); ++i)
   {
     auto curr_dt = datatypes[i];
     // The sort keeps copies of the constructors, so that a constructor
@@ -1345,7 +1345,7 @@ SortVec GenericSolver::make_datatype_sorts(
   std::string to_solver = "(";
   to_solver += smtlib::DECLARE_DATATYPE_STR;
   to_solver += " (" + names_text + ") (\n" + bodies_text + "))";
-  for (size_t i = 0; i < dt_sorts.size(); ++i)
+  for (std::size_t i = 0; i < dt_sorts.size(); ++i)
   {
     name_sort_map[dt_names[i]] = dt_sorts[i];
   }
@@ -1812,7 +1812,7 @@ Term GenericSolver::make_term(const Op op, const TermVec & terms) const
   }
   Sort sort = op.compute_sort(shared_from_this(), terms);
   std::string repr = "(" + op.to_string();
-  for (size_t i = 0; i < terms.size(); i++)
+  for (std::size_t i = 0; i < terms.size(); i++)
   {
     repr += " " + term_name(terms[i]);
   }

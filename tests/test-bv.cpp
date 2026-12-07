@@ -53,8 +53,8 @@ TEST_P(BVTests, to_int)
   Term x1 = s->make_symbol("x1", sort1);
   Term x2 = s->make_symbol("x2", sort2);
   s->check_sat();
-  uint64_t i1 = s->get_value(x1)->to_int();
-  uint64_t i2 = s->get_value(x2)->to_int();
+  std::uint64_t i1 = s->get_value(x1)->to_int();
+  std::uint64_t i2 = s->get_value(x2)->to_int();
   ASSERT_LE(i1, 1);
   ASSERT_LE(i2, 3);
 

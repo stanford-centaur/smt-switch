@@ -84,7 +84,7 @@ std::size_t Cvc5Datatype::get_num_constructors() const
 
 std::size_t Cvc5Datatype::get_num_selectors(std::string cons) const
 {
-  for (size_t i = 0; i != datatype.getNumConstructors(); i++)
+  for (std::size_t i = 0; i != datatype.getNumConstructors(); i++)
   {
     cvc5::DatatypeConstructor ct = datatype[i];
     if (ct.getName() == cons)
@@ -98,7 +98,7 @@ std::size_t Cvc5Datatype::get_num_selectors(std::string cons) const
 std::vector<std::string> Cvc5Datatype::get_constructor_names() const
 {
   std::vector<std::string> names;
-  for (size_t i = 0; i != datatype.getNumConstructors(); i++)
+  for (std::size_t i = 0; i != datatype.getNumConstructors(); i++)
   {
     names.push_back(datatype[i].getName());
   }
@@ -108,13 +108,13 @@ std::vector<std::string> Cvc5Datatype::get_constructor_names() const
 std::vector<std::string> Cvc5Datatype::get_selector_names(
     const std::string & cons) const
 {
-  for (size_t i = 0; i != datatype.getNumConstructors(); i++)
+  for (std::size_t i = 0; i != datatype.getNumConstructors(); i++)
   {
     cvc5::DatatypeConstructor ct = datatype[i];
     if (ct.getName() == cons)
     {
       std::vector<std::string> names;
-      for (size_t j = 0; j != ct.getNumSelectors(); j++)
+      for (std::size_t j = 0; j != ct.getNumSelectors(); j++)
       {
         names.push_back(ct[j].getName());
       }
@@ -127,14 +127,14 @@ std::vector<std::string> Cvc5Datatype::get_selector_names(
 Sort Cvc5Datatype::get_selector_sort(const std::string & cons,
                                      const std::string & sel) const
 {
-  for (size_t i = 0; i != datatype.getNumConstructors(); i++)
+  for (std::size_t i = 0; i != datatype.getNumConstructors(); i++)
   {
     cvc5::DatatypeConstructor ct = datatype[i];
     if (ct.getName() != cons)
     {
       continue;
     }
-    for (size_t j = 0; j != ct.getNumSelectors(); j++)
+    for (std::size_t j = 0; j != ct.getNumSelectors(); j++)
     {
       if (ct[j].getName() == sel)
       {

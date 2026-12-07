@@ -146,7 +146,7 @@ Result MsatInterpolator::compute_seq_interpolants(const TermVec & formulae,
   }
 
   // count how many assertions can be reused, unless reuse is off
-  size_t num_reused = 0;
+  std::size_t num_reused = 0;
   while (incremental_mode && num_reused < last_itp_query_assertions_.size()
          && num_reused < formulae.size()
          && last_itp_query_assertions_.at(num_reused)
@@ -163,7 +163,7 @@ Result MsatInterpolator::compute_seq_interpolants(const TermVec & formulae,
   }
   else
   {
-    for (size_t i = num_reused; i < last_itp_query_assertions_.size(); ++i)
+    for (std::size_t i = num_reused; i < last_itp_query_assertions_.size(); ++i)
     {
       if (msat_pop_backtrack_point(*env))
       {
@@ -180,7 +180,7 @@ Result MsatInterpolator::compute_seq_interpolants(const TermVec & formulae,
   last_itp_query_assertions_.reserve(formulae.size());
 
   // add new assertions from formulas
-  for (size_t k = num_reused; k < formulae.size(); ++k)
+  for (std::size_t k = num_reused; k < formulae.size(); ++k)
   {
     // Add a new interpolation group and a new backtrack point
     // then push the formula.
@@ -215,7 +215,7 @@ Result MsatInterpolator::compute_seq_interpolants(const TermVec & formulae,
   }
 
   std::string failure;
-  for (size_t i = 1; i < itp_grps_.size(); ++i)
+  for (std::size_t i = 1; i < itp_grps_.size(); ++i)
   {
     msat_term mI = msat_get_interpolant(*env, itp_grps_.data(), i);
     if (MSAT_ERROR_TERM(mI))

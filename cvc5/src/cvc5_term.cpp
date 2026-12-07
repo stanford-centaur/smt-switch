@@ -467,7 +467,7 @@ std::string Cvc5Term::get_symbol_name() const
   return term.getSymbol();
 }
 
-uint64_t Cvc5Term::to_int() const
+std::uint64_t Cvc5Term::to_int() const
 {
   if (term.isBitVectorValue())
   {
@@ -483,7 +483,7 @@ uint64_t Cvc5Term::to_int() const
       + " to an unsigned integer: it is not a value that fits in 64 bits");
 }
 
-int64_t Cvc5Term::to_signed_int() const
+std::int64_t Cvc5Term::to_signed_int() const
 {
   if (term.isBitVectorValue())
   {

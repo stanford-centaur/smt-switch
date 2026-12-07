@@ -58,7 +58,7 @@ class BzlaInterpolator : public AbsSmtInterpolator, public BzlaTermBuilder
   // the method does not guarantee that the assertions are in the correct order)
   mutable TermVec last_itp_query_assertions = {};
   std::string dump_queries_prefix = "";
-  mutable uint32_t itp_query_count = 0;
+  mutable std::uint32_t itp_query_count = 0;
 };
 
 using BzlaInterpolatingSolver [[deprecated("use BzlaInterpolator")]] =

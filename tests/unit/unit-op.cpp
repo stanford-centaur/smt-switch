@@ -33,8 +33,8 @@ namespace {
 
 GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(UnitOpKindTests);
 class UnitOpKindTests : public testing::Test,
-                        // passing the operator kind as a size_t
-                        public testing::WithParamInterface<size_t>
+                        // passing the operator kind as a std::size_t
+                        public testing::WithParamInterface<std::size_t>
 {
  protected:
   /** The Op of the kind under test, with as many indices as it takes */
@@ -310,7 +310,7 @@ TEST_P(UnitTests, MultiArgFun)
 
   TermVec args1{ f };
   TermVec args2{ f };
-  for (size_t i = 0; i < 7; i++)
+  for (std::size_t i = 0; i < 7; i++)
   {
     args1.push_back(s->make_symbol("x" + std::to_string(i), bvsort));
     args2.push_back(s->make_symbol("y" + std::to_string(i), bvsort));
@@ -326,7 +326,7 @@ TEST_P(UnitTests, MultiArgFun)
 
 INSTANTIATE_TEST_SUITE_P(ParameterizedOpKind,
                          UnitOpKindTests,
-                         testing::Range(size_t{ 1 }, Op::num_kinds));
+                         testing::Range(std::size_t{ 1 }, Op::num_kinds));
 
 INSTANTIATE_TEST_SUITE_P(
     ParameterizedSolverUnit,

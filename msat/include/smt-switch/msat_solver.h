@@ -45,7 +45,7 @@ class MsatSolver : public AbsSmtSolver, public MsatTermBuilder
    */
   void set_logic(const std::string logic_name) override;
   Result check_sat() override;
-  uint64_t get_context_level() const override;
+  std::uint64_t get_context_level() const override;
   Term get_value(const Term & t) const override;
   UnorderedTermMap get_array_values(const Term & arr,
                                     Term & out_const_base) const override;
@@ -54,15 +54,15 @@ class MsatSolver : public AbsSmtSolver, public MsatTermBuilder
   void dump_smt2(std::string filename) const override;
 
   // Getters and setters for advanced use / testing
-  size_t max_assump_clauses() const;
+  std::size_t max_assump_clauses() const;
 
-  void set_max_assump_clauses(size_t m);
+  void set_max_assump_clauses(std::size_t m);
 
  protected:
   void do_assert(const Term & t) override;
   Result do_check_sat_assuming(const TermVec & assumptions) override;
-  void do_push(uint64_t num) override;
-  void do_pop(uint64_t num) override;
+  void do_push(std::uint64_t num) override;
+  void do_pop(std::uint64_t num) override;
   void do_reset() override;
   void do_reset_assertions() override;
 
@@ -70,20 +70,20 @@ class MsatSolver : public AbsSmtSolver, public MsatTermBuilder
 
   // for matching the generic check_sat_assuming interface which allows
   // arbitrary formulas rather than just (negated) boolean constants
-  std::unordered_map<size_t, msat_term>
+  std::unordered_map<std::size_t, msat_term>
       assumption_map_ = {};  ///< maps msat_term labels to assumptions
   std::vector<msat_term>
       base_assertions_ = {};  ///< assertions at context level 0
                               ///< to be re-added after resetting to clear old
                               ///< clauses added for assumptions
-  size_t num_assump_clauses_ = 0;      ///< counts how many assumption clauses
-                                       ///< are added
-  size_t max_assump_clauses_ = 10000;  ///< number of assumption clauses before
-                                       ///< clearing them
-  bool last_query_assuming = true;     ///< set to true if last query was
-                                       ///< check-sat-assuming (as opposed to
-                                       ///< just check-sat), whose labels the
-                                       ///< unsat assumptions are read from
+  std::size_t num_assump_clauses_ = 0;  ///< counts how many assumption clauses
+                                        ///< are added
+  std::size_t max_assump_clauses_ = 10000;  ///< number of assumption clauses
+                                            ///< before clearing them
+  bool last_query_assuming = true;          ///< set to true if last query was
+                                    ///< check-sat-assuming (as opposed to
+                                    ///< just check-sat), whose labels the
+                                    ///< unsat assumptions are read from
   bool last_unsat = false;  ///< whether the last check answered unsat, the
                             ///< only answer unsat assumptions follow
 

@@ -55,7 +55,7 @@ bool is_congruence(msat_env e, msat_term t)
 /** The modulus n of a congruence t1 = t2 mod n
  *  @throws NotImplementedException if n does not fit in an op index
  */
-uint64_t congruence_modulus(const MsatEnv & e, msat_term t)
+std::uint64_t congruence_modulus(const MsatEnv & e, msat_term t)
 {
   mpz_t modulus;
   mpz_init(modulus);
@@ -66,7 +66,7 @@ uint64_t congruence_modulus(const MsatEnv & e, msat_term t)
         "MathSAT tagged a term as a congruence but gave no modulus for it");
   }
   bool fits = mpz_fits_ulong_p(modulus);
-  uint64_t res = fits ? mpz_get_ui(modulus) : 0;
+  std::uint64_t res = fits ? mpz_get_ui(modulus) : 0;
   mpz_clear(modulus);
   if (!fits)
   {
@@ -121,16 +121,16 @@ MsatTerm::MsatTerm(const std::shared_ptr<MsatEnv> & e, msat_decl d)
 {
 }
 
-size_t MsatTerm::hash() const
+std::size_t MsatTerm::hash() const
 {
   // MathSAT numbers terms per environment, so mix in the environment, as
   // compare checks it
-  size_t h = std::hash<MsatEnv *>{}(env.get());
+  std::size_t h = std::hash<MsatEnv *>{}(env.get());
   backend::hash_combine(h, get_id());
   return h;
 }
 
-size_t MsatTerm::get_id() const
+std::size_t MsatTerm::get_id() const
 {
   if (!is_uf)
   {
@@ -344,8 +344,8 @@ Op MsatTerm::get_op() const
   }
   else
   {
-    size_t idx0;
-    size_t idx1;
+    std::size_t idx0;
+    std::size_t idx1;
     if (msat_term_is_bv_extract(*env, term, &idx0, &idx1))
     {
       return Op(Op::Extract, idx0, idx1);
@@ -385,9 +385,9 @@ Sort MsatTerm::get_sort() const
   {
     // need to reconstruct the function type
     std::vector<msat_type> param_types;
-    size_t arity = msat_decl_get_arity(decl);
+    std::size_t arity = msat_decl_get_arity(decl);
     param_types.reserve(arity);
-    for (size_t i = 0; i < arity; i++)
+    for (std::size_t i = 0; i < arity; i++)
     {
       param_types.push_back(msat_decl_get_arg_type(decl, i));
     }
@@ -528,7 +528,7 @@ std::string MsatTerm::get_symbol_name() const
   return decl_name(is_uf ? decl : msat_term_get_decl(term));
 }
 
-uint64_t MsatTerm::to_int() const
+std::uint64_t MsatTerm::to_int() const
 {
   if (!is_uf && msat_is_bv_type(*env, msat_term_get_type(term), nullptr))
   {
@@ -537,7 +537,7 @@ uint64_t MsatTerm::to_int() const
   return smtlib::int_to_uint64(number_to_text(*env, term, is_uf));
 }
 
-int64_t MsatTerm::to_signed_int() const
+std::int64_t MsatTerm::to_signed_int() const
 {
   if (!is_uf && msat_is_bv_type(*env, msat_term_get_type(term), nullptr))
   {
@@ -548,7 +548,7 @@ int64_t MsatTerm::to_signed_int() const
 
 std::string MsatTerm::to_bits() const
 {
-  size_t width = 0;
+  std::size_t width = 0;
   if (is_uf || !msat_is_bv_type(*env, msat_term_get_type(term), &width)
       || !msat_term_is_number(*env, term))
   {
@@ -559,7 +559,7 @@ std::string MsatTerm::to_bits() const
   mpq_init(value);
   msat_term_to_number(*env, term, value);
   std::string bits(width, '0');
-  for (size_t i = 0; i < width; ++i)
+  for (std::size_t i = 0; i < width; ++i)
   {
     if (mpz_tstbit(mpq_numref(value), i))
     {

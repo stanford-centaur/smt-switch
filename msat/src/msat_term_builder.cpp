@@ -179,7 +179,7 @@ msat_term ext_msat_make_bv_smod(msat_env e, msat_term s, msat_term t)
   //                (bvadd u t)
   //                (bvneg u))))))))
 
-  size_t width;
+  std::size_t width;
   if (!msat_is_bv_type(e, msat_term_get_type(s), &width))
   {
     throw IncorrectUsageException("Expecting a bit-vector type in bvsmod");
@@ -272,14 +272,15 @@ msat_term ext_msat_make_uf(msat_env e,
  *  first, are words, as AbsSmtSolver::bv_value_to_words gives them
  */
 msat_term make_bv_value(msat_env e,
-                        const std::vector<uint32_t> & words,
-                        uint64_t width)
+                        const std::vector<std::uint32_t> & words,
+                        std::uint64_t width)
 {
   // msat_make_bv_number reads a string far more slowly
   mpz_t value;
   mpz_init(value);
   // the lowest word first, each in the machine's byte order
-  mpz_import(value, words.size(), -1, sizeof(uint32_t), 0, 0, words.data());
+  mpz_import(
+      value, words.size(), -1, sizeof(std::uint32_t), 0, 0, words.data());
   msat_term res = msat_make_bv_mpz_number(e, value, width);
   mpz_clear(value);
   return res;
@@ -291,7 +292,7 @@ msat_term make_bv_value(msat_env e,
  *          arguments
  *  @throws NotImplementedException otherwise
  */
-[[noreturn]] void throw_unsupported(const Op & op, size_t num_args)
+[[noreturn]] void throw_unsupported(const Op & op, std::size_t num_args)
 {
   const auto arity = op.arity();
   if (num_args < arity.first || num_args > arity.second)
@@ -440,7 +441,8 @@ msat_term binary_term(msat_env e, const Op & op, msat_term a, msat_term b)
 
 MsatTermBuilder::MsatTermBuilder() = default;
 
-Sort MsatTermBuilder::make_sort(const std::string name, uint64_t arity) const
+Sort MsatTermBuilder::make_sort(const std::string name,
+                                std::uint64_t arity) const
 {
   // an instance of a sort constructor is an uninterpreted MathSAT type of an
   // internal name, which a user sort of that name would be
@@ -503,7 +505,7 @@ Sort MsatTermBuilder::make_sort(SortKind sk) const
   }
 }
 
-Sort MsatTermBuilder::make_sort(SortKind sk, uint64_t size) const
+Sort MsatTermBuilder::make_sort(SortKind sk, std::uint64_t size) const
 {
   const std::shared_ptr<MsatEnv> & env = env_wrapper_.get_env();
   if (sk == SortKind::BV)
@@ -528,12 +530,12 @@ Sort MsatTermBuilder::make_sort(SortKind sk, const SortVec & sorts) const
     }
 
     // arity is one less, because last sort is return sort
-    size_t arity = sorts.size() - 1;
+    std::size_t arity = sorts.size() - 1;
 
     std::vector<msat_type> msorts;
     msorts.reserve(arity);
     msat_type msort;
-    for (size_t i = 0; i < arity; i++)
+    for (std::size_t i = 0; i < arity; i++)
     {
       msort = get_msat_sort(sorts[i])->get_msat_type();
       if (msat_is_bool_type(*env, msort))
@@ -579,7 +581,7 @@ Term MsatTermBuilder::make_term(bool b) const
   }
 }
 
-Term MsatTermBuilder::make_term(int64_t i, const Sort & sort) const
+Term MsatTermBuilder::make_term(std::int64_t i, const Sort & sort) const
 {
   const std::shared_ptr<MsatEnv> & env = env_wrapper_.get_env();
   try
@@ -625,7 +627,7 @@ Term MsatTermBuilder::make_term(int64_t i, const Sort & sort) const
 
 Term MsatTermBuilder::make_term(const std::string val,
                                 const Sort & sort,
-                                uint64_t base) const
+                                std::uint64_t base) const
 {
   const std::shared_ptr<MsatEnv> & env = env_wrapper_.get_env();
   try
@@ -772,7 +774,7 @@ Term MsatTermBuilder::make_param(const std::string name,
 Term MsatTermBuilder::make_term(Op op, const TermVec & terms) const
 {
   const std::shared_ptr<MsatEnv> & env = env_wrapper_.get_env();
-  size_t size = terms.size();
+  std::size_t size = terms.size();
   if (!size)
   {
     throw IncorrectUsageException("Can't apply " + op.to_string()

@@ -241,14 +241,14 @@ Sort BoolectorTerm::get_sort() const
   boolector_copy_sort(btor->get(), s);
   if (boolector_is_bitvec_sort(btor->get(), s))
   {
-    uint64_t width = boolector_bitvec_sort_get_width(btor->get(), s);
+    std::uint64_t width = boolector_bitvec_sort_get_width(btor->get(), s);
     sort = std::make_shared<BoolectorBVSort>(btor, s, width);
   }
   // a unary function has the sort of the matching array, so ask the node
   else if (boolector_is_array(btor->get(), node))
   {
-    uint32_t idxwidth = boolector_get_index_width(btor->get(), node);
-    uint32_t elemwidth = boolector_get_width(btor->get(), node);
+    std::uint32_t idxwidth = boolector_get_index_width(btor->get(), node);
+    std::uint32_t elemwidth = boolector_get_width(btor->get(), node);
     // Note: Boolector does not support multidimensional arrays
     std::shared_ptr<BoolectorSortBase> idxsort =
         std::make_shared<BoolectorBVSort>(
@@ -261,7 +261,8 @@ Sort BoolectorTerm::get_sort() const
   else if (boolector_is_fun_sort(btor->get(), s))
   {
     BoolectorSort bcds = boolector_fun_get_codomain_sort(btor->get(), node);
-    uint64_t bcds_width = boolector_bitvec_sort_get_width(btor->get(), bcds);
+    std::uint64_t bcds_width =
+        boolector_bitvec_sort_get_width(btor->get(), bcds);
     // increment reference counter for the sort
     boolector_copy_sort(btor->get(), bcds);
     Sort cds = std::make_shared<BoolectorBVSort>(btor, bcds, bcds_width);
@@ -276,7 +277,7 @@ Sort BoolectorTerm::get_sort() const
         btor_sort_fun_get_domain(btor->get(), BTOR_IMPORT_BOOLECTOR_SORT(s)));
     while (btor_iter_tuple_sort_has_next(&it))
     {
-      uint32_t bds_width =
+      std::uint32_t bds_width =
           btor_sort_bv_get_width(btor->get(), btor_iter_tuple_sort_next(&it));
       domain_sorts.push_back(std::make_shared<BoolectorBVSort>(
           btor, boolector_bitvec_sort(btor->get(), bds_width), bds_width));
@@ -369,7 +370,7 @@ std::string BoolectorTerm::to_string() const
     // just print smt-lib
     // won't necessarily use symbol names (might use auxiliary variables)
     char * cres = nullptr;
-    size_t size = 0;
+    std::size_t size = 0;
     FILE * stream = open_memstream(&cres, &size);
     if (!stream)
     {
@@ -430,9 +431,12 @@ std::string BoolectorTerm::get_symbol_name() const
   return btor_node_get_symbol(btor->get(), BTOR_IMPORT_BOOLECTOR_NODE(node));
 }
 
-uint64_t BoolectorTerm::to_int() const { return bits_to_uint64(to_bits()); }
+std::uint64_t BoolectorTerm::to_int() const
+{
+  return bits_to_uint64(to_bits());
+}
 
-int64_t BoolectorTerm::to_signed_int() const
+std::int64_t BoolectorTerm::to_signed_int() const
 {
   return bits_to_int64(to_bits());
 }
@@ -498,7 +502,7 @@ std::string BoolectorTerm::print_value_as(SortKind sk) const
   BoolectorSort s = boolector_get_sort(btor->get(), node);
   if (boolector_is_bitvec_sort(btor->get(), s))
   {
-    uint64_t width = boolector_get_width(btor->get(), node);
+    std::uint64_t width = boolector_get_width(btor->get(), node);
     if (width == 1 && sk == SortKind::BOOL)
     {
       if (const_to_bits(btor->get(), simplified_node()) == "1")
@@ -568,8 +572,8 @@ void BoolectorTerm::collect_children() const
   }
 
   // don't expose the parameter node of the lambda -- start at 1 instead of 0
-  size_t start_idx = is_const_array() ? 1 : 0;
-  size_t i = 0;
+  std::size_t start_idx = is_const_array() ? 1 : 0;
+  std::size_t i = 0;
   for (BtorNode * tmp : bn->e)
   {
     if (i == bn->arity)

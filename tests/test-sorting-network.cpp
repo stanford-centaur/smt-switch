@@ -28,7 +28,7 @@ namespace {
 GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(SortingNetworkTests);
 class SortingNetworkTests : public testing::Test,
                             public testing::WithParamInterface<
-                                std::tuple<SolverConfiguration, size_t>>
+                                std::tuple<SolverConfiguration, std::size_t>>
 {
  protected:
   void SetUp() override
@@ -39,7 +39,7 @@ class SortingNetworkTests : public testing::Test,
     solver->set_opt("produce-models", "true");
     solver->set_opt("incremental", "true");
     boolsort = solver->make_sort(SortKind::BOOL);
-    for (size_t i = 0; i < NUM_VARS; ++i)
+    for (std::size_t i = 0; i < NUM_VARS; ++i)
     {
       boolvec.push_back(solver->make_symbol("b" + std::to_string(i), boolsort));
     }
@@ -47,7 +47,7 @@ class SortingNetworkTests : public testing::Test,
   SmtSolver solver;
   Sort boolsort;
   TermVec boolvec;
-  size_t NUM_VARS;
+  std::size_t NUM_VARS;
 };
 
 TEST_P(SortingNetworkTests, TestSortingNetwork)
@@ -56,7 +56,7 @@ TEST_P(SortingNetworkTests, TestSortingNetwork)
   TermVec sorted = sn.sorting_network(boolvec);
 
   // Test each possible return value
-  for (size_t num_true = 0; num_true <= NUM_VARS; ++num_true)
+  for (std::size_t num_true = 0; num_true <= NUM_VARS; ++num_true)
   {
     solver->push();
     if (num_true)
@@ -73,7 +73,7 @@ TEST_P(SortingNetworkTests, TestSortingNetwork)
 
     solver->check_sat();
 
-    size_t counted_true = 0;
+    std::size_t counted_true = 0;
     std::string model = "\n";
     Term val;
     for (const auto & bb : boolvec)

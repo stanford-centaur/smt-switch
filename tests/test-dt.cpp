@@ -283,7 +283,7 @@ TEST_P(Datatypes, NamesReachEveryComponent)
         s->get_constructor(treesort, con)->get_sort()->get_domain_sorts();
     std::vector<std::string> selectors = dt->get_selector_names(con);
     ASSERT_EQ(domain.size(), selectors.size()) << con;
-    for (size_t i = 0; i < selectors.size(); ++i)
+    for (std::size_t i = 0; i < selectors.size(); ++i)
     {
       Sort selsort = s->get_selector(treesort, con, selectors[i])
                          ->get_sort()
@@ -428,7 +428,7 @@ TEST_P(Datatypes, MakeDatatypeSortsMakesEach)
   }
   auto sorts = s->make_datatype_sorts(decls);
   ASSERT_EQ(sorts.size(), 3u);
-  for (size_t i = 0; i < sorts.size(); ++i)
+  for (std::size_t i = 0; i < sorts.size(); ++i)
   {
     auto name = decls[i]->get_name();
     auto dt = sorts[i]->get_datatype();

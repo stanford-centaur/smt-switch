@@ -51,18 +51,18 @@ class TimeLimitTests : public testing::Test,
     // Bitwuzla ties a sort to the solver that made it, so each solver has to
     // build its own rather than share one from the fixture.
     Sort bvsort = solver->make_sort(SortKind::BV, bv_width);
-    size_t num_vars = (size_t{ 1 } << bv_width) + 1;
+    std::size_t num_vars = (std::size_t{ 1 } << bv_width) + 1;
     TermVec vars;
     vars.reserve(num_vars);
-    for (size_t i = 0; i < num_vars; ++i)
+    for (std::size_t i = 0; i < num_vars; ++i)
     {
       vars.push_back(solver->make_symbol("x" + std::to_string(i), bvsort));
     }
 
     solver->push();
-    for (size_t i = 0; i < num_vars - 1; ++i)
+    for (std::size_t i = 0; i < num_vars - 1; ++i)
     {
-      for (size_t j = i + 1; j < num_vars; ++j)
+      for (std::size_t j = i + 1; j < num_vars; ++j)
       {
         solver->assert_formula(
             solver->make_term(Op::Distinct, vars[i], vars[j]));
@@ -72,7 +72,7 @@ class TimeLimitTests : public testing::Test,
   }
 
   SmtSolver s;
-  uint64_t bv_width = 6;
+  std::uint64_t bv_width = 6;
   // Each hard check waits out the whole limit, so keep it short.
   double time_limit = 0.1;
 };
@@ -139,14 +139,14 @@ TEST_P(TimeLimitTests, ResetDropsTimeLimit)
   Sort bvsort = s->make_sort(SortKind::BV, 3);
   Term holes = s->make_term(6, bvsort);
   TermVec vars;
-  for (size_t i = 0; i < 7; ++i)
+  for (std::size_t i = 0; i < 7; ++i)
   {
     vars.push_back(s->make_symbol("x" + std::to_string(i), bvsort));
     s->assert_formula(s->make_term(Op::BVUlt, vars.back(), holes));
   }
-  for (size_t i = 0; i < vars.size(); ++i)
+  for (std::size_t i = 0; i < vars.size(); ++i)
   {
-    for (size_t j = i + 1; j < vars.size(); ++j)
+    for (std::size_t j = i + 1; j < vars.size(); ++j)
     {
       s->assert_formula(s->make_term(Op::Distinct, vars[i], vars[j]));
     }

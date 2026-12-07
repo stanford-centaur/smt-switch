@@ -307,7 +307,7 @@ namespace std {
 template <>
 struct hash<smt::Op>
 {
-  size_t operator()(const smt::Op o) const;
+  std::size_t operator()(const smt::Op o) const;
 };
 }  // namespace std
 

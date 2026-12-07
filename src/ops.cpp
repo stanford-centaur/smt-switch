@@ -342,11 +342,11 @@ std::ostream & operator<<(std::ostream & output, const Op o)
 
 namespace std {
 
-size_t hash<smt::Op>::operator()(const smt::Op o) const
+std::size_t hash<smt::Op>::operator()(const smt::Op o) const
 {
   // the kind and the indices, which == compares
-  size_t h = hash<smt::Op::Kind>{}(o.kind());
-  for (uint64_t index : o.indices)
+  std::size_t h = hash<smt::Op::Kind>{}(o.kind());
+  for (std::uint64_t index : o.indices)
   {
     smt::backend::hash_combine(h, index);
   }
