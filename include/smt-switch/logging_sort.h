@@ -59,7 +59,7 @@ class BVLoggingSort : public LoggingSort
  public:
   BVLoggingSort(Sort s, std::uint64_t w);
 
-  typedef LoggingSort super;
+  using super = LoggingSort;
 
   std::uint64_t get_width() const override;
 
@@ -72,7 +72,7 @@ class ArrayLoggingSort : public LoggingSort
  public:
   ArrayLoggingSort(Sort s, Sort idxsort, Sort esort);
 
-  typedef LoggingSort super;
+  using super = LoggingSort;
 
   Sort get_indexsort() const override;
   Sort get_elemsort() const override;
@@ -87,7 +87,7 @@ class FunctionLoggingSort : public LoggingSort
  public:
   FunctionLoggingSort(Sort s, SortVec sorts, Sort rsort);
 
-  typedef LoggingSort super;
+  using super = LoggingSort;
 
   SortVec get_domain_sorts() const override;
   Sort get_codomain_sort() const override;
@@ -103,7 +103,7 @@ class UninterpretedLoggingSort : public LoggingSort
   UninterpretedLoggingSort(Sort s, std::string n, std::uint64_t a);
   UninterpretedLoggingSort(Sort s, Sort sort_con, const SortVec & sorts);
 
-  typedef LoggingSort super;
+  using super = LoggingSort;
 
   std::string get_uninterpreted_name() const override;
   std::size_t get_arity() const override;
@@ -122,7 +122,7 @@ class DatatypeLoggingSort : public LoggingSort
  public:
   DatatypeLoggingSort(Sort s, std::shared_ptr<LoggingDatatypeDecl> d);
 
-  typedef LoggingSort super;
+  using super = LoggingSort;
 
   Datatype get_datatype() const override;
 
@@ -142,7 +142,7 @@ class DatatypeComponentLoggingSort : public LoggingSort
                                SortVec domain,
                                Sort codomain);
 
-  typedef LoggingSort super;
+  using super = LoggingSort;
 
   SortVec get_domain_sorts() const override;
   Sort get_codomain_sort() const override;

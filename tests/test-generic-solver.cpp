@@ -138,7 +138,7 @@ constexpr unsigned int buffer_size_min = 2;
 constexpr unsigned int buffer_size_max = 256;
 
 // (solver binary, buffer size)
-typedef std::tuple<solvers::Kind, unsigned int> GenericSolverParam;
+using GenericSolverParam = std::tuple<solvers::Kind, unsigned int>;
 
 /** Every buffer size for each available binary that passes the filter. A
  *  built solver without an executable is left out of every suite.

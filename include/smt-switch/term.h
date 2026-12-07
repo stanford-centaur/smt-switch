@@ -205,16 +205,16 @@ class AbsTerm : public internal::SharedBase<AbsTerm>
 class TermIter
 {
  public:
-  // typedefs for marking as an input iterator
+  // aliases for marking as an input iterator
   // based on iterator_traits:
   // https://en.cppreference.com/w/cpp/iterator/iterator_traits
   // used by the compiler for statements such as:
   // TermVec children(term->begin(), term->end())
-  typedef Term value_type;
-  typedef std::ptrdiff_t difference_type;
-  typedef Term * pointer;
-  typedef Term & reference;
-  typedef std::input_iterator_tag iterator_category;
+  using value_type = Term;
+  using difference_type = std::ptrdiff_t;
+  using pointer = Term *;
+  using reference = Term &;
+  using iterator_category = std::input_iterator_tag;
 
   TermIter() = default;
   TermIter(const TermIter & other) = default;

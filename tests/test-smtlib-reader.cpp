@@ -98,7 +98,7 @@ std::vector<std::string> inputs_in(const std::string & directory)
 }
 
 // (configuration, input, whether the reader is strict)
-typedef std::tuple<SolverConfiguration, std::string, bool> ReaderInput;
+using ReaderInput = std::tuple<SolverConfiguration, std::string, bool>;
 
 std::string reader_input_name(const testing::TestParamInfo<ReaderInput> & info)
 {
