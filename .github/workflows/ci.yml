@@ -32,6 +32,29 @@ jobs:
           CHECK_NAME: &passed-check CI passed
           GH_TOKEN: ${{ github.token }}
         run: ci-scripts/check-queue-tested.sh
+  lint:
+    needs: queue
+    if: needs.queue.outputs.tested != 'true'
+    name: Lint and check formatting
+    runs-on: ubuntu-slim
+    # Run tombi against pinned schemas rather than whatever schemastore serves
+    # today, so a schema change cannot alter a result here on its own.
+    # TOMBI_OFFLINE only takes true or false; anything else is an error.
+    env:
+      TOMBI_OFFLINE: "true"
+      TOMBI_CACHE_HOME: ${{ github.workspace }}/.tombi-cache
+    steps:
+      - name: Check out project source
+        uses: actions/checkout@v7
+      # prek is a drop-in replacement for pre-commit that reads the same
+      # .pre-commit-config.yaml. It runs
+      # `prek run --show-diff-on-failure --color=always --all-files` and caches
+      # the hook environments between runs, both by default.
+      #
+      # Pin to an exact version: as of v3 this action no longer publishes
+      # moving `v3`/`v3.0` tags.
+      - name: Run the pre-commit hooks
+        uses: j178/prek-action@v3.1.2
   # Outputs the list of solvers that we can test here and marks the ones that
   # have builds missing from the cache.
   plan:
@@ -279,7 +302,7 @@ jobs:
   # Names of matrix jobs are different when skipped (no runner name), so they
   # cannot be added to the list of required checks. This one is used instead.
   passed:
-    needs: [queue, base, full]
+    needs: [queue, lint, base, full]
     if: ${{ !cancelled() }}
     name: *passed-check
     runs-on: ubuntu-slim
