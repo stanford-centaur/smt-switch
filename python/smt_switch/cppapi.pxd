@@ -124,7 +124,7 @@ cdef extern from "smt-switch/term_builder.h" namespace "smt":
         c_Term make_param(const string & name, const c_Sort & sort) except +
         c_Term make_term(const c_Op op, const c_TermVec & terms) except +
         c_Term substitute(
-            const c_Term term, const c_UnorderedTermMap & substitution_map
+            const c_Term & term, const c_UnorderedTermMap & substitution_map
         ) except +
 
 

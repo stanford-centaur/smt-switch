@@ -92,7 +92,7 @@ class GenericDatatype : public AbsDatatype
   // 'self-selector'. A self selector holds no sort until this function
   // is called, when the datatype's sort is created, to give the
   // datatype's copy of it the datatype sort.
-  void change_sort_of_selector(const Sort new_sort);
+  void change_sort_of_selector(const Sort & new_sort);
   std::hash<std::string> str_hash = {};
 
  protected:

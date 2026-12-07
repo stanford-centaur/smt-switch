@@ -95,7 +95,7 @@ bool operator<(const Sort & s1, const Sort & s2);
 bool operator>(const Sort & s1, const Sort & s2);
 bool operator<=(const Sort & s1, const Sort & s2);
 bool operator>=(const Sort & s1, const Sort & s2);
-std::ostream & operator<<(std::ostream & output, const Sort s);
+std::ostream & operator<<(std::ostream & output, const Sort & s);
 
 bool operator==(const Term & t1, const Term & t2);
 bool operator!=(const Term & t1, const Term & t2);
@@ -103,7 +103,7 @@ bool operator<(const Term & t1, const Term & t2);
 bool operator>(const Term & t1, const Term & t2);
 bool operator<=(const Term & t1, const Term & t2);
 bool operator>=(const Term & t1, const Term & t2);
-std::ostream & operator<<(std::ostream & output, const Term t);
+std::ostream & operator<<(std::ostream & output, const Term & t);
 
 bool operator==(const DatatypeConstructorDecl & d1,
                 const DatatypeConstructorDecl & d2);

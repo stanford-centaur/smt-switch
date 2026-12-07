@@ -341,7 +341,7 @@ Term BzlaTermBuilder::make_term(Op op, const TermVec & terms) const
 }
 
 Term BzlaTermBuilder::substitute(
-    const Term term, const UnorderedTermMap & substitution_map) const
+    const Term & term, const UnorderedTermMap & substitution_map) const
 try
 {
   bitwuzla::Term bterm = bzla_term(term);

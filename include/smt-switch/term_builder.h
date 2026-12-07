@@ -44,14 +44,14 @@ class AbsTermBuilder
    * @param sk the SortKind (BOOL, INT, REAL)
    * @return a Sort object
    */
-  virtual Sort make_sort(const SortKind sk) const = 0;
+  virtual Sort make_sort(SortKind sk) const = 0;
 
   /** Create a sort
    * @param sk the SortKind (BV)
    * @param size (e.g. bitvector width for BV SortKind)
    * @return a Sort object
    */
-  virtual Sort make_sort(const SortKind sk, std::uint64_t size) const = 0;
+  virtual Sort make_sort(SortKind sk, std::uint64_t size) const = 0;
 
   /** Create a sort from sort parameters
    * @param sk the SortKind (ARRAY, FUNCTION)
@@ -61,7 +61,7 @@ class AbsTermBuilder
    * This is the overload a backend implements; the one taking the sorts as
    * separate arguments below is a shorthand for it.
    */
-  virtual Sort make_sort(const SortKind sk, const SortVec & sorts) const = 0;
+  virtual Sort make_sort(SortKind sk, const SortVec & sorts) const = 0;
 
   /** Shorthand for make_sort(sk, SortVec{ sort1, sorts... })
    * e.g. make_sort(ARRAY, index, element) or make_sort(FUNCTION, d1, d2, cod)
@@ -202,7 +202,7 @@ class AbsTermBuilder
    * This is the overload a backend implements; the one taking the children
    * as separate arguments below is a shorthand for it.
    */
-  virtual Term make_term(const Op op, const TermVec & terms) const = 0;
+  virtual Term make_term(Op op, const TermVec & terms) const = 0;
 
   /** Shorthand for make_term(op, TermVec{ t, ts... })
    * e.g. make_term(Not, a), make_term(Equal, a, b) or make_term(And, a, b, c)
@@ -306,7 +306,7 @@ class AbsTermBuilder
    * @throws NotImplementedException for a key other than a symbol or param
    *         where the solver's terms need not contain it as built
    */
-  virtual Term substitute(const Term term,
+  virtual Term substitute(const Term & term,
                           const UnorderedTermMap & substitution_map) const;
 
   /** substitute applied to each of terms

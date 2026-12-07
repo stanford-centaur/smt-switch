@@ -82,9 +82,9 @@ class GenericSolver : public AbsSmtSolver
   // from lookup on this type, so name them back in.
   using AbsSmtSolver::make_sort;
   Sort make_sort(const std::string & name, std::uint64_t arity) const override;
-  Sort make_sort(const SortKind sk) const override;
-  Sort make_sort(const SortKind sk, std::uint64_t size) const override;
-  Sort make_sort(const SortKind sk, const SortVec & sorts) const override;
+  Sort make_sort(SortKind sk) const override;
+  Sort make_sort(SortKind sk, std::uint64_t size) const override;
+  Sort make_sort(SortKind sk, const SortVec & sorts) const override;
   Sort make_sort(const Sort & sort_con, const SortVec & sorts) const override;
   Sort make_sort(const DatatypeDecl & d) const override;
 
@@ -120,7 +120,7 @@ class GenericSolver : public AbsSmtSolver
   Term make_symbol(const std::string & name, const Sort & sort) const override;
   Term get_symbol(const std::string & name) const override;
   Term make_param(const std::string & name, const Sort & sort) const override;
-  Term make_term(const Op op, const TermVec & terms) const override;
+  Term make_term(Op op, const TermVec & terms) const override;
   Term get_value(const Term & t) const override;
   UnorderedTermMap get_array_values(const Term & arr,
                                     Term & out_const_base) const override;

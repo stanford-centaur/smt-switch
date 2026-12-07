@@ -103,7 +103,7 @@ bool operator>(const Term & t1, const Term & t2) { return t2 < t1; }
 bool operator<=(const Term & t1, const Term & t2) { return !(t2 < t1); }
 bool operator>=(const Term & t1, const Term & t2) { return !(t1 < t2); }
 
-std::ostream & operator<<(std::ostream & output, const Term t)
+std::ostream & operator<<(std::ostream & output, const Term & t)
 {
   output << (t ? t->to_string() : "null");
   return output;

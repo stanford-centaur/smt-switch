@@ -280,7 +280,7 @@ This function goes through every selector in the datatype and if
 finalized is set to false, it replaces the previously stored sort
 with new_sort
  */
-void GenericDatatype::change_sort_of_selector(const Sort new_sort)
+void GenericDatatype::change_sort_of_selector(const Sort & new_sort)
 {
   // For every constructor
   for (unsigned int i = 0; i < cons_decl_vector.size(); ++i)

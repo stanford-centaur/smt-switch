@@ -86,7 +86,7 @@ class TermTranslator
    *  @param sk the expected SortKind of the transferred term
    *  @return a term belonging to this solver
    */
-  Term transfer_term(const Term & term, const SortKind sk);
+  Term transfer_term(const Term & term, SortKind sk);
 
   /* Returns reference to cache -- can be used to populate with symbols */
   UnorderedTermMap & get_cache();
@@ -101,7 +101,7 @@ class TermTranslator
    *  @param sort the sort from the original solver (transfer_sort is called)
    *  @return a term with the given value
    */
-  Term value_from_smt2(const std::string & val, const Sort sort);
+  Term value_from_smt2(const std::string & val, const Sort & sort);
 
   /** translates an smtlib representation of a const rational "(/ a b)"
    *  into a infix-style representation of a const rational "a / b"

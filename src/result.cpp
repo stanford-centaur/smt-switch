@@ -60,7 +60,7 @@ std::string Result::to_string() const
                           + std::to_string(static_cast<int>(kind_)));
 }
 
-std::ostream & operator<<(std::ostream & output, const Result r)
+std::ostream & operator<<(std::ostream & output, const Result & r)
 {
   output << r.to_string();
   return output;
