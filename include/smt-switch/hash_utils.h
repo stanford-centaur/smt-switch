@@ -23,7 +23,7 @@ namespace smt::backend {
 template <class T>
 void hash_combine(std::size_t & h, const T & v)
 {
-  h ^= std::hash<T>{}(v) + 0x9e3779b9 + (h << 6) + (h >> 2);
+  h ^= std::hash<T>{}(v) + 0x9e3779b9 + (h << 6U) + (h >> 2U);
 }
 
 }  // namespace smt::backend

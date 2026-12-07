@@ -101,14 +101,13 @@ std::int64_t to_twos_complement(std::uint64_t value, std::uint64_t width)
   {
     return 0;
   }
-  const std::uint64_t sign_bit = std::uint64_t(1) << (width - 1);
+  const std::uint64_t sign_bit = 1ULL << (width - 1);
   if ((value & sign_bit) == 0)
   {
     return static_cast<std::int64_t>(value);
   }
   // the value is 2^width - magnitude; 2^64 wraps around to 0
-  const std::uint64_t two_to_width =
-      width == 64 ? 0 : (std::uint64_t(1) << width);
+  const std::uint64_t two_to_width = width == 64 ? 0 : (1ULL << width);
   const std::uint64_t magnitude = two_to_width - value;
   if (magnitude == sign_bit)
   {
@@ -149,7 +148,7 @@ std::uint64_t low_64_bits(const std::string & bits, const std::string & s)
   std::uint64_t value = 0;
   for (std::string::size_type i = high; i < bits.size(); ++i)
   {
-    value = (value << 1) | static_cast<std::uint64_t>(bits[i] - '0');
+    value = (value << 1U) | static_cast<std::uint64_t>(bits[i] - '0');
   }
   return value;
 }
@@ -169,7 +168,7 @@ std::int64_t low_64_bits_signed(const std::string & bits, const std::string & s)
   std::uint64_t value = 0;
   for (std::string::size_type i = high; i < bits.size(); ++i)
   {
-    value = (value << 1) | static_cast<std::uint64_t>(bits[i] - '0');
+    value = (value << 1U) | static_cast<std::uint64_t>(bits[i] - '0');
   }
   return to_twos_complement(value, bits.size() - high);
 }
@@ -258,7 +257,7 @@ std::vector<std::uint32_t> value_words(const std::string & val,
     // each digit is a whole number of bits, so shift them in from the last
     // digit on
     unsigned digit_bits = 0;
-    while ((std::uint64_t{ 1 } << digit_bits) < base)
+    while ((1ULL << digit_bits) < base)
     {
       ++digit_bits;
     }
@@ -277,7 +276,7 @@ std::vector<std::uint32_t> value_words(const std::string & val,
       if (pending_bits >= 32)
       {
         words.push_back(static_cast<std::uint32_t>(pending));
-        pending >>= 32;
+        pending >>= 32U;
         pending_bits -= 32;
       }
     }
@@ -325,7 +324,7 @@ std::vector<std::uint32_t> value_words(const std::string & val,
       {
         std::uint64_t current = word * scale + carry;
         word = static_cast<std::uint32_t>(current);
-        carry = current >> 32;
+        carry = current >> 32U;
       }
       if (carry)
       {
@@ -346,7 +345,7 @@ std::vector<std::uint32_t> value_words(const std::string & val,
   if (!words.empty())
   {
     magnitude_bits = 32 * (words.size() - 1);
-    for (std::uint32_t top = words.back(); top; top >>= 1)
+    for (std::uint32_t top = words.back(); top; top >>= 1U)
     {
       ++magnitude_bits;
     }
@@ -373,7 +372,7 @@ std::vector<std::uint32_t> value_words(const std::string & val,
     {
       std::uint64_t current = std::uint64_t{ ~word } + carry;
       word = static_cast<std::uint32_t>(current);
-      carry = current >> 32;
+      carry = current >> 32U;
     }
   }
   // clear the bits above width, which the two's complement sets
@@ -448,7 +447,7 @@ std::uint64_t AbsTermBuilder::bv_value_to_uint64(const std::string & val,
     // the one value of width 0
     return 0;
   }
-  return words.size() > 1 ? std::uint64_t{ words[1] } << 32 | words[0]
+  return words.size() > 1 ? std::uint64_t{ words[1] } << 32U | words[0]
                           : words[0];
 }
 
@@ -555,7 +554,7 @@ std::string AbsTermBuilder::bv_value_to_bits(const std::string & val,
   std::string bits(width, '0');
   for (std::uint64_t i = 0; i < width; ++i)
   {
-    if ((words[i / 32] >> (i % 32)) & 1)
+    if ((words[i / 32] >> (i % 32)) & 1U)
     {
       bits[width - 1 - i] = '1';
     }
@@ -626,7 +625,7 @@ std::string bv_to_bits(const std::string & s)
       }
       for (unsigned i = 4; i-- > 0;)
       {
-        bits.push_back((d >> i) & 1 ? '1' : '0');
+        bits.push_back((d >> i) & 1U ? '1' : '0');
       }
     }
   }
@@ -660,7 +659,7 @@ std::string bv_to_bits(const std::string & s)
     bits.assign(width, '0');
     for (std::uint64_t i = 0; i < width; ++i)
     {
-      if ((words[i / 32] >> (i % 32)) & 1)
+      if ((words[i / 32] >> (i % 32)) & 1U)
       {
         bits[width - 1 - i] = '1';
       }

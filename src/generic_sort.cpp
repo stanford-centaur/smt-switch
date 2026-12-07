@@ -94,10 +94,6 @@ std::string GenericSort::compute_string() const
       return result + ")";
     }
   }
-  else if (get_kind() == SortKind::UNINTERPRETED_CONS)
-  {
-    return get_uninterpreted_name();
-  }
   else if (get_kind() == SortKind::DATATYPE)
   {
     // A placeholder from GenericSort(std::string) knows only the name it was
@@ -109,7 +105,8 @@ std::string GenericSort::compute_string() const
     }
     return get_generic_datatype()->get_name();
   }
-  else if (get_kind() == SortKind::CONSTRUCTOR
+  else if (get_kind() == SortKind::UNINTERPRETED_CONS
+           || get_kind() == SortKind::CONSTRUCTOR
            || get_kind() == SortKind::SELECTOR
            || get_kind() == SortKind::TESTER)
   {

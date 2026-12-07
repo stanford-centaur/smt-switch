@@ -249,7 +249,7 @@ Op Yices2Term::get_op() const
       }
       return num_children(term) == 1 ? Op(Op::Pow) : Op(Op::Mult);
     case YICES_UPDATE_TERM: return Op(Op::Store);
-    case YICES_TUPLE_TERM: no_smt_switch_op(term);
+    case YICES_TUPLE_TERM:
     case YICES_FORALL_TERM: no_smt_switch_op(term);
     case YICES_LAMBDA_TERM: return Op();
     case YICES_BV_ARRAY: {
@@ -265,7 +265,7 @@ Op Yices2Term::get_op() const
       // own is the Ite that widens it.
       return num_children(term) == 1 ? Op(Op::Ite) : Op(Op::Concat);
     }
-    case YICES_ARITH_ROOT_ATOM: no_smt_switch_op(term);
+    case YICES_ARITH_ROOT_ATOM:
     case YICES_CEIL: no_smt_switch_op(term);
     case YICES_FLOOR: return Op(Op::To_Int);
     case YICES_IS_INT_ATOM: return Op(Op::Is_Int);
@@ -276,12 +276,12 @@ Op Yices2Term::get_op() const
     // it reads as that bit compared against one
     case YICES_BIT_TERM: return Op(Op::Equal);
     // atomic terms
-    case YICES_BOOL_CONSTANT: return Op();
+    case YICES_BOOL_CONSTANT:
     case YICES_ARITH_CONSTANT: return Op();
     case YICES_ARITH_FF_CONSTANT: no_smt_switch_op(term);
-    case YICES_BV_CONSTANT: return Op();
-    case YICES_SCALAR_CONSTANT: return Op();
-    case YICES_VARIABLE: return Op();
+    case YICES_BV_CONSTANT:
+    case YICES_SCALAR_CONSTANT:
+    case YICES_VARIABLE:
     case YICES_UNINTERPRETED_TERM: return Op();
     // reported for a term that is not valid, which this one is
     case YICES_CONSTRUCTOR_ERROR: Yices2InstanceRef::throw_error();
@@ -585,14 +585,12 @@ Term Yices2Term::get_child(std::size_t i) const
                        : yices_power(component, exponent);
     }
   }
-  else if (yices_term_constructor(term) == YICES_LAMBDA_TERM)
+  else if (yices_term_constructor(term) == YICES_LAMBDA_TERM
+           || yices_term_constructor(term) == YICES_DIVIDES_ATOM)
   {
-    // the body, after the bound variable Yices lists first
-    ret_term = yices_term_child(term, 1);
-  }
-  else if (yices_term_constructor(term) == YICES_DIVIDES_ATOM)
-  {
-    // the dividend, after the divisor that get_op reads as the index
+    // a lambda's body, after the bound variable Yices lists first, or a
+    // divisibility atom's dividend, after the divisor get_op reads as the
+    // index
     ret_term = yices_term_child(term, 1);
   }
   else if (yices_term_constructor(term) == YICES_BIT_TERM)

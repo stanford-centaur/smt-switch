@@ -120,8 +120,12 @@ class PrintingBitVectorTests : public PrintingTests
   void SetUp() override
   {
     PrintingTests::SetUp();
+    set_options();
     make_symbols();
   }
+
+  // Sets the options a test needs, which must come before the logic
+  virtual void set_options() {}
 
   void make_symbols()
   {
@@ -219,11 +223,9 @@ GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(PrintingUnsatCoreTests);
 class PrintingUnsatCoreTests : public PrintingBitVectorTests
 {
  protected:
-  void SetUp() override
+  void set_options() override
   {
-    PrintingTests::SetUp();
     s->set_opt("produce-unsat-assumptions", "true");
-    make_symbols();
   }
 };
 

@@ -297,7 +297,12 @@ std::string BzlaTerm::get_param_name() const
   {
     throw IncorrectUsageException("Only a param has a param name");
   }
-  return term.symbol().value();
+  auto name = term.symbol();
+  if (!name)
+  {
+    throw SolverException("Bitwuzla gave a param without a name");
+  }
+  return *name;
 }
 
 std::string BzlaTerm::get_selector_name() const
@@ -312,7 +317,12 @@ std::string BzlaTerm::get_symbol_name() const
     throw IncorrectUsageException(
         "Only a symbol that is not a param has a symbol name");
   }
-  return term.symbol().value();
+  auto name = term.symbol();
+  if (!name)
+  {
+    throw SolverException("Bitwuzla gave a symbol without a name");
+  }
+  return *name;
 }
 
 std::uint64_t BzlaTerm::to_int() const { return bits_to_uint64(to_bits()); }

@@ -57,12 +57,14 @@ class GenericSolver : public AbsSmtSolver
    * backstop against a solver that has stopped talking to us rather than
    * a solving budget, so far longer than any command needs.
    */
-  static const std::chrono::milliseconds default_response_timeout;
+  static constexpr std::chrono::milliseconds default_response_timeout =
+      std::chrono::hours(1);
 
   /** Passed as `timeout` to wait indefinitely, giving up the
    * deadlock protection. Negative, because no real timeout can be.
    */
-  static const std::chrono::milliseconds no_response_timeout;
+  static constexpr std::chrono::milliseconds no_response_timeout =
+      std::chrono::milliseconds(-1);
 
   /** `timeout` bounds how long one command may go unanswered;
    * `no_response_timeout` waits forever.

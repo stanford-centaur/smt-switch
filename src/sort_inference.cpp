@@ -223,16 +223,8 @@ bool check_store_sorts(const SortVec & sorts)
     return false;
   }
 
-  if (sorts[1] != arrsort->get_indexsort())
-  {
-    return false;
-  }
-  else if (sorts[2] != arrsort->get_elemsort())
-  {
-    return false;
-  }
-
-  return true;
+  return sorts[1] == arrsort->get_indexsort()
+         && sorts[2] == arrsort->get_elemsort();
 }
 
 /** Checks if the sorts are well-sorted for a substring operator
@@ -253,16 +245,8 @@ bool check_substr_sorts(const SortVec & sorts)
     return false;
   }
 
-  if (sorts[1]->get_kind() != SortKind::INT)
-  {
-    return false;
-  }
-  else if (sorts[2]->get_kind() != SortKind::INT)
-  {
-    return false;
-  }
-
-  return true;
+  return sorts[1]->get_kind() == SortKind::INT
+         && sorts[2]->get_kind() == SortKind::INT;
 }
 
 /** Checks if the sorts are well-sorted for a char at operator
@@ -309,16 +293,8 @@ bool check_indexof_sorts(const SortVec & sorts)
     return false;
   }
 
-  if (sorts[1]->get_kind() != SortKind::STRING)
-  {
-    return false;
-  }
-  else if (sorts[2]->get_kind() != SortKind::INT)
-  {
-    return false;
-  }
-
-  return true;
+  return sorts[1]->get_kind() == SortKind::STRING
+         && sorts[2]->get_kind() == SortKind::INT;
 }
 
 bool bool_sorts(const SortVec & sorts)

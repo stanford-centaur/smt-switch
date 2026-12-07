@@ -655,7 +655,7 @@ Term Z3Solver::make_term(const std::string & val,
       std::valarray<bool> bits(false, width);
       for (std::uint64_t i = 0; i < width; ++i)
       {
-        bits[i] = (words[i / 32] >> (i % 32)) & 1;
+        bits[i] = (words[i / 32] >> (i % 32)) & 1U;
       }
       z_term = ctx->bv_val(backend::narrow_width(width), &bits[0]);
     }

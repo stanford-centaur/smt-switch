@@ -569,13 +569,13 @@ class ToCnf : public testing::Test,
   // CNF must agree with the formula under every assignment to p, q and r
   void expect_same_answer_per_assignment(const Term & formula, const Term & cnf)
   {
-    for (int bits = 0; bits < 8; ++bits)
+    for (unsigned bits = 0; bits < 8; ++bits)
     {
       TermVec assumptions{ formula };
       for (std::size_t i = 0; i < 3; ++i)
       {
         Term v = TermVec{ p, q, r }[i];
-        assumptions.push_back((bits >> i) & 1 ? v : s->make_term(Op::Not, v));
+        assumptions.push_back((bits >> i) & 1U ? v : s->make_term(Op::Not, v));
       }
       bool formula_is_sat = s->check_sat_assuming(assumptions).is_sat();
       assumptions[0] = cnf;

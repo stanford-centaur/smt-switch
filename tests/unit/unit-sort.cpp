@@ -245,7 +245,7 @@ TEST_P(UnitSortTests, SortParams)
 
 TEST_P(UnitSortTests, WidthAbove32Bits)
 {
-  constexpr std::uint64_t width = std::uint64_t{ 1 } << 32;
+  constexpr std::uint64_t width = 1ULL << 32U;
   solvers::Kind kind = GetParam().solver_kind;
   if (kind == solvers::BTOR || kind == solvers::CVC5 || kind == solvers::YICES2
       || kind == solvers::Z3)

@@ -36,7 +36,7 @@ std::uint64_t domain_size(const Sort & sort)
   // 64 or more would not fit the count below
   if (sk == SortKind::BV && sort->get_width() < 32)
   {
-    return std::uint64_t(1) << sort->get_width();
+    return 1ULL << sort->get_width();
   }
   return 0;
 }

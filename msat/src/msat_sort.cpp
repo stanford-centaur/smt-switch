@@ -242,12 +242,8 @@ SortKind MsatSort::get_kind() const
   {
     return SortKind::FUNCTION;
   }
-  else if (msat_is_fp_type(env->get(), type, nullptr, nullptr))
-  {
-    throw NotImplementedException(
-        "Floating-point sorts are not implemented for MathSAT");
-  }
-  else if (msat_is_fp_roundingmode_type(env->get(), type))
+  else if (msat_is_fp_type(env->get(), type, nullptr, nullptr)
+           || msat_is_fp_roundingmode_type(env->get(), type))
   {
     throw NotImplementedException(
         "Floating-point sorts are not implemented for MathSAT");
