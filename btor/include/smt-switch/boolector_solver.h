@@ -74,8 +74,8 @@ class BoolectorSolver : public AbsSmtSolver
   // getters for solver-specific objects
   // for interacting with third-party Boolector-specific software
 
-  /** @return the Boolector instance, which the handle keeps alive; after
-   *  reset() or this solver's destruction it is one this solver no longer
+  /** @return the Boolector instance, which the returned pointer keeps alive;
+   *  after reset() or this solver's destruction it is one this solver no longer
    *  uses, and queries on it run without this solver's time limit
    */
   std::shared_ptr<Btor> get_btor();

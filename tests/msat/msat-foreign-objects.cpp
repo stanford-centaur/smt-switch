@@ -1,5 +1,5 @@
 /*!
- * \file msat-foreign-handle.cpp
+ * \file msat-foreign-objects.cpp
  * \brief Tests that MathSAT refuses, and tells apart, terms and sorts from
  *        another environment
  * \author Áron Ricardo Perez-Lopez
@@ -30,7 +30,7 @@ namespace smt::tests {
 
 namespace {
 
-TEST(MsatForeignHandle, AnotherSolversTermsRefused)
+TEST(MsatForeignObjects, AnotherSolversTermsRefused)
 {
   SmtSolver s = MsatSolverFactory::create(false);
   s->set_opt("produce-models", "true");
@@ -58,7 +58,7 @@ TEST(MsatForeignHandle, AnotherSolversTermsRefused)
   EXPECT_THROW(s->get_value(y), IncorrectUsageException);
 }
 
-TEST(MsatForeignHandle, AnotherSolversAssertionRefused)
+TEST(MsatForeignObjects, AnotherSolversAssertionRefused)
 {
   SmtSolver s = MsatSolverFactory::create(false);
   SmtSolver other = MsatSolverFactory::create(false);
@@ -71,7 +71,7 @@ TEST(MsatForeignHandle, AnotherSolversAssertionRefused)
   EXPECT_TRUE(s->check_sat().is_sat());
 }
 
-TEST(MsatForeignHandle, AnotherSolversSortsRefused)
+TEST(MsatForeignObjects, AnotherSolversSortsRefused)
 {
   SmtSolver s = MsatSolverFactory::create(false);
   SmtSolver other = MsatSolverFactory::create(false);
@@ -91,7 +91,7 @@ TEST(MsatForeignHandle, AnotherSolversSortsRefused)
                IncorrectUsageException);
 }
 
-TEST(MsatForeignHandle, HandlesFromBeforeResetRefused)
+TEST(MsatForeignObjects, ObjectsFromBeforeResetRefused)
 {
   SmtSolver s = MsatSolverFactory::create(false);
   Sort bv8 = s->make_sort(SortKind::BV, 8);
@@ -103,7 +103,7 @@ TEST(MsatForeignHandle, HandlesFromBeforeResetRefused)
   EXPECT_THROW(s->make_symbol("y", bv8), IncorrectUsageException);
 }
 
-TEST(MsatForeignHandle, AnotherInterpolatorsTermsRefused)
+TEST(MsatForeignObjects, AnotherInterpolatorsTermsRefused)
 {
   SmtInterpolator itp = MsatSolverFactory::create_interpolator();
   SmtInterpolator other = MsatSolverFactory::create_interpolator();
@@ -124,7 +124,7 @@ TEST(MsatForeignHandle, AnotherInterpolatorsTermsRefused)
   EXPECT_TRUE(itp->get_interpolant(a, b, out_I).is_unsat());
 }
 
-TEST(MsatForeignHandle, AnotherSolversTermNotEqual)
+TEST(MsatForeignObjects, AnotherSolversTermNotEqual)
 {
   SmtSolver s = MsatSolverFactory::create(false);
   SmtSolver other = MsatSolverFactory::create(false);
@@ -135,7 +135,7 @@ TEST(MsatForeignHandle, AnotherSolversTermNotEqual)
   EXPECT_NE(b, a);
 }
 
-TEST(MsatForeignHandle, AnotherSolversSortNotEqual)
+TEST(MsatForeignObjects, AnotherSolversSortNotEqual)
 {
   SmtSolver s = MsatSolverFactory::create(false);
   SmtSolver other = MsatSolverFactory::create(false);

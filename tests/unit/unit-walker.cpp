@@ -282,7 +282,7 @@ TEST_P(UnitWalkerTests, FunSubstitution)
   EXPECT_EQ(fy, iw.visit(fx));
 }
 
-TEST_P(UnitWalkerTests, OutlivesTheHandleItWasMadeWith)
+TEST_P(UnitWalkerTests, KeepsOwnSolverPointer)
 {
   Term x = s->make_symbol("x", bvsort);
   Term xp1 = s->make_term(Op::BVAdd, x, s->make_term(1, bvsort));
@@ -293,8 +293,8 @@ TEST_P(UnitWalkerTests, OutlivesTheHandleItWasMadeWith)
   UnorderedTermMap subs({ { x, y } });
   std::unique_ptr<IdentityWalker> iw;
   {
-    SmtSolver handle = s;
-    iw = std::make_unique<IdentityWalker>(handle, false, &subs);
+    SmtSolver copy = s;
+    iw = std::make_unique<IdentityWalker>(copy, false, &subs);
   }
   // rebuilding x + 1 as y + 1 makes the term through the walker's solver
   EXPECT_EQ(yp1, iw->visit(xp1));

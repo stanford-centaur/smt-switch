@@ -205,14 +205,14 @@ BoolectorSolver::BoolectorSolver()
 
 BoolectorSolver::~BoolectorSolver()
 {
-  // a handle from get_btor() can outlive this solver, so its instance must
-  // not call back into it
+  // the instance get_btor() returns can outlive this solver, so it must not
+  // call back into it
   boolector_set_term(btor->get(), nullptr, nullptr);
 }
 
 std::shared_ptr<Btor> BoolectorSolver::get_btor()
 {
-  // shares ownership of the instance, so the handle keeps it alive
+  // shares ownership of the instance, so the returned pointer keeps it alive
   return std::shared_ptr<Btor>(btor, btor->get());
 }
 
@@ -895,7 +895,7 @@ void BoolectorSolver::do_reset()
   // forget the symbols, so that their names can be declared again; terms
   // still held from before keep the old instance alive
   symbol_table.clear();
-  // a handle from get_btor() keeps the old instance, which then runs
+  // a pointer get_btor() returned keeps the old instance, which then runs
   // without this solver's time limit
   boolector_set_term(btor->get(), nullptr, nullptr);
   btor = std::make_shared<BoolectorInstance>();

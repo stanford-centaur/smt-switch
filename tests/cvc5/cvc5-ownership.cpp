@@ -1,13 +1,13 @@
 /*!
- * \file cvc5-handle.cpp
- * \brief Tests that handles from get_cvc5_solver() and get_term_manager()
- *        outlive what they came from
+ * \file cvc5-ownership.cpp
+ * \brief Tests that what get_cvc5_solver() and get_term_manager() return
+ *        outlives what it came from
  * \author Áron Ricardo Perez-Lopez
  * \date 2026
  * \copyright See the LICENSE file in the top-level source directory.
  *
  * get_cvc5_solver() and get_term_manager() share the cvc5 solver and term
- * manager with the caller, so handles taken before reset() or before the
+ * manager with the caller, so pointers taken before reset() or before the
  * solver is destroyed still work afterwards.
  */
 #include <cvc5/cvc5.h>
@@ -32,23 +32,23 @@ cvc5::Result solve_on(cvc5::TermManager & tm, cvc5::Solver & s)
   return s.checkSat();
 }
 
-TEST(Cvc5Handle, UsableAfterReset)
+TEST(Cvc5Ownership, UsableAfterReset)
 {
   auto s = std::make_shared<Cvc5Solver>();
   std::shared_ptr<cvc5::TermManager> tm = s->get_term_manager();
-  std::shared_ptr<cvc5::Solver> handle = s->get_cvc5_solver();
+  std::shared_ptr<cvc5::Solver> cvc5_solver = s->get_cvc5_solver();
   s->reset();
-  EXPECT_NE(s->get_cvc5_solver(), handle);
-  EXPECT_TRUE(solve_on(*tm, *handle).isSat());
+  EXPECT_NE(s->get_cvc5_solver(), cvc5_solver);
+  EXPECT_TRUE(solve_on(*tm, *cvc5_solver).isSat());
 }
 
-TEST(Cvc5Handle, UsableAfterDestruction)
+TEST(Cvc5Ownership, UsableAfterDestruction)
 {
   auto s = std::make_shared<Cvc5Solver>();
   std::shared_ptr<cvc5::TermManager> tm = s->get_term_manager();
-  std::shared_ptr<cvc5::Solver> handle = s->get_cvc5_solver();
+  std::shared_ptr<cvc5::Solver> cvc5_solver = s->get_cvc5_solver();
   s.reset();
-  EXPECT_TRUE(solve_on(*tm, *handle).isSat());
+  EXPECT_TRUE(solve_on(*tm, *cvc5_solver).isSat());
 }
 
 }  // namespace

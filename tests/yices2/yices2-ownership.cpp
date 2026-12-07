@@ -1,12 +1,13 @@
 /*!
- * \file yices2-handle.cpp
- * \brief Tests that a handle from get_context() outlives what it came from
+ * \file yices2-ownership.cpp
+ * \brief Tests that the context get_context() returns outlives what it came
+ *        from
  * \author Áron Ricardo Perez-Lopez
  * \date 2026
  * \copyright See the LICENSE file in the top-level source directory.
  *
  * get_context() shares the Yices2 context with the caller, along with the
- * Yices instance it lives in, so a handle taken before reset() or before the
+ * Yices instance it lives in, so a pointer taken before reset() or before the
  * solver is destroyed still works afterwards.
  */
 #include <gmp.h>  // IWYU pragma: keep (required by yices.h)
@@ -31,21 +32,21 @@ smt_status_t solve_on(context_t * c)
   return yices_check_context(c, nullptr);
 }
 
-TEST(Yices2Handle, UsableAfterReset)
+TEST(Yices2Ownership, UsableAfterReset)
 {
   auto s = std::make_shared<Yices2Solver>();
-  std::shared_ptr<context_t> handle = s->get_context();
+  std::shared_ptr<context_t> context = s->get_context();
   s->reset();
-  EXPECT_NE(s->get_context(), handle);
-  EXPECT_EQ(solve_on(handle.get()), YICES_STATUS_SAT);
+  EXPECT_NE(s->get_context(), context);
+  EXPECT_EQ(solve_on(context.get()), YICES_STATUS_SAT);
 }
 
-TEST(Yices2Handle, UsableAfterDestruction)
+TEST(Yices2Ownership, UsableAfterDestruction)
 {
   auto s = std::make_shared<Yices2Solver>();
-  std::shared_ptr<context_t> handle = s->get_context();
+  std::shared_ptr<context_t> context = s->get_context();
   s.reset();
-  EXPECT_EQ(solve_on(handle.get()), YICES_STATUS_SAT);
+  EXPECT_EQ(solve_on(context.get()), YICES_STATUS_SAT);
 }
 
 }  // namespace
