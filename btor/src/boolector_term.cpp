@@ -536,6 +536,13 @@ void BoolectorTerm::collect_children() const
     return;
   }
 
+  // Boolector allocates a leaf without the child array.
+  if (bn->arity == 0)
+  {
+    children_cached_ = true;
+    return;
+  }
+
   // don't expose the parameter node of the lambda -- start at 1 instead of 0
   std::size_t start_idx = is_const_array() ? 1 : 0;
   std::size_t i = 0;
