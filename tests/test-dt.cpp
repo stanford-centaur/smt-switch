@@ -165,9 +165,6 @@ TEST_P(Datatypes, DatatypeDecl)
 
   DatatypeConstructorDecl nildecl = s->make_datatype_constructor_decl("nil");
   DatatypeConstructorDecl consdecl = s->make_datatype_constructor_decl("cons");
-
-  std::shared_ptr<GenericDatatypeConstructorDecl> consdeclgen =
-      std::static_pointer_cast<GenericDatatypeConstructorDecl>(consdecl);
   DatatypeConstructorDecl cons_copy = consdecl;
   ASSERT_EQ(cons_copy, consdecl);
 
