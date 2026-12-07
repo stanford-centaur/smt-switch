@@ -61,14 +61,14 @@ void MsatSolver::do_assert(const Term & t)
 {
   const std::shared_ptr<MsatEnv> & env = env_wrapper_.get_env();
   std::shared_ptr<MsatTerm> mterm = get_msat_term(t);
-  if (msat_assert_formula(*env, mterm->term))
+  if (msat_assert_formula(env->get(), mterm->term))
   {
     std::string msg("Can't assert the term ");
     msg += t->to_string();
     throw IncorrectUsageException(msg);
   }
 
-  if (!msat_num_backtrack_points(*env))
+  if (!msat_num_backtrack_points(env->get()))
   {
     // keep track of base-level assertions
     base_assertions_.push_back(mterm->term);
@@ -100,7 +100,7 @@ Result MsatSolver::check_sat()
   {
     // MathSAT sets a message for every unknown result, terminations
     // included, and keeps it until the next error replaces it
-    const std::string error = msat_last_error_message(*env);
+    const std::string error = msat_last_error_message(env->get());
     return error.empty() ? Result::unknown() : Result::unknown(error);
   }
 }
@@ -128,7 +128,9 @@ Result MsatSolver::do_check_sat_assuming(const TermVec & assumptions)
   for (msat_term ma : massumptions)
   {
     lbl = label(ma);
-    msat_assert_formula(*env, msat_make_or(*env, msat_make_not(*env, lbl), ma));
+    msat_assert_formula(
+        env->get(),
+        msat_make_or(env->get(), msat_make_not(env->get(), lbl), ma));
     num_assump_clauses_++;
     assumption_map_[msat_term_id(lbl)] = ma;
     lbls.push_back(lbl);
@@ -151,7 +153,7 @@ Result MsatSolver::do_check_sat_assuming(const TermVec & assumptions)
   }
   else
   {
-    const std::string error = msat_last_error_message(*env);
+    const std::string error = msat_last_error_message(env->get());
     return error.empty() ? Result::unknown() : Result::unknown(error);
   }
 }
@@ -161,13 +163,13 @@ void MsatSolver::do_push(std::uint64_t num)
   const std::shared_ptr<MsatEnv> & env = env_wrapper_.get_env();
   for (std::uint64_t i = 0; i < num; i++)
   {
-    if (msat_push_backtrack_point(*env))
+    if (msat_push_backtrack_point(env->get()))
     {
-      std::string error = msat_last_error_message(*env);
+      std::string error = msat_last_error_message(env->get());
       // undo the levels this call pushed before the refused one
       for (std::uint64_t j = 0; j < i; j++)
       {
-        msat_pop_backtrack_point(*env);
+        msat_pop_backtrack_point(env->get());
       }
       throw SolverException("MathSAT refused to push: " + error);
     }
@@ -179,10 +181,10 @@ void MsatSolver::do_pop(std::uint64_t num)
   const std::shared_ptr<MsatEnv> & env = env_wrapper_.get_env();
   for (std::uint64_t i = 0; i < num; i++)
   {
-    if (msat_pop_backtrack_point(*env))
+    if (msat_pop_backtrack_point(env->get()))
     {
       throw SolverException(std::string("MathSAT refused to pop: ")
-                            + msat_last_error_message(*env));
+                            + msat_last_error_message(env->get()));
     }
   }
 }
@@ -195,14 +197,14 @@ std::uint64_t MsatSolver::get_context_level() const
     return 0;
   }
   const std::shared_ptr<MsatEnv> & env = env_wrapper_.get_env();
-  return msat_num_backtrack_points(*env);
+  return msat_num_backtrack_points(env->get());
 }
 
 Term MsatSolver::get_value(const Term & t) const
 {
   const std::shared_ptr<MsatEnv> & env = env_wrapper_.get_env();
   std::shared_ptr<MsatTerm> mterm = get_msat_term(t);
-  msat_term val = msat_get_model_value(*env, mterm->term);
+  msat_term val = msat_get_model_value(env->get(), mterm->term);
 
   if (MSAT_ERROR_TERM(val))
   {
@@ -232,7 +234,7 @@ UnorderedTermMap MsatSolver::get_array_values(const Term & arr,
   }
 
   std::shared_ptr<MsatTerm> marr = get_msat_term(arr);
-  msat_term mval = msat_get_model_value(*env, marr->term);
+  msat_term mval = msat_get_model_value(env->get(), marr->term);
 
   if (MSAT_ERROR_TERM(mval))
   {
@@ -246,7 +248,7 @@ UnorderedTermMap MsatSolver::get_array_values(const Term & arr,
 
   Term idx;
   Term val;
-  while (msat_term_is_array_write(*env, mval))
+  while (msat_term_is_array_write(env->get(), mval))
   {
     idx = std::make_shared<MsatTerm>(env, msat_term_get_arg(mval, 1));
     val = std::make_shared<MsatTerm>(env, msat_term_get_arg(mval, 2));
@@ -254,7 +256,7 @@ UnorderedTermMap MsatSolver::get_array_values(const Term & arr,
     mval = msat_term_get_arg(mval, 0);
   }
 
-  if (msat_term_is_array_const(*env, mval))
+  if (msat_term_is_array_const(env->get(), mval))
   {
     out_const_base =
         std::make_shared<MsatTerm>(env, msat_term_get_arg(mval, 0));
@@ -278,12 +280,12 @@ void MsatSolver::get_unsat_assumptions(UnorderedTermSet & out) const
   const std::shared_ptr<MsatEnv> & env = env_wrapper_.get_env();
   std::size_t core_size;
   std::unique_ptr<msat_term, decltype(&msat_free)> mcore(
-      msat_get_unsat_assumptions(*env, &core_size), &msat_free);
+      msat_get_unsat_assumptions(env->get(), &core_size), &msat_free);
   if (!mcore)
   {
     throw IncorrectUsageException(
         std::string("MathSAT gave no unsat assumptions: ")
-        + msat_last_error_message(*env));
+        + msat_last_error_message(env->get()));
   }
   std::for_each_n(mcore.get(), core_size, [&](msat_term assumption) {
     if (MSAT_ERROR_TERM(assumption))
@@ -310,7 +312,7 @@ void MsatSolver::do_reset_assertions()
   // with no environment yet, nothing is asserted
   if (env_wrapper_.is_initialized())
   {
-    msat_reset_env(*env_wrapper_.get_env());
+    msat_reset_env(env_wrapper_.get_env()->get());
   }
   base_assertions_.clear();
   last_unsat = false;
@@ -324,14 +326,15 @@ void MsatSolver::dump_smt2(std::string filename) const
                                      ? env_wrapper_.get_env()
                                      : EnvWrapper().get_env();
   std::size_t num_asserted;
-  msat_term * assertions = msat_get_asserted_formulas(*env, &num_asserted);
+  msat_term * assertions =
+      msat_get_asserted_formulas(env->get(), &num_asserted);
   if (!assertions)
   {
     throw SolverException("Failed to gather all assertions");
   }
-  msat_term all_asserts = msat_make_true(*env);
+  msat_term all_asserts = msat_make_true(env->get());
   std::for_each_n(assertions, num_asserted, [&](msat_term a) {
-    all_asserts = msat_make_and(*env, all_asserts, a);
+    all_asserts = msat_make_and(env->get(), all_asserts, a);
   });
   msat_free(assertions);
   if (MSAT_ERROR_TERM(all_asserts))
@@ -346,7 +349,7 @@ void MsatSolver::dump_smt2(std::string filename) const
     throw SystemException("Cannot open " + filename + " for writing");
   }
   bool write_failed =
-      msat_to_smtlib2_ext_file(*env, all_asserts, log, true, file) != 0
+      msat_to_smtlib2_ext_file(env->get(), all_asserts, log, true, file) != 0
       || fprintf(file, "\n(check-sat)\n") < 0 || ferror(file) != 0;
   // closing flushes the rest, which can fail as well
   if (fclose(file) != 0 || write_failed)
@@ -365,11 +368,11 @@ msat_term MsatSolver::label(msat_term p) const
   // a = false after (assert c) and assuming a). The label clause keeps the
   // constant in the formula.
   std::string name = backend::internal_name("assump", msat_term_id(p));
-  msat_decl d =
-      msat_declare_function(*env, name.c_str(), msat_get_bool_type(*env));
+  msat_decl d = msat_declare_function(
+      env->get(), name.c_str(), msat_get_bool_type(env->get()));
   // if it already existed, mathsat gives the same symbol
   // in this case, those semantics are perfect -- we don't need a cache
-  return msat_make_constant(*env, d);
+  return msat_make_constant(env->get(), d);
 }
 
 msat_result MsatSolver::solve(const std::vector<msat_term> & labels,
@@ -386,15 +389,15 @@ void MsatSolver::clear_assumption_clauses()
   const std::shared_ptr<MsatEnv> & env = env_wrapper_.get_env();
   // can only reset at context 0, and only do so if
   // there's a "magic large number" of assumption clauses
-  if (!msat_num_backtrack_points(*env)
+  if (!msat_num_backtrack_points(env->get())
       && num_assump_clauses_ >= max_assump_clauses_)
   {
     num_assump_clauses_ = 0;
-    msat_reset_env(*env);
+    msat_reset_env(env->get());
     // re-add actual assertions
     for (const auto & ba : base_assertions_)
     {
-      msat_assert_formula(*env, ba);
+      msat_assert_formula(env->get(), ba);
     }
   }
 }

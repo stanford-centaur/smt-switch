@@ -104,7 +104,7 @@ void MsatInterpolator::do_reset_assertions()
   // with no environment yet, nothing is asserted
   if (is_initialized())
   {
-    msat_reset_env(*env_wrapper_.get_env());
+    msat_reset_env(env_wrapper_.get_env()->get());
   }
 }
 
@@ -159,16 +159,16 @@ Result MsatInterpolator::compute_seq_interpolants(const TermVec & formulae,
   if (num_reused == 0)
   {
     // no reusable formulas, simply reset
-    msat_reset_env(*env);
+    msat_reset_env(env->get());
   }
   else
   {
     for (std::size_t i = num_reused; i < last_itp_query_assertions_.size(); ++i)
     {
-      if (msat_pop_backtrack_point(*env))
+      if (msat_pop_backtrack_point(env->get()))
       {
         throw_and_forget_query(
-            "pop", *env, last_itp_query_assertions_, itp_grps_);
+            "pop", env->get(), last_itp_query_assertions_, itp_grps_);
       }
     }
   }
@@ -184,14 +184,14 @@ Result MsatInterpolator::compute_seq_interpolants(const TermVec & formulae,
   {
     // Add a new interpolation group and a new backtrack point
     // then push the formula.
-    int grp = msat_create_itp_group(*env);
-    msat_set_itp_group(*env, grp);
-    if (msat_push_backtrack_point(*env))
+    int grp = msat_create_itp_group(env->get());
+    msat_set_itp_group(env->get(), grp);
+    if (msat_push_backtrack_point(env->get()))
     {
       throw_and_forget_query(
-          "push", *env, last_itp_query_assertions_, itp_grps_);
+          "push", env->get(), last_itp_query_assertions_, itp_grps_);
     }
-    msat_assert_formula(*env, mformulae.at(k));
+    msat_assert_formula(env->get(), mformulae.at(k));
     itp_grps_.push_back(grp);
     last_itp_query_assertions_.push_back(formulae.at(k));
   }
@@ -210,14 +210,14 @@ Result MsatInterpolator::compute_seq_interpolants(const TermVec & formulae,
     {
       return Result::unknown("Time limit reached.");
     }
-    return Result::unknown(
-        with_error("Interpolation failure", msat_last_error_message(*env)));
+    return Result::unknown(with_error("Interpolation failure",
+                                      msat_last_error_message(env->get())));
   }
 
   std::string failure;
   for (std::size_t i = 1; i < itp_grps_.size(); ++i)
   {
-    msat_term mI = msat_get_interpolant(*env, itp_grps_.data(), i);
+    msat_term mI = msat_get_interpolant(env->get(), itp_grps_.data(), i);
     if (MSAT_ERROR_TERM(mI))
     {
       // add a null term -- see solver.h documentation for this function
@@ -230,7 +230,7 @@ Result MsatInterpolator::compute_seq_interpolants(const TermVec & formulae,
         failure = with_error(
             "Had at least one interpolation failure in "
             "get_sequence_interpolants",
-            msat_last_error_message(*env));
+            msat_last_error_message(env->get()));
       }
     }
     else
