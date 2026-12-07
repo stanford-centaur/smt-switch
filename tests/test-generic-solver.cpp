@@ -45,7 +45,7 @@ namespace {
 // silent for this long has stopped answering. The library default is a
 // deadlock backstop sized for genuine solving; a bound this much tighter
 // costs nothing here and keeps a wedged run from occupying a CI job.
-const std::chrono::seconds solver_response_timeout(2);
+constexpr std::chrono::seconds solver_response_timeout(2);
 
 void init_solver(SmtSolver gs)
 {

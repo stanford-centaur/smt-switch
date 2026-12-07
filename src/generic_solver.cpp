@@ -359,11 +359,6 @@ std::string GenericSolver::run_command(CommandKind kind,
   return run_command(smtlib_command(name, args...), kind);
 }
 
-const std::chrono::milliseconds GenericSolver::default_response_timeout =
-    std::chrono::hours(1);
-const std::chrono::milliseconds GenericSolver::no_response_timeout =
-    std::chrono::milliseconds(-1);
-
 // class methods implementation
 GenericSolver::GenericSolver(std::string solver_path,
                              std::vector<std::string> args,
@@ -1593,11 +1588,7 @@ Term GenericSolver::store_term(Term term) const
     // out is in the middle of. For the same reason, a term made in the sat
     // or unsat mode is defined only by the next command that leaves it,
     // and a query before then binds it with a let (see query_text).
-    if (gterm->is_value())
-    {
-      name = to_smtlib_def(gterm);
-    }
-    else if (gterm->is_ground())
+    if (!gterm->is_value() && gterm->is_ground())
     {
       // an internal name with a running index. The binary keeps these for
       // good, so they are names no user can take: make_symbol and

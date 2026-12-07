@@ -117,8 +117,9 @@ bool Z3Term::compare(const Term & absterm) const
 
 Op Z3Term::get_op() const
 {
-  // a nullary constructor is a constant that applies it
-  if (is_function
+  // a nullary constructor is a constant that applies it; a bound variable
+  // has no op either
+  if (is_function || term.is_var()
       || (term.is_const() && term.decl().decl_kind() != Z3_OP_DT_CONSTRUCTOR))
   {
     return Op();
@@ -132,10 +133,6 @@ Op Z3Term::get_op() const
   else if (term.is_quantifier())
   {
     return term.is_forall() ? Op(Op::Forall) : Op(Op::Exists);
-  }
-  else if (!term.is_app())
-  {
-    return Op();
   }
   else if (ctx->is_int_power(term))
   {

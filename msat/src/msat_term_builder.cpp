@@ -357,13 +357,13 @@ msat_term unary_term(msat_env e, const Op & op, msat_term a)
       }
       // MathSAT has no repeat, so double the copies for each bit of count
       // after the highest and add one more where the bit is set.
-      std::uint64_t bit = std::uint64_t{ 1 } << 63;
+      std::uint64_t bit = 1ULL << 63U;
       while ((count & bit) == 0)
       {
-        bit >>= 1;
+        bit >>= 1U;
       }
       msat_term res = a;
-      for (bit >>= 1; bit != 0; bit >>= 1)
+      for (bit >>= 1U; bit != 0; bit >>= 1U)
       {
         res = msat_make_bv_concat(e, res, res);
         if ((count & bit) != 0)

@@ -44,13 +44,13 @@ Op::Kind op_kind_of(BtorNodeKind k)
   switch (k)
   {
     case BTOR_INVALID_NODE: break;
-    case BTOR_BV_CONST_NODE: return Op::NONE;
-    case BTOR_VAR_NODE: return Op::NONE;
+    case BTOR_BV_CONST_NODE:
+    case BTOR_VAR_NODE:
     case BTOR_PARAM_NODE: return Op::NONE;
     case BTOR_BV_SLICE_NODE: return Op::Extract;
     case BTOR_BV_AND_NODE: return Op::BVAnd;
     // BVComp makes the same node, but Equal is the more common reading.
-    case BTOR_BV_EQ_NODE: return Op::Equal;
+    case BTOR_BV_EQ_NODE:
     case BTOR_FUN_EQ_NODE: return Op::Equal;
     case BTOR_BV_ADD_NODE: return Op::BVAdd;
     case BTOR_BV_MUL_NODE: return Op::BVMul;
@@ -70,7 +70,7 @@ Op::Kind op_kind_of(BtorNodeKind k)
     case BTOR_ARGS_NODE: break;
     case BTOR_UPDATE_NODE: return Op::Store;
     case BTOR_UF_NODE: return Op::NONE;
-    case BTOR_PROXY_NODE: break;
+    case BTOR_PROXY_NODE:
     case BTOR_NUM_OPS_NODE: break;
   }
   throw InternalException("Boolector gave a term of node kind "

@@ -390,7 +390,7 @@ Term BoolectorSolver::make_term(std::int64_t i, const Sort & sort) const
   std::string bits(width, '0');
   for (std::uint64_t k = 0; k < width; ++k)
   {
-    bool bit = k < 64 ? (static_cast<std::uint64_t>(i) >> k) & 1 : i < 0;
+    bool bit = k < 64 ? (static_cast<std::uint64_t>(i) >> k) & 1U : i < 0;
     bits[width - 1 - k] = bit ? '1' : '0';
   }
   return std::make_shared<BoolectorTerm>(

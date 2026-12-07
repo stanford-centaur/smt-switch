@@ -116,7 +116,7 @@ TEST_P(IntTests, Divisible)
   EXPECT_THROW(s->make_term(Op(Op::Divisible, 0), x), IncorrectUsageException);
   // an index too large for a solver's API is refused rather than changed,
   // e.g. to its low 32 bits, the valid divisor 3
-  Op large(Op::Divisible, (std::uint64_t{ 1 } << 40) + 3);
+  Op large(Op::Divisible, (1ULL << 40U) + 3);
   try
   {
     EXPECT_EQ(s->make_term(large, x)->get_op(), large);

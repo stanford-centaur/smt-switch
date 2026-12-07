@@ -223,7 +223,7 @@ TEST_P(IndexedOpTests, RepeatValues)
 TEST_P(IndexedOpTests, RepeatWiderThan64Bits)
 {
   Term x = s->make_symbol("x", s->make_sort(SortKind::BV, 4));
-  EXPECT_THROW(s->make_term(Op(Op::Repeat, std::uint64_t{ 1 } << 62), x),
+  EXPECT_THROW(s->make_term(Op(Op::Repeat, 1ULL << 62U), x),
                IncorrectUsageException);
 }
 

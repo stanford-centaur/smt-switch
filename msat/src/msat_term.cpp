@@ -168,211 +168,196 @@ bool MsatTerm::compare(const Term & absterm) const
 
 Op MsatTerm::get_op() const
 {
-  if (is_uf)
+  // An uninterpreted function has no op, nor does a constant array, which
+  // is a value. Another check below has no op either, but has to come after
+  // Store, since a store of values is a value whose op is Store.
+  if (is_uf || msat_term_is_constant(env->get(), term)
+      || msat_term_is_array_const(env->get(), term))
   {
-    // uninterpreted function has no op
     return Op();
   }
-  else if (msat_term_is_and(env->get(), term))
+  if (msat_term_is_and(env->get(), term))
   {
     return Op(Op::And);
   }
-  else if (msat_term_is_or(env->get(), term))
+  if (msat_term_is_or(env->get(), term))
   {
     return Op(Op::Or);
   }
-  else if (msat_term_is_not(env->get(), term))
+  if (msat_term_is_not(env->get(), term))
   {
     return Op(Op::Not);
   }
-  else if (msat_term_is_iff(env->get(), term))
+  if (msat_term_is_iff(env->get(), term)
+      || msat_term_is_equal(env->get(), term))
   {
     return Op(Op::Equal);
   }
-  else if (msat_term_is_term_ite(env->get(), term))
+  if (msat_term_is_term_ite(env->get(), term))
   {
     return Op(Op::Ite);
   }
-  else if (msat_term_is_constant(env->get(), term))
-  {
-    return Op();
-  }
-  else if (msat_term_is_uf(env->get(), term))
+  if (msat_term_is_uf(env->get(), term))
   {
     return Op(Op::Apply);
   }
-  else if (msat_term_is_equal(env->get(), term))
-  {
-    return Op(Op::Equal);
-  }
-  else if (msat_term_is_leq(env->get(), term))
+  if (msat_term_is_leq(env->get(), term))
   {
     return Op(Op::Le);
   }
-  else if (msat_term_is_plus(env->get(), term))
+  if (msat_term_is_plus(env->get(), term))
   {
     return Op(Op::Plus);
   }
-  else if (msat_term_is_times(env->get(), term))
+  if (msat_term_is_times(env->get(), term))
   {
     return Op(Op::Mult);
   }
-  else if (msat_term_is_divide(env->get(), term))
+  if (msat_term_is_divide(env->get(), term))
   {
     return Op(Op::Div);
   }
-  else if (msat_term_is_array_read(env->get(), term))
+  if (msat_term_is_array_read(env->get(), term))
   {
     return Op(Op::Select);
   }
-  else if (msat_term_is_array_write(env->get(), term))
+  if (msat_term_is_array_write(env->get(), term))
   {
     return Op(Op::Store);
   }
-  else if (msat_term_is_array_const(env->get(), term))
-  {
-    // constant array is a value (has a null operator)
-    return Op();
-  }
-  else if (msat_term_is_bv_concat(env->get(), term))
+  if (msat_term_is_bv_concat(env->get(), term))
   {
     return Op(Op::Concat);
   }
-  else if (msat_term_is_bv_or(env->get(), term))
+  if (msat_term_is_bv_or(env->get(), term))
   {
     return Op(Op::BVOr);
   }
-  else if (msat_term_is_bv_xor(env->get(), term))
+  if (msat_term_is_bv_xor(env->get(), term))
   {
     return Op(Op::BVXor);
   }
-  else if (msat_term_is_bv_and(env->get(), term))
+  if (msat_term_is_bv_and(env->get(), term))
   {
     return Op(Op::BVAnd);
   }
-  else if (msat_term_is_bv_not(env->get(), term))
+  if (msat_term_is_bv_not(env->get(), term))
   {
     return Op(Op::BVNot);
   }
-  else if (msat_term_is_bv_plus(env->get(), term))
+  if (msat_term_is_bv_plus(env->get(), term))
   {
     return Op(Op::BVAdd);
   }
-  else if (msat_term_is_bv_minus(env->get(), term))
+  if (msat_term_is_bv_minus(env->get(), term))
   {
     return Op(Op::BVSub);
   }
-  else if (msat_term_is_bv_times(env->get(), term))
+  if (msat_term_is_bv_times(env->get(), term))
   {
     return Op(Op::BVMul);
   }
-  else if (msat_term_is_bv_neg(env->get(), term))
+  if (msat_term_is_bv_neg(env->get(), term))
   {
     return Op(Op::BVNeg);
   }
-  else if (msat_term_is_bv_udiv(env->get(), term))
+  if (msat_term_is_bv_udiv(env->get(), term))
   {
     return Op(Op::BVUdiv);
   }
-  else if (msat_term_is_bv_urem(env->get(), term))
+  if (msat_term_is_bv_urem(env->get(), term))
   {
     return Op(Op::BVUrem);
   }
-  else if (msat_term_is_bv_sdiv(env->get(), term))
+  if (msat_term_is_bv_sdiv(env->get(), term))
   {
     return Op(Op::BVSdiv);
   }
-  else if (msat_term_is_bv_srem(env->get(), term))
+  if (msat_term_is_bv_srem(env->get(), term))
   {
     return Op(Op::BVSrem);
   }
-  else if (msat_term_is_bv_ult(env->get(), term))
+  if (msat_term_is_bv_ult(env->get(), term))
   {
     return Op(Op::BVUlt);
   }
-  else if (msat_term_is_bv_uleq(env->get(), term))
+  if (msat_term_is_bv_uleq(env->get(), term))
   {
     return Op(Op::BVUle);
   }
-  else if (msat_term_is_bv_slt(env->get(), term))
+  if (msat_term_is_bv_slt(env->get(), term))
   {
     return Op(Op::BVSlt);
   }
-  else if (msat_term_is_bv_sleq(env->get(), term))
+  if (msat_term_is_bv_sleq(env->get(), term))
   {
     return Op(Op::BVSle);
   }
-  else if (msat_term_is_bv_lshl(env->get(), term))
+  if (msat_term_is_bv_lshl(env->get(), term))
   {
     return Op(Op::BVShl);
   }
-  else if (msat_term_is_bv_lshr(env->get(), term))
+  if (msat_term_is_bv_lshr(env->get(), term))
   {
     return Op(Op::BVLshr);
   }
-  else if (msat_term_is_bv_ashr(env->get(), term))
+  if (msat_term_is_bv_ashr(env->get(), term))
   {
     return Op(Op::BVAshr);
   }
-  else if (msat_term_is_bv_comp(env->get(), term))
+  if (msat_term_is_bv_comp(env->get(), term))
   {
     return Op(Op::BVComp);
   }
-  else if (is_symbol() || is_value())
+  if (is_symbol() || is_value())
   {
     return Op();
   }
-  else if (msat_term_is_floor(env->get(), term))
+  if (msat_term_is_floor(env->get(), term))
   {
     return Op(Op::To_Int);
   }
-  else if (is_congruence(env->get(), term))
+  if (is_congruence(env->get(), term))
   {
     return Op(Op::Divisible, congruence_modulus(*env, term));
   }
-  else if (msat_term_is_int_from_ubv(env->get(), term))
+  if (msat_term_is_int_from_ubv(env->get(), term))
   {
     return Op(Op::UBV_To_Int);
   }
-  else if (msat_term_is_int_from_sbv(env->get(), term))
+  if (msat_term_is_int_from_sbv(env->get(), term))
   {
     return Op(Op::SBV_To_Int);
   }
-  else if (msat_term_is_int_to_bv(env->get(), term))
+  if (msat_term_is_int_to_bv(env->get(), term))
   {
     return Op(Op::Int_To_BV, get_sort()->get_width());
   }
-  else
+  std::size_t idx0;
+  std::size_t idx1;
+  if (msat_term_is_bv_extract(env->get(), term, &idx0, &idx1))
   {
-    std::size_t idx0;
-    std::size_t idx1;
-    if (msat_term_is_bv_extract(env->get(), term, &idx0, &idx1))
-    {
-      return Op(Op::Extract, idx0, idx1);
-    }
-    else if (msat_term_is_bv_zext(env->get(), term, &idx0))
-    {
-      return Op(Op::Zero_Extend, idx0);
-    }
-    else if (msat_term_is_bv_sext(env->get(), term, &idx0))
-    {
-      return Op(Op::Sign_Extend, idx0);
-    }
-    else if (msat_term_is_bv_rol(env->get(), term, &idx0))
-    {
-      return Op(Op::Rotate_Left, idx0);
-    }
-    else if (msat_term_is_bv_ror(env->get(), term, &idx0))
-    {
-      return Op(Op::Rotate_Right, idx0);
-    }
-    else
-    {
-      std::string msg("smt-switch has no operator for the MathSAT term ");
-      msg += env->to_smtlib2_term(term);
-      throw NotImplementedException(msg);
-    }
+    return Op(Op::Extract, idx0, idx1);
   }
+  if (msat_term_is_bv_zext(env->get(), term, &idx0))
+  {
+    return Op(Op::Zero_Extend, idx0);
+  }
+  if (msat_term_is_bv_sext(env->get(), term, &idx0))
+  {
+    return Op(Op::Sign_Extend, idx0);
+  }
+  if (msat_term_is_bv_rol(env->get(), term, &idx0))
+  {
+    return Op(Op::Rotate_Left, idx0);
+  }
+  if (msat_term_is_bv_ror(env->get(), term, &idx0))
+  {
+    return Op(Op::Rotate_Right, idx0);
+  }
+  std::string msg("smt-switch has no operator for the MathSAT term ");
+  msg += env->to_smtlib2_term(term);
+  throw NotImplementedException(msg);
 }
 
 Sort MsatTerm::get_sort() const
