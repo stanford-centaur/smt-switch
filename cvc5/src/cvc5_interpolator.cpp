@@ -56,7 +56,7 @@ void Cvc5Interpolator::do_set_opt(const std::string & option,
   Cvc5Solver::set_cvc5_option(*solver, option, value);
 }
 
-void Cvc5Interpolator::reset_backend()
+void Cvc5Interpolator::do_reset()
 {
   solver.reset();
   reset_terms();
@@ -64,7 +64,7 @@ void Cvc5Interpolator::reset_backend()
   Cvc5Solver::set_default_options(*solver);
 }
 
-void Cvc5Interpolator::reset_backend_assertions()
+void Cvc5Interpolator::do_reset_assertions()
 try
 {
   solver->resetAssertions();
