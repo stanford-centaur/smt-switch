@@ -9,9 +9,9 @@
  * program may be using as well.
  */
 #include <gtest/gtest.h>
-#include <signal.h>  // IWYU pragma: keep (POSIX names)
 #include <sys/time.h>
 
+#include <csignal>
 #include <cstddef>
 #include <memory>
 #include <string>
@@ -23,8 +23,6 @@
 #include "smt-switch/solver.h"
 #include "smt-switch/sort.h"
 #include "smt-switch/yices2_factory.h"
-
-// IWYU pragma: no_include <csignal>
 
 namespace smt::tests {
 

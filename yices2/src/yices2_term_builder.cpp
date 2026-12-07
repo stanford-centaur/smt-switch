@@ -29,8 +29,6 @@
 #include "smt-switch/yices2_sort.h"
 #include "smt-switch/yices2_term.h"
 
-// IWYU pragma: no_include <csignal>
-
 namespace smt {
 
 namespace {
