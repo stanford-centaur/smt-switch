@@ -14,6 +14,7 @@
 #include <locale>
 #include <map>
 #include <memory>
+#include <optional>
 #include <sstream>
 #include <string>
 #include <string_view>
@@ -163,9 +164,13 @@ void collect_declared_sorts(const Sort & s,
 }
 
 // Writes sorts and terms as SMT-LIB, each renamed sort by its new name.
-struct SortRenamer
+class SortRenamer
 {
-  const std::unordered_map<Sort, std::string> & renamed;
+ public:
+  explicit SortRenamer(std::unordered_map<Sort, std::string> sort_names)
+      : renamed(std::move(sort_names))
+  {
+  }
 
   std::string operator()(const Sort & s) const
   {
@@ -204,7 +209,10 @@ struct SortRenamer
     if (!op.is_null())
     {
       return smtlib::application(
-          op, TermVec(t->begin(), t->end()), *this, *this);
+          op,
+          TermVec(t->begin(), t->end()),
+          [this](const Term & child) { return (*this)(child); },
+          [this](const Sort & sort) { return (*this)(sort); });
     }
     // a constant array is the one leaf with a child, its value
     if (t->get_sort()->get_kind() == SortKind::ARRAY && t->begin() != t->end())
@@ -213,6 +221,9 @@ struct SortRenamer
     }
     return t->to_string();
   }
+
+ private:
+  std::unordered_map<Sort, std::string> renamed;
 };
 
 // What terms need declared, each kind by name
@@ -456,12 +467,14 @@ void benchmark(std::ostream & out,
     }
   }
   // without renamed sorts, everything is written by its to_string
+  std::optional<SortRenamer> renamer;
   std::function<std::string(const Sort &)> sort_text;
   std::function<std::string(const Term &)> term_text;
   if (!renamed.empty())
   {
-    sort_text = SortRenamer{ renamed };
-    term_text = SortRenamer{ renamed };
+    renamer.emplace(std::move(renamed));
+    sort_text = [&renamer](const Sort & s) { return (*renamer)(s); };
+    term_text = [&renamer](const Term & t) { return (*renamer)(t); };
   }
 
   out << "(" << SET_LOGIC_STR << " " << logic << ")\n";

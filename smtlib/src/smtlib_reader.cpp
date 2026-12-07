@@ -47,19 +47,6 @@ auto has_sort_kind(SortKind sk)
 {
   return [sk](const Term & t) { return has_sort_kind(sk, t); };
 }
-
-/** Closes the argument scopes a failed parse leaves open */
-struct CloseScopes
-{
-  SmtLibReader & reader;
-  ~CloseScopes()
-  {
-    while (reader.current_scope())
-    {
-      reader.pop_scope();
-    }
-  }
-};
 }  // namespace
 
 std::size_t UnorderedScopedSymbolMap::current_scope() const
@@ -142,35 +129,46 @@ void SmtLibReader::parse(const std::string & f)
   SmtLibParser::location_type location(&file);
   SmtLibScanner scanner(input_file.is_open() ? input_file : std::cin, location);
 
-  CloseScopes close_scopes{ *this };
   SmtLibParser parser(scanner, *this);
   try
   {
-    parser.parse();
+    try
+    {
+      parser.parse();
+    }
+    catch (const SmtLibParser::syntax_error & e)
+    {
+      std::ostringstream message;
+      message << e.location << ": " << e.what();
+      throw ParseException(message.str());
+    }
+    // already located, so not wrapped again by the catch below
+    catch (const ParseException &)
+    {
+      throw;
+    }
+    // the reader or the solver refusing something the input asks for
+    catch (const IncorrectUsageException & e)
+    {
+      std::ostringstream message;
+      message << location << ": " << e.what();
+      throw ParseException(message.str());
+    }
+    catch (const SolverException & e)
+    {
+      std::ostringstream message;
+      message << e.what() << " (" << location << ")";
+      throw SolverException(message.str());
+    }
   }
-  catch (const SmtLibParser::syntax_error & e)
+  // a failed parse can leave argument scopes open
+  catch (...)
   {
-    std::ostringstream message;
-    message << e.location << ": " << e.what();
-    throw ParseException(message.str());
-  }
-  // already located, so not wrapped again by the catch below
-  catch (const ParseException &)
-  {
+    while (current_scope())
+    {
+      pop_scope();
+    }
     throw;
-  }
-  // the reader or the solver refusing something the input asks for
-  catch (const IncorrectUsageException & e)
-  {
-    std::ostringstream message;
-    message << location << ": " << e.what();
-    throw ParseException(message.str());
-  }
-  catch (const SolverException & e)
-  {
-    std::ostringstream message;
-    message << e.what() << " (" << location << ")";
-    throw SolverException(message.str());
   }
 }
 
