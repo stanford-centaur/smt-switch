@@ -37,7 +37,7 @@ namespace smt {
    get_theory_atoms and get_justifying_symbols hand the solver on with
    shared_from_this.
  */
-class AbsSmtSolver : public AbsTermBuilder,
+class AbsSmtSolver : public virtual AbsTermBuilder,
                      public internal::SharedBase<AbsSmtSolver>
 {
  public:
@@ -244,41 +244,6 @@ class AbsSmtSolver : public AbsTermBuilder,
    *  @param out the set the symbolic constants are added to
    */
   void get_justifying_symbols(const Term & term, UnorderedTermSet & out) const;
-
-  // -------------------------- Optional theories ---------------------------
-  // Of the backends here only cvc5 wires up strings, and only cvc5 and Z3
-  // datatypes. Each default throws NotImplementedException naming the
-  // solver, which a backend without the theory inherits instead of writing
-  // the same throw. `AbsTerm::getStringValue` reads a string value back and
-  // is defaulted the same way, in term.cpp.
-
-  // Declaring these hides the AbsTermBuilder overloads and templates of
-  // the same names
-  using AbsTermBuilder::make_sort;
-  using AbsTermBuilder::make_term;
-
-  Term make_term(const std::string & s,
-                 bool useEscSequences,
-                 const Sort & sort) const override;
-  Term make_term(const std::wstring & s, const Sort & sort) const override;
-  DatatypeDecl make_datatype_decl(const std::string & s) const override;
-  DatatypeConstructorDecl make_datatype_constructor_decl(
-      const std::string s) const override;
-  void add_constructor(DatatypeDecl & dt,
-                       const DatatypeConstructorDecl & con) const override;
-  void add_selector(DatatypeConstructorDecl & dt,
-                    const std::string & name,
-                    const Sort & s) const override;
-  void add_selector_self(DatatypeConstructorDecl & dt,
-                         const std::string & name) const override;
-  Sort make_sort(const DatatypeDecl & d) const override;
-  SortVec make_datatype_sorts(
-      const std::vector<DatatypeDecl> & decls) const override;
-  Term get_constructor(const Sort & s, std::string name) const override;
-  Term get_tester(const Sort & s, std::string name) const override;
-  Term get_selector(const Sort & s,
-                    std::string con,
-                    std::string name) const override;
 
  protected:
   // -------------------------------- Hooks ---------------------------------

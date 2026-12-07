@@ -99,37 +99,36 @@ std::string PrintingDatatypeDecl::get_name() const { return name; }
 
 }  // namespace
 
-/* PrintingSolver */
+/* PrintingTermBuilder */
 
-// implementations
-PrintingSolver::PrintingSolver(SmtSolver s, std::ostream & os)
-    : AbsSmtSolver(s->get_kind()), wrapped_solver(std::move(s)), out_stream(os)
+PrintingTermBuilder::PrintingTermBuilder(TermBuilder b, std::ostream & os)
+    : wrapped_builder(std::move(b)), out_stream(os)
 {
 }
 
-Term PrintingSolver::get_symbol(const std::string & name) const
+Term PrintingTermBuilder::get_symbol(const std::string & name) const
 {
-  return wrapped_solver->get_symbol(name);
+  return wrapped_builder->get_symbol(name);
 }
 
-Sort PrintingSolver::make_sort(const std::string name,
-                               std::uint64_t arity) const
+Sort PrintingTermBuilder::make_sort(const std::string name,
+                                    std::uint64_t arity) const
 {
   out_stream.get() << "(" << smtlib::DECLARE_SORT_STR << " " << name << " "
                    << arity << ")" << std::endl;
-  return wrapped_solver->make_sort(name, arity);
+  return wrapped_builder->make_sort(name, arity);
 }
 
-Sort PrintingSolver::make_sort(const DatatypeDecl & d) const
+Sort PrintingTermBuilder::make_sort(const DatatypeDecl & d) const
 {
   std::shared_ptr<PrintingDatatypeDecl> pd =
       backend::pointer_cast<PrintingDatatypeDecl>(d);
-  Sort res = wrapped_solver->make_sort(pd->wrapped_decl);
+  Sort res = wrapped_builder->make_sort(pd->wrapped_decl);
   out_stream.get() << smtlib::declare_datatypes({ res }) << std::endl;
   return res;
 }
 
-SortVec PrintingSolver::make_datatype_sorts(
+SortVec PrintingTermBuilder::make_datatype_sorts(
     const std::vector<DatatypeDecl> & decls) const
 {
   std::vector<DatatypeDecl> wrapped_decls;
@@ -139,140 +138,153 @@ SortVec PrintingSolver::make_datatype_sorts(
     wrapped_decls.push_back(
         backend::pointer_cast<PrintingDatatypeDecl>(d)->wrapped_decl);
   }
-  SortVec res = wrapped_solver->make_datatype_sorts(wrapped_decls);
+  SortVec res = wrapped_builder->make_datatype_sorts(wrapped_decls);
   out_stream.get() << smtlib::declare_datatypes(res) << std::endl;
   return res;
 }
 
-DatatypeDecl PrintingSolver::make_datatype_decl(const std::string & s) const
+DatatypeDecl PrintingTermBuilder::make_datatype_decl(
+    const std::string & s) const
 {
   return std::make_shared<PrintingDatatypeDecl>(
-      wrapped_solver->make_datatype_decl(s), s);
+      wrapped_builder->make_datatype_decl(s), s);
 }
 
-DatatypeConstructorDecl PrintingSolver::make_datatype_constructor_decl(
+DatatypeConstructorDecl PrintingTermBuilder::make_datatype_constructor_decl(
     const std::string s) const
 {
   return std::make_shared<PrintingDatatypeConstructorDecl>(
-      wrapped_solver->make_datatype_constructor_decl(s), s);
+      wrapped_builder->make_datatype_constructor_decl(s), s);
 }
 
-void PrintingSolver::add_constructor(DatatypeDecl & dt,
-                                     const DatatypeConstructorDecl & con) const
+void PrintingTermBuilder::add_constructor(
+    DatatypeDecl & dt, const DatatypeConstructorDecl & con) const
 {
   std::shared_ptr<PrintingDatatypeDecl> pdt =
       backend::pointer_cast<PrintingDatatypeDecl>(dt);
   std::shared_ptr<PrintingDatatypeConstructorDecl> pcon =
       backend::pointer_cast<PrintingDatatypeConstructorDecl>(con);
-  wrapped_solver->add_constructor(pdt->wrapped_decl, pcon->wrapped_decl);
+  wrapped_builder->add_constructor(pdt->wrapped_decl, pcon->wrapped_decl);
 }
 
-void PrintingSolver::add_selector(DatatypeConstructorDecl & dt,
-                                  const std::string & name,
-                                  const Sort & s) const
+void PrintingTermBuilder::add_selector(DatatypeConstructorDecl & dt,
+                                       const std::string & name,
+                                       const Sort & s) const
 {
   std::shared_ptr<PrintingDatatypeConstructorDecl> pcon =
       backend::pointer_cast<PrintingDatatypeConstructorDecl>(dt);
-  wrapped_solver->add_selector(pcon->wrapped_decl, name, s);
+  wrapped_builder->add_selector(pcon->wrapped_decl, name, s);
 }
 
-void PrintingSolver::add_selector_self(DatatypeConstructorDecl & dt,
-                                       const std::string & name) const
+void PrintingTermBuilder::add_selector_self(DatatypeConstructorDecl & dt,
+                                            const std::string & name) const
 {
   std::shared_ptr<PrintingDatatypeConstructorDecl> pcon =
       backend::pointer_cast<PrintingDatatypeConstructorDecl>(dt);
-  wrapped_solver->add_selector_self(pcon->wrapped_decl, name);
+  wrapped_builder->add_selector_self(pcon->wrapped_decl, name);
 }
 
-Term PrintingSolver::get_constructor(const Sort & s, std::string name) const
+Term PrintingTermBuilder::get_constructor(const Sort & s,
+                                          std::string name) const
 {
-  return wrapped_solver->get_constructor(s, name);
+  return wrapped_builder->get_constructor(s, name);
 }
 
-Term PrintingSolver::get_tester(const Sort & s, std::string name) const
+Term PrintingTermBuilder::get_tester(const Sort & s, std::string name) const
 {
-  return wrapped_solver->get_tester(s, name);
+  return wrapped_builder->get_tester(s, name);
 }
 
-Term PrintingSolver::get_selector(const Sort & s,
-                                  std::string con,
-                                  std::string name) const
+Term PrintingTermBuilder::get_selector(const Sort & s,
+                                       std::string con,
+                                       std::string name) const
 {
-  return wrapped_solver->get_selector(s, con, name);
+  return wrapped_builder->get_selector(s, con, name);
 }
 
-Sort PrintingSolver::make_sort(const SortKind sk) const
+Sort PrintingTermBuilder::make_sort(const SortKind sk) const
 {
-  return wrapped_solver->make_sort(sk);
+  return wrapped_builder->make_sort(sk);
 }
 
-Sort PrintingSolver::make_sort(const SortKind sk, std::uint64_t size) const
+Sort PrintingTermBuilder::make_sort(const SortKind sk, std::uint64_t size) const
 {
-  return wrapped_solver->make_sort(sk, size);
+  return wrapped_builder->make_sort(sk, size);
 }
 
-Sort PrintingSolver::make_sort(SortKind sk, const SortVec & sorts) const
+Sort PrintingTermBuilder::make_sort(SortKind sk, const SortVec & sorts) const
 {
-  return wrapped_solver->make_sort(sk, sorts);
+  return wrapped_builder->make_sort(sk, sorts);
 }
 
-Sort PrintingSolver::make_sort(const Sort & sort_con,
-                               const SortVec & sorts) const
+Sort PrintingTermBuilder::make_sort(const Sort & sort_con,
+                                    const SortVec & sorts) const
 {
-  return wrapped_solver->make_sort(sort_con, sorts);
+  return wrapped_builder->make_sort(sort_con, sorts);
 }
 
-Term PrintingSolver::make_term(bool b) const
+Term PrintingTermBuilder::make_term(bool b) const
 {
-  return wrapped_solver->make_term(b);
+  return wrapped_builder->make_term(b);
 }
 
-Term PrintingSolver::make_term(std::int64_t i, const Sort & sort) const
+Term PrintingTermBuilder::make_term(std::int64_t i, const Sort & sort) const
 {
-  return wrapped_solver->make_term(i, sort);
+  return wrapped_builder->make_term(i, sort);
 }
 
-Term PrintingSolver::make_term(const std::string & s,
-                               bool useEscSequences,
-                               const Sort & sort) const
+Term PrintingTermBuilder::make_term(const std::string & s,
+                                    bool useEscSequences,
+                                    const Sort & sort) const
 {
-  return wrapped_solver->make_term(s, useEscSequences, sort);
+  return wrapped_builder->make_term(s, useEscSequences, sort);
 }
 
-Term PrintingSolver::make_term(const std::wstring & s, const Sort & sort) const
+Term PrintingTermBuilder::make_term(const std::wstring & s,
+                                    const Sort & sort) const
 {
-  return wrapped_solver->make_term(s, sort);
+  return wrapped_builder->make_term(s, sort);
 }
 
-Term PrintingSolver::make_term(const std::string name,
-                               const Sort & sort,
-                               std::uint64_t base) const
+Term PrintingTermBuilder::make_term(const std::string name,
+                                    const Sort & sort,
+                                    std::uint64_t base) const
 {
-  return wrapped_solver->make_term(name, sort, base);
+  return wrapped_builder->make_term(name, sort, base);
 }
 
-Term PrintingSolver::make_term(const Term & val, const Sort & sort) const
+Term PrintingTermBuilder::make_term(const Term & val, const Sort & sort) const
 {
-  return wrapped_solver->make_term(val, sort);
+  return wrapped_builder->make_term(val, sort);
 }
 
-Term PrintingSolver::make_symbol(const std::string name,
-                                 const Sort & sort) const
+Term PrintingTermBuilder::make_symbol(const std::string name,
+                                      const Sort & sort) const
 {
-  Term sym = wrapped_solver->make_symbol(name, sort);
+  Term sym = wrapped_builder->make_symbol(name, sort);
   out_stream.get() << smtlib::declare_fun(sym) << std::endl;
   return sym;
 }
 
-Term PrintingSolver::make_param(const std::string name, const Sort & sort) const
+Term PrintingTermBuilder::make_param(const std::string name,
+                                     const Sort & sort) const
 {
   // bound parameters are not declared -- they'll show up in the printed term
-  return wrapped_solver->make_param(name, sort);
+  return wrapped_builder->make_param(name, sort);
 }
 
-Term PrintingSolver::make_term(const Op op, const TermVec & terms) const
+Term PrintingTermBuilder::make_term(const Op op, const TermVec & terms) const
 {
-  return wrapped_solver->make_term(op, terms);
+  return wrapped_builder->make_term(op, terms);
+}
+
+/* PrintingSolver */
+
+PrintingSolver::PrintingSolver(SmtSolver s, std::ostream & os)
+    : AbsSmtSolver(s->get_kind()),
+      PrintingTermBuilder(s, os),
+      wrapped_solver(std::move(s))
+{
 }
 
 Term PrintingSolver::get_value(const Term & t) const

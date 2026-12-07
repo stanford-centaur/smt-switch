@@ -70,14 +70,14 @@ TermVec shared_symbols(const Term & A, const Term & B)
 }  // namespace
 
 Yices2Interpolator::Yices2Interpolator()
-    : AbsSmtInterpolator(interpolators::YICES2,
-                         std::make_shared<Yices2Solver>())
+    : ForwardingInterpolator(interpolators::YICES2,
+                             std::make_shared<Yices2Solver>())
 {
 }
 
 void Yices2Interpolator::set_logic(const std::string l)
 {
-  AbsSmtInterpolator::set_logic(l);
+  ForwardingInterpolator::set_logic(l);
   logic = l;
 }
 

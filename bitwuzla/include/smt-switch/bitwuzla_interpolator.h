@@ -18,7 +18,7 @@
 
 namespace smt {
 
-class BzlaInterpolator : public AbsSmtInterpolator
+class BzlaInterpolator : public ForwardingInterpolator
 {
  public:
   BzlaInterpolator();

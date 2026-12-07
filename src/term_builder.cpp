@@ -92,6 +92,62 @@ Term cast_value(const AbsTermBuilder & term_builder,
 
 }  // namespace
 
+Term AbsTermBuilder::make_term(const std::string & /* s */,
+                               bool /* useEscSequences */,
+                               const Sort & /* sort */) const
+{
+  throw NotImplementedException("Strings are not supported by this backend");
+}
+
+Term AbsTermBuilder::make_term(const std::wstring & /* s */,
+                               const Sort & /* sort */) const
+{
+  throw NotImplementedException("Strings are not supported by this backend");
+}
+
+DatatypeDecl AbsTermBuilder::make_datatype_decl(
+    const std::string & /* s */) const
+{
+  throw NotImplementedException("Datatypes are not supported by this backend");
+}
+
+DatatypeConstructorDecl AbsTermBuilder::make_datatype_constructor_decl(
+    const std::string /* s */) const
+{
+  throw NotImplementedException("Datatypes are not supported by this backend");
+}
+
+void AbsTermBuilder::add_constructor(
+    DatatypeDecl & /* dt */, const DatatypeConstructorDecl & /* con */) const
+{
+  throw NotImplementedException("Datatypes are not supported by this backend");
+}
+
+void AbsTermBuilder::add_selector(DatatypeConstructorDecl & /* dt */,
+                                  const std::string & /* name */,
+                                  const Sort & /* s */) const
+{
+  throw NotImplementedException("Datatypes are not supported by this backend");
+}
+
+void AbsTermBuilder::add_selector_self(DatatypeConstructorDecl & /* dt */,
+                                       const std::string & /* name */) const
+{
+  throw NotImplementedException("Datatypes are not supported by this backend");
+}
+
+Sort AbsTermBuilder::make_sort(const DatatypeDecl & /* d */) const
+{
+  throw NotImplementedException("Datatypes are not supported by this backend");
+}
+
+SortVec AbsTermBuilder::make_datatype_sorts(
+    const std::vector<DatatypeDecl> & /* decls */) const
+{
+  throw NotImplementedException(
+      "make_datatype_sorts is not implemented by this backend");
+}
+
 Sort AbsTermBuilder::make_datatype_sort(const DatatypeDecl & decl) const
 {
   SortVec datatype_sorts = make_datatype_sorts({ decl });
@@ -102,6 +158,25 @@ Sort AbsTermBuilder::make_datatype_sort(const DatatypeDecl & decl) const
                           + " sorts for one datatype declaration");
   }
   return datatype_sorts[0];
+}
+
+Term AbsTermBuilder::get_constructor(const Sort & /* s */,
+                                     std::string /* name */) const
+{
+  throw NotImplementedException("Datatypes are not supported by this backend");
+}
+
+Term AbsTermBuilder::get_tester(const Sort & /* s */,
+                                std::string /* name */) const
+{
+  throw NotImplementedException("Datatypes are not supported by this backend");
+}
+
+Term AbsTermBuilder::get_selector(const Sort & /* s */,
+                                  std::string /* con */,
+                                  std::string /* name */) const
+{
+  throw NotImplementedException("Datatypes are not supported by this backend");
 }
 
 Term AbsTermBuilder::substitute(const Term term,

@@ -122,6 +122,9 @@ class AbsTermBuilder
                          const Sort & sort,
                          std::uint64_t base = 10) const = 0;
 
+  // Strings are an optional theory: by default the two string overloads
+  // below throw NotImplementedException.
+
   /** Make a string value term from an `std::string` which may contain SMT-LIB
    * compatible escape sequences like `\\u1000` or `\\u{20}` to encode unicode
    * characters.
@@ -133,14 +136,14 @@ class AbsTermBuilder
    */
   virtual Term make_term(const std::string & s,
                          bool useEscSequences,
-                         const Sort & sort) const = 0;
+                         const Sort & sort) const;
 
   /** Make a string value term
    * @param s is the value
    * @param sort the sort to create
    * @return a value term with Sort sort and value s
    */
-  virtual Term make_term(const std::wstring & s, const Sort & sort) const = 0;
+  virtual Term make_term(const std::wstring & s, const Sort & sort) const;
 
   /** Make a value of a particular sort, such as constant arrays
    * @param val the Term used to create the value (.e.g constant array with 0)
@@ -210,26 +213,28 @@ class AbsTermBuilder
   }
 
   // ------------------------------ Datatypes -------------------------------
+  // Datatypes are an optional theory: by default each function below but
+  // make_datatype_sort throws NotImplementedException.
 
   /** Initialize a datatype declaration with some name
    * @param s Name of the datatype
    * @return an empty Datatype declaration
    */
-  virtual DatatypeDecl make_datatype_decl(const std::string & s) const = 0;
+  virtual DatatypeDecl make_datatype_decl(const std::string & s) const;
 
   /** Initialize a datatype constructor declaration with some name
    * @param s Name of the datatype constructor
    * @return an empty Datatype declaration
    */
   virtual DatatypeConstructorDecl make_datatype_constructor_decl(
-      const std::string s) const = 0;
+      const std::string s) const;
 
   /** Add a datatype constructor to a datatype declaration
    * @param dt Datatype
    * @param con Datatype constructor
    */
   virtual void add_constructor(DatatypeDecl & dt,
-                               const DatatypeConstructorDecl & con) const = 0;
+                               const DatatypeConstructorDecl & con) const;
 
   /** Add a selector to a datatype constructor
    * @param dt DatatypeConstructorDecl
@@ -238,7 +243,7 @@ class AbsTermBuilder
    */
   virtual void add_selector(DatatypeConstructorDecl & dt,
                             const std::string & name,
-                            const Sort & s) const = 0;
+                            const Sort & s) const;
 
   /** Add a selector to a datatype constructor where the sort is the datatype
    * itself (whose sort doesn't exist yet)
@@ -246,13 +251,13 @@ class AbsTermBuilder
    * @param name name of the selector
    */
   virtual void add_selector_self(DatatypeConstructorDecl & dt,
-                                 const std::string & name) const = 0;
+                                 const std::string & name) const;
 
   /** Create a datatype sort
    * @param d the Datatype Declaration
    * @return a Sort object
    */
-  virtual Sort make_sort(const DatatypeDecl & d) const = 0;
+  virtual Sort make_sort(const DatatypeDecl & d) const;
 
   /** Create sorts for the corresponding DatatypeDecls.
    *
@@ -260,7 +265,7 @@ class AbsTermBuilder
    *  @return one datatype sort per declaration, in the same order
    */
   virtual SortVec make_datatype_sorts(
-      const std::vector<DatatypeDecl> & decls) const = 0;
+      const std::vector<DatatypeDecl> & decls) const;
 
   /** Convenience function that calls make_datatype_sorts with a single sort. */
   Sort make_datatype_sort(const DatatypeDecl & decl) const;
@@ -269,13 +274,13 @@ class AbsTermBuilder
    * @param s A datatype sort (error otherwise)
    * @param name name of the constructor
    */
-  virtual Term get_constructor(const Sort & s, std::string name) const = 0;
+  virtual Term get_constructor(const Sort & s, std::string name) const;
 
   /** get a term representing to a datatype tester
    * @param s A datatype sort (error otherwise)
    * @param name name of the constructor
    */
-  virtual Term get_tester(const Sort & s, std::string name) const = 0;
+  virtual Term get_tester(const Sort & s, std::string name) const;
 
   /** get a term representing to a datatype selector
    * @param s A datatype sort (error otherwise)
@@ -284,7 +289,7 @@ class AbsTermBuilder
    */
   virtual Term get_selector(const Sort & s,
                             std::string con,
-                            std::string name) const = 0;
+                            std::string name) const;
 
   // --------------------- Built on the functions above ---------------------
   // A backend can override substitute and substitute_terms for performance.

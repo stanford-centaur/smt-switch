@@ -9,6 +9,7 @@
 #include "smt-switch/printing_interpolator.h"
 
 #include <cstddef>
+#include <functional>
 #include <memory>
 #include <ostream>
 #include <string>
@@ -41,15 +42,12 @@ std::string no_query_syntax(interpolators::Kind kind)
 
 }  // namespace
 
-// The terms are built, and their declarations printed, with the wrapped
-// interpolator's regular solver; everything else goes to the wrapped
-// interpolator, which the options, the logic and resets have to reach.
+// The terms are built, and their declarations printed, by the wrapped
+// interpolator; the options, the logic and resets go to it too.
 PrintingInterpolator::PrintingInterpolator(SmtInterpolator s, std::ostream & os)
-    : AbsSmtInterpolator(
-          s->get_kind(),
-          std::make_shared<PrintingSolver>(s->backend_solver, os)),
-      wrapped_interpolator(std::move(s)),
-      out_stream(os)
+    : AbsSmtInterpolator(s->get_kind()),
+      PrintingTermBuilder(s, os),
+      wrapped_interpolator(std::move(s))
 {
   if (get_kind() == interpolators::YICES2)
   {

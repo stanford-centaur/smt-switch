@@ -29,7 +29,8 @@
 namespace smt {
 
 BzlaInterpolator::BzlaInterpolator()
-    : AbsSmtInterpolator(interpolators::BZLA, std::make_shared<BzlaSolver>()),
+    : ForwardingInterpolator(interpolators::BZLA,
+                             std::make_shared<BzlaSolver>()),
       bzla_solver(std::static_pointer_cast<BzlaSolver>(backend_solver))
 {
   initialize();

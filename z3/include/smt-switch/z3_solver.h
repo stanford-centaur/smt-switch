@@ -38,7 +38,7 @@ class Z3Solver : public AbsSmtSolver
   UnorderedTermMap get_array_values(const Term & arr,
                                     Term & out_const_base) const override;
   void get_unsat_assumptions(UnorderedTermSet & out) const override;
-  // Declaring make_sort here at all would hide AbsSmtSolver's own overloads
+  // Declaring make_sort here at all would hide AbsTermBuilder's own overloads
   // from lookup on this type, so name them back in.
   using AbsSmtSolver::make_sort;
   Sort make_sort(const std::string name, uint64_t arity) const override;
@@ -66,7 +66,7 @@ class Z3Solver : public AbsSmtSolver
                     std::string con,
                     std::string name) const override;
 
-  // AbsSmtSolver's string-value overloads are not declared here, and a
+  // AbsTermBuilder's string-value overloads are not declared here, and a
   // declaration of the name would otherwise hide them from lookup on a
   // Z3 solver. Their default throws NotImplementedException.
   using AbsSmtSolver::make_term;

@@ -36,7 +36,7 @@ class Cvc5Solver : public AbsSmtSolver
   UnorderedTermMap get_array_values(const Term & arr,
                                     Term & out_const_base) const override;
   void get_unsat_assumptions(UnorderedTermSet & out) const override;
-  // Declaring make_sort here at all would hide AbsSmtSolver's own overloads
+  // Declaring make_sort here at all would hide AbsTermBuilder's own overloads
   // from lookup on this type, so name them back in.
   using AbsSmtSolver::make_sort;
   Sort make_sort(const std::string name, uint64_t arity) const override;
@@ -64,7 +64,7 @@ class Cvc5Solver : public AbsSmtSolver
   SortVec make_datatype_sorts(
       const std::vector<DatatypeDecl> & decls) const override;
 
-  // Declaring make_term here hides the AbsSmtSolver template that takes
+  // Declaring make_term here hides the AbsTermBuilder template that accepts
   // the children as separate arguments, so name it back in.
   using AbsSmtSolver::make_term;
   Term make_term(bool b) const override;
