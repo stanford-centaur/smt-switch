@@ -58,7 +58,7 @@ TEST_P(UnsatCoreReducerTests, UnsatCoreReducer)
   TermVec assump({ s->make_term(Op::Not, a), s->make_term(Op::Not, b) });
   TermVec red, rem;
 
-  uscr.reduce_assump_unsatcore(formula, assump, red, &rem);
+  uscr.reduce_assump_unsatcore(formula, assump, red, rem);
   EXPECT_TRUE(red.size() == 1);
   EXPECT_TRUE(rem.size() == 1);
   EXPECT_TRUE(rem[0] != red[0]);
@@ -66,7 +66,7 @@ TEST_P(UnsatCoreReducerTests, UnsatCoreReducer)
 
 TEST_P(UnsatCoreReducerTests, UnsatCoreReducerSingle)
 {
-  UnsatCoreReducer uscr(r);
+  UnsatCoreReducer uscr(r, /* iter_limit */ 1U);
 
   Term a = s->make_symbol("a", bvsort32);
   Term b = s->make_symbol("b", bvsort32);
@@ -84,7 +84,7 @@ TEST_P(UnsatCoreReducerTests, UnsatCoreReducerSingle)
   TermVec assumps({ t1, t2, t3 });
   TermVec red, rem;
 
-  uscr.reduce_assump_unsatcore(formula, assumps, red, &rem, 1);
+  uscr.reduce_assump_unsatcore(formula, assumps, red, rem);
 
   s->assert_formula(formula);
   Result rbefore = s->check_sat();
@@ -107,7 +107,7 @@ TEST_P(UnsatCoreReducerTests, UnsatCoreReducerLinear)
   TermVec assump({ s->make_term(Op::Not, a), s->make_term(Op::Not, b) });
   TermVec red, rem;
 
-  uscr.linear_reduce_assump_unsatcore(formula, assump, red, &rem);
+  uscr.linear_reduce_assump_unsatcore(formula, assump, red, rem);
   EXPECT_EQ(red.size(), 1);
   EXPECT_EQ(rem.size(), 1);
   EXPECT_NE(rem[0], red[0]);

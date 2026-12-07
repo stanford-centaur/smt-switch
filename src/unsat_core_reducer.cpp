@@ -8,10 +8,8 @@
  */
 #include "smt-switch/unsat_core_reducer.h"
 
-#include <algorithm>
 #include <cstddef>
 #include <memory>
-#include <random>
 #include <string>
 #include <unordered_map>
 #include <utility>
@@ -26,6 +24,31 @@
 
 namespace smt {
 
+namespace {
+
+// Appends to out_rem the assumptions that are not among those a reduction
+// appended to out_red, from first_new on
+void append_removed(const TermVec & assump,
+                    const TermVec & out_red,
+                    std::size_t first_new,
+                    TermVec & out_rem)
+{
+  UnorderedTermSet kept;
+  for (std::size_t i = first_new; i < out_red.size(); ++i)
+  {
+    kept.insert(out_red[i]);
+  }
+  for (const Term & a : assump)
+  {
+    if (kept.find(a) == kept.end())
+    {
+      out_rem.push_back(a);
+    }
+  }
+}
+
+}  // namespace
+
 UnsatCoreReducer::UnsatCoreReducer(SmtSolver reducer_solver)
 
     : reducer_(reducer_solver), to_reducer_(reducer_solver)
@@ -34,12 +57,44 @@ UnsatCoreReducer::UnsatCoreReducer(SmtSolver reducer_solver)
   reducer_->set_opt("incremental", "true");
 }
 
+UnsatCoreReducer::UnsatCoreReducer(SmtSolver reducer_solver,
+                                   std::size_t iter_limit)
+    : UnsatCoreReducer(reducer_solver)
+{
+  iter_limit_ = iter_limit;
+}
+
 bool UnsatCoreReducer::reduce_assump_unsatcore(const Term & formula,
                                                const TermVec & assump,
                                                TermVec & out_red,
-                                               TermVec * out_rem,
-                                               unsigned iter,
-                                               unsigned rand_seed)
+                                               TermVec & out_rem)
+{
+  std::size_t first_new = out_red.size();
+  if (!reduce_assump_unsatcore(formula, assump, out_red))
+  {
+    return false;
+  }
+  append_removed(assump, out_red, first_new, out_rem);
+  return true;
+}
+
+bool UnsatCoreReducer::linear_reduce_assump_unsatcore(const Term & formula,
+                                                      const TermVec & assump,
+                                                      TermVec & out_red,
+                                                      TermVec & out_rem)
+{
+  std::size_t first_new = out_red.size();
+  if (!linear_reduce_assump_unsatcore(formula, assump, out_red))
+  {
+    return false;
+  }
+  append_removed(assump, out_red, first_new, out_rem);
+  return true;
+}
+
+bool UnsatCoreReducer::reduce_assump_unsatcore(const Term & formula,
+                                               const TermVec & assump,
+                                               TermVec & out_red)
 {
   TermVec bool_assump, local_assump;
   UnorderedTermMap to_ext_assump;
@@ -62,13 +117,6 @@ bool UnsatCoreReducer::reduce_assump_unsatcore(const Term & formula,
     return true;
   }
 
-  if (rand_seed > 0)
-  {
-    shuffle(cand_res.begin(),
-            cand_res.end(),
-            std::default_random_engine(rand_seed));
-  }
-
   for (const auto & a : cand_res)
   {
     Term l = label(a);
@@ -76,11 +124,9 @@ bool UnsatCoreReducer::reduce_assump_unsatcore(const Term & formula,
     bool_assump.push_back(l);
   }
 
-  unsigned cur_iter = 0;
+  std::size_t cur_iter = 0;
   bool first_iter = true;
-  // iter == 0 interpreted as allowing unlimited iterations
-  // iter != 0 restricts to iter iterations
-  while (!iter || cur_iter < iter)
+  while (iter_limit_ == 0 || cur_iter < iter_limit_)
   {
     cur_iter += 1;
     r = reducer_->check_sat_assuming(bool_assump);
@@ -111,12 +157,6 @@ bool UnsatCoreReducer::reduce_assump_unsatcore(const Term & formula,
         local_assump.push_back(a);
         bool_assump.push_back(l);
       }
-      else if (out_rem)
-      {
-        // add the removed assumption in the out_rem (after translating to the
-        // external solver)
-        out_rem->push_back(to_ext_assump.at(a));
-      }
     }
 
     if (local_assump.size() == cand_res.size())
@@ -144,9 +184,7 @@ bool UnsatCoreReducer::reduce_assump_unsatcore(const Term & formula,
 
 bool UnsatCoreReducer::linear_reduce_assump_unsatcore(const Term & formula,
                                                       const TermVec & assump,
-                                                      TermVec & out_red,
-                                                      TermVec * out_rem,
-                                                      unsigned iter)
+                                                      TermVec & out_red)
 {
   TermVec bool_assump;
   UnorderedTermMap to_ext_assump;
@@ -184,7 +222,7 @@ bool UnsatCoreReducer::linear_reduce_assump_unsatcore(const Term & formula,
     label_to_cand_.emplace(l, a);
   }
 
-  unsigned cur_iter = 0;
+  std::size_t cur_iter = 0;
   std::size_t assump_pos_for_removal = 0;
   r = reducer_->check_sat_assuming(bool_assump);
   if (r.is_sat())
@@ -200,9 +238,10 @@ bool UnsatCoreReducer::linear_reduce_assump_unsatcore(const Term & formula,
         + r.to_string());
   }
 
-  while (cur_iter <= iter && assump_pos_for_removal < bool_assump.size())
+  while ((iter_limit_ == 0 || cur_iter < iter_limit_)
+         && assump_pos_for_removal < bool_assump.size())
   {
-    cur_iter = iter > 0 ? cur_iter + 1 : cur_iter;
+    ++cur_iter;
 
     TermVec bool_assump_for_query;
     bool_assump_for_query.reserve(bool_assump.size() - 1);
@@ -256,23 +295,6 @@ bool UnsatCoreReducer::linear_reduce_assump_unsatcore(const Term & formula,
     const Term & a = label_to_cand_.at(l);
     out_red.push_back(to_ext_assump.at(a));
   }
-
-  // in the case that we don't need the removed ones
-  // we don't have to iterate through the constraint vector
-  if (out_rem)
-  {
-    UnorderedTermSet remaining_labels(bool_assump.begin(), bool_assump.end());
-    for (const auto & a : cand_res)
-    {
-      Term l = label(a);
-      if (remaining_labels.find(l) == remaining_labels.end())
-      {
-        // add the removed assumption in the out_rem (after translating to the
-        // external solver)
-        out_rem->push_back(to_ext_assump.at(a));
-      }
-    }  // for each in cand_res
-  }  // if (out_red)
 
   reducer_->pop();
 
