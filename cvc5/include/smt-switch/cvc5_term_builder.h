@@ -29,9 +29,6 @@ namespace smt {
 class Cvc5TermBuilder : public virtual AbsTermBuilder
 {
  public:
-  Cvc5TermBuilder(const Cvc5TermBuilder &) = delete;
-  Cvc5TermBuilder & operator=(const Cvc5TermBuilder &) = delete;
-
   // Declaring make_sort here at all would hide AbsTermBuilder's own overloads
   // from lookup on this type, so name them back in.
   using AbsTermBuilder::make_sort;

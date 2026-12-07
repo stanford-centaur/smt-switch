@@ -34,8 +34,8 @@ class AbsTermBuilder
 {
  public:
   AbsTermBuilder() = default;
-  AbsTermBuilder(const AbsTermBuilder & other) = default;
-  AbsTermBuilder & operator=(const AbsTermBuilder & other) = default;
+  AbsTermBuilder(const AbsTermBuilder &) = delete;
+  AbsTermBuilder & operator=(const AbsTermBuilder &) = delete;
   virtual ~AbsTermBuilder() = default;
 
   // -------------------------------- Sorts ---------------------------------

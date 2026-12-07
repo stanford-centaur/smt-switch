@@ -167,7 +167,10 @@ Yices2Solver::Yices2Solver()
 {
 }
 
-Yices2Solver::~Yices2Solver() { yices_free_config(config); }
+void Yices2Solver::ConfigDeleter::operator()(ctx_config_t * c) const
+{
+  yices_free_config(c);
+}
 
 void Yices2Solver::check_option(const std::string & option,
                                 const std::string & value)
@@ -207,7 +210,8 @@ void Yices2Solver::set_opt(const std::string & option,
           "Yices2 can only set incremental before the first assertion, "
           "check or push");
     }
-    yices_set_config(config, "mode", value == "true" ? "push-pop" : "one-shot");
+    yices_set_config(
+        config.get(), "mode", value == "true" ? "push-pop" : "one-shot");
   }
   else if (option == "time-limit")
   {
@@ -221,7 +225,8 @@ void Yices2Solver::set_opt(const std::string & option,
           "Yices2 can only set produce-unsat-model-interpolants before the "
           "first assertion, check or push");
     }
-    if (yices_set_config(config, "model-interpolation", value.c_str()) < 0)
+    if (yices_set_config(config.get(), "model-interpolation", value.c_str())
+        < 0)
     {
       Yices2InstanceRef::throw_error();
     }
@@ -268,14 +273,14 @@ void Yices2Solver::set_logic(const std::string & logic)
         "push");
   }
   logic_ = yices_logic(logic);
-  yices_default_config_for_logic(config, logic_.c_str());
+  yices_default_config_for_logic(config.get(), logic_.c_str());
 }
 
 std::shared_ptr<context_t> Yices2Solver::get_context()
 {
   if (!ctx)
   {
-    context_t * c = yices_new_context(config);
+    context_t * c = yices_new_context(config.get());
     if (!c)
     {
       throw IncorrectUsageException(
@@ -287,7 +292,7 @@ std::shared_ptr<context_t> Yices2Solver::get_context()
   return ctx;
 }
 
-ctx_config_t * Yices2Solver::get_config() { return config; }
+ctx_config_t * Yices2Solver::get_config() { return config.get(); }
 
 void Yices2Solver::do_assert(const Term & t)
 {
@@ -584,8 +589,7 @@ void Yices2Solver::do_reset()
   // only this solver's own state: yices_reset would delete the terms,
   // contexts and configurations of every other solver too
   ctx.reset();
-  yices_free_config(config);
-  config = yices_new_config();
+  config.reset(yices_new_config());
   reset_terms();
   pushes_after_unsat = 0;
   time_limit = {};

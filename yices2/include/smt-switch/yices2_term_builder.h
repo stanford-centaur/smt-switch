@@ -28,9 +28,6 @@ namespace smt {
 class Yices2TermBuilder : public virtual AbsTermBuilder
 {
  public:
-  Yices2TermBuilder(const Yices2TermBuilder &) = delete;
-  Yices2TermBuilder & operator=(const Yices2TermBuilder &) = delete;
-
   // The datatype methods are left to AbsTermBuilder, whose defaults throw.
   // Declaring make_sort here at all would hide AbsTermBuilder's own overloads
   // from lookup on this type, so name them back in.

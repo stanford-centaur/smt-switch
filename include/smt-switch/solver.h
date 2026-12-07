@@ -43,8 +43,6 @@ class AbsSmtSolver : public virtual AbsTermBuilder,
    *         (backend implementation) provides
    */
   explicit AbsSmtSolver(solvers::Kind kind);
-  AbsSmtSolver(const AbsSmtSolver & other) = default;
-  AbsSmtSolver & operator=(const AbsSmtSolver & other) = default;
 
   /** @return the kind of the underlying solver */
   solvers::Kind get_kind() const;

@@ -30,9 +30,6 @@ namespace smt {
 class BzlaTermBuilder : public virtual AbsTermBuilder
 {
  public:
-  BzlaTermBuilder(const BzlaTermBuilder &) = delete;
-  BzlaTermBuilder & operator=(const BzlaTermBuilder &) = delete;
-
   // The datatype methods are left to AbsTermBuilder, whose defaults throw.
   // Declaring make_sort here at all would hide AbsTermBuilder's own overloads
   // from lookup on this type, so name them back in.
