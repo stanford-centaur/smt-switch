@@ -42,7 +42,7 @@ class MsatTermBuilder : public virtual AbsTermBuilder
   // Declaring make_sort here at all would hide AbsTermBuilder's own overloads
   // from lookup on this type, so name them back in.
   using AbsTermBuilder::make_sort;
-  Sort make_sort(const std::string name, std::uint64_t arity) const override;
+  Sort make_sort(const std::string & name, std::uint64_t arity) const override;
   Sort make_sort(SortKind sk) const override;
   Sort make_sort(SortKind sk, std::uint64_t size) const override;
   Sort make_sort(SortKind sk, const SortVec & sorts) const override;
@@ -54,13 +54,13 @@ class MsatTermBuilder : public virtual AbsTermBuilder
   using AbsTermBuilder::make_term;
   Term make_term(bool b) const override;
   Term make_term(std::int64_t i, const Sort & sort) const override;
-  Term make_term(const std::string val,
+  Term make_term(const std::string & val,
                  const Sort & sort,
                  std::uint64_t base = 10) const override;
   Term make_term(const Term & val, const Sort & sort) const override;
-  Term make_symbol(const std::string name, const Sort & sort) const override;
+  Term make_symbol(const std::string & name, const Sort & sort) const override;
   Term get_symbol(const std::string & name) const override;
-  Term make_param(const std::string name, const Sort & sort) const override;
+  Term make_param(const std::string & name, const Sort & sort) const override;
   /* build a new term */
   Term make_term(Op op, const TermVec & terms) const override;
   Term substitute(const Term term,

@@ -237,7 +237,8 @@ std::int32_t BoolectorSolver::reached_deadline(void * solver)
   return std::chrono::steady_clock::now() >= s->deadline;
 }
 
-void BoolectorSolver::set_opt(const std::string option, const std::string value)
+void BoolectorSolver::set_opt(const std::string & option,
+                              const std::string & value)
 {
   if (option == "produce-models")
   {
@@ -328,7 +329,7 @@ void BoolectorSolver::set_opt(const std::string option, const std::string value)
   }
 }
 
-void BoolectorSolver::set_logic(const std::string logic)
+void BoolectorSolver::set_logic(const std::string & logic)
 {
   if (!smtlib::is_logic(logic))
   {
@@ -396,7 +397,7 @@ Term BoolectorSolver::make_term(std::int64_t i, const Sort & sort) const
       btor, boolector_const(btor->get(), bits.c_str()));
 }
 
-Term BoolectorSolver::make_term(std::string val,
+Term BoolectorSolver::make_term(const std::string & val,
                                 const Sort & sort,
                                 std::uint64_t base) const
 {
@@ -625,7 +626,7 @@ void BoolectorSolver::get_unsat_assumptions(UnorderedTermSet & out) const
   }
 }
 
-Sort BoolectorSolver::make_sort(const std::string /* name */,
+Sort BoolectorSolver::make_sort(const std::string & /* name */,
                                 std::uint64_t /* arity */) const
 {
   throw NotImplementedException("Uninterpreted sorts are not supported by "
@@ -711,7 +712,7 @@ Sort BoolectorSolver::make_sort(const Sort & /* sort_con */,
                                 + to_string(get_kind()));
 }
 
-Term BoolectorSolver::make_symbol(const std::string name,
+Term BoolectorSolver::make_symbol(const std::string & name,
                                   const Sort & sort) const
 {
   // check that name is available, which btor_node_set_symbol below does not
@@ -760,7 +761,7 @@ Term BoolectorSolver::get_symbol(const std::string & name) const
   return it->second;
 }
 
-Term BoolectorSolver::make_param(const std::string name,
+Term BoolectorSolver::make_param(const std::string & name,
                                  const Sort & sort) const
 {
   // Boolector keeps one table of names for params and variables, so a param

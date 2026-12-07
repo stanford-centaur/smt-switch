@@ -25,7 +25,7 @@ class MsatInterpolator : public AbsSmtInterpolator, public MsatTermBuilder
   MsatInterpolator(const MsatInterpolator &) = delete;
   MsatInterpolator & operator=(const MsatInterpolator &) = delete;
 
-  void set_logic(const std::string logic) override;
+  void set_logic(const std::string & logic) override;
 
  protected:
   Result compute_interpolant(const Term & A,

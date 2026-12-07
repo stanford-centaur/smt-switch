@@ -444,7 +444,7 @@ msat_term binary_term(msat_env e, const Op & op, msat_term a, msat_term b)
 
 MsatTermBuilder::MsatTermBuilder() = default;
 
-Sort MsatTermBuilder::make_sort(const std::string name,
+Sort MsatTermBuilder::make_sort(const std::string & name,
                                 std::uint64_t arity) const
 {
   // an instance of a sort constructor is an uninterpreted MathSAT type of an
@@ -628,7 +628,7 @@ Term MsatTermBuilder::make_term(std::int64_t i, const Sort & sort) const
   }
 }
 
-Term MsatTermBuilder::make_term(const std::string val,
+Term MsatTermBuilder::make_term(const std::string & val,
                                 const Sort & sort,
                                 std::uint64_t base) const
 {
@@ -689,7 +689,7 @@ Term MsatTermBuilder::make_term(const Term & val, const Sort & sort) const
       msat_make_array_const(env->get(), msort->get_msat_type(), mval->term));
 }
 
-Term MsatTermBuilder::make_symbol(const std::string name,
+Term MsatTermBuilder::make_symbol(const std::string & name,
                                   const Sort & sort) const
 {
   if (name.empty())
@@ -766,7 +766,7 @@ Term MsatTermBuilder::get_symbol(const std::string & name) const
   return std::make_shared<MsatTerm>(env, res);
 }
 
-Term MsatTermBuilder::make_param(const std::string name,
+Term MsatTermBuilder::make_param(const std::string & name,
                                  const Sort & sort) const
 {
   const std::shared_ptr<MsatEnv> & env = env_wrapper_.env();

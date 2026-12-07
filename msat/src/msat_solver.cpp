@@ -34,7 +34,7 @@ namespace smt {
 
 MsatSolver::MsatSolver() : AbsSmtSolver(solvers::MSAT) {}
 
-void MsatSolver::set_opt(const std::string option, const std::string value)
+void MsatSolver::set_opt(const std::string & option, const std::string & value)
 {
   // Note: mathsat needs options to be set on a configuration before creating an
   // environment. To handle this we lazily create the environment when needed
@@ -52,7 +52,7 @@ void MsatSolver::set_opt(const std::string option, const std::string value)
   set_msat_option(option, value);
 }
 
-void MsatSolver::set_logic(const std::string logic_name)
+void MsatSolver::set_logic(const std::string & logic_name)
 {
   env_wrapper_.set_logic(logic_name);
 }

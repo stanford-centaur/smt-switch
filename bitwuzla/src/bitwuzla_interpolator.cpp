@@ -32,7 +32,7 @@ BzlaInterpolator::BzlaInterpolator() : AbsSmtInterpolator(interpolators::BZLA)
   initialize();
 }
 
-void BzlaInterpolator::set_logic(const std::string logic)
+void BzlaInterpolator::set_logic(const std::string & logic)
 {
   // the logic only decides which formulae Bitwuzla accepts, which it checks
   // itself

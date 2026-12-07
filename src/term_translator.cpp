@@ -482,7 +482,7 @@ const std::shared_ptr<const AbsTermBuilder> & TermTranslator::get_term_builder()
   return term_builder;
 }
 
-std::string TermTranslator::infixize_rational(const std::string smtlib) const
+std::string TermTranslator::infixize_rational(const std::string & smtlib) const
 {
   // smtlib: (/ up down)
   // ind -- index
@@ -545,7 +545,7 @@ std::string TermTranslator::infixize_rational(const std::string smtlib) const
   return new_up + " " + op + " " + new_down;
 }
 
-Term TermTranslator::value_from_smt2(const std::string val,
+Term TermTranslator::value_from_smt2(const std::string & val,
                                      const Sort orig_sort)
 {
   SortKind sk = orig_sort->get_kind();

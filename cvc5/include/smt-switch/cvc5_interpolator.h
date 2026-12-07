@@ -26,7 +26,7 @@ class Cvc5Interpolator : public AbsSmtInterpolator, public Cvc5TermBuilder
   Cvc5Interpolator(const Cvc5Interpolator &) = delete;
   Cvc5Interpolator & operator=(const Cvc5Interpolator &) = delete;
 
-  void set_logic(const std::string logic) override;
+  void set_logic(const std::string & logic) override;
 
  protected:
   Result compute_interpolant(const Term & A,

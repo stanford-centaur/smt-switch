@@ -45,12 +45,12 @@ class AbsSmtInterpolator : public virtual AbsTermBuilder
    *  SMTLIB: (set-option :<option> <value>)
    *  @throws IncorrectUsageException if incremental is neither true nor false
    */
-  virtual void set_opt(const std::string option, const std::string value);
+  virtual void set_opt(const std::string & option, const std::string & value);
 
   /** Sets the logic
    *  SMTLIB: (set-logic <logic>)
    */
-  virtual void set_logic(const std::string logic) = 0;
+  virtual void set_logic(const std::string & logic) = 0;
 
   // ---------------------------- Interpolation -----------------------------
 

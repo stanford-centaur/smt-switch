@@ -49,12 +49,12 @@ Cvc5Solver::Cvc5Solver()
 {
 }
 
-void Cvc5Solver::set_opt(const std::string option, const std::string value)
+void Cvc5Solver::set_opt(const std::string & option, const std::string & value)
 {
   set_cvc5_option(instance->solver, option, value);
 }
 
-void Cvc5Solver::set_logic(const std::string logic)
+void Cvc5Solver::set_logic(const std::string & logic)
 {
   set_cvc5_logic(instance->solver, logic);
 }

@@ -389,7 +389,7 @@ Term Yices2TermBuilder::make_term(std::int64_t i, const Sort & sort) const
   return checked_term(y_term);
 }
 
-Term Yices2TermBuilder::make_term(const std::string val,
+Term Yices2TermBuilder::make_term(const std::string & val,
                                   const Sort & sort,
                                   std::uint64_t base) const
 {
@@ -474,7 +474,7 @@ Term Yices2TermBuilder::make_term(const Term & val, const Sort & sort) const
   return std::make_shared<Yices2Term>(y_term);
 }
 
-Sort Yices2TermBuilder::make_sort(const std::string name,
+Sort Yices2TermBuilder::make_sort(const std::string & name,
                                   std::uint64_t arity) const
 {
   if (arity)
@@ -636,7 +636,7 @@ Sort Yices2TermBuilder::make_sort(SortKind sk, const SortVec & sorts) const
   return std::make_shared<Yices2Sort>(y_sort, sk == SortKind::FUNCTION);
 }
 
-Term Yices2TermBuilder::make_symbol(const std::string name,
+Term Yices2TermBuilder::make_symbol(const std::string & name,
                                     const Sort & sort) const
 {
   if (symbol_table.find(name) != symbol_table.end())
@@ -667,7 +667,7 @@ Term Yices2TermBuilder::get_symbol(const std::string & name) const
   return it->second;
 }
 
-Term Yices2TermBuilder::make_param(const std::string name,
+Term Yices2TermBuilder::make_param(const std::string & name,
                                    const Sort & sort) const
 {
   std::shared_ptr<Yices2Sort> ysort = backend::pointer_cast<Yices2Sort>(sort);

@@ -292,8 +292,8 @@ Result PrintingInterpolator::print_query(const TermVec & formulae,
   throw NotImplementedException(no_query_syntax(get_kind()));
 }
 
-void PrintingInterpolator::set_opt(const std::string option,
-                                   const std::string value)
+void PrintingInterpolator::set_opt(const std::string & option,
+                                   const std::string & value)
 {
   if (option == "incremental")
   {
@@ -309,7 +309,7 @@ void PrintingInterpolator::set_opt(const std::string option,
 // these are printed once the wrapped interpolator accepts them, so that a
 // refused one is not replayed
 
-void PrintingInterpolator::set_logic(const std::string logic)
+void PrintingInterpolator::set_logic(const std::string & logic)
 {
   wrapped_interpolator->set_logic(logic);
   out_stream.get() << "(" << smtlib::SET_LOGIC_STR << " " << logic << ")"

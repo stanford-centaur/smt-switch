@@ -111,7 +111,7 @@ Term PrintingTermBuilder::get_symbol(const std::string & name) const
   return wrapped_builder->get_symbol(name);
 }
 
-Sort PrintingTermBuilder::make_sort(const std::string name,
+Sort PrintingTermBuilder::make_sort(const std::string & name,
                                     std::uint64_t arity) const
 {
   out_stream.get() << "(" << smtlib::DECLARE_SORT_STR << " " << name << " "
@@ -151,7 +151,7 @@ DatatypeDecl PrintingTermBuilder::make_datatype_decl(
 }
 
 DatatypeConstructorDecl PrintingTermBuilder::make_datatype_constructor_decl(
-    const std::string s) const
+    const std::string & s) const
 {
   return std::make_shared<PrintingDatatypeConstructorDecl>(
       wrapped_builder->make_datatype_constructor_decl(s), s);
@@ -246,7 +246,7 @@ Term PrintingTermBuilder::make_term(const std::wstring & s,
   return wrapped_builder->make_term(s, sort);
 }
 
-Term PrintingTermBuilder::make_term(const std::string name,
+Term PrintingTermBuilder::make_term(const std::string & name,
                                     const Sort & sort,
                                     std::uint64_t base) const
 {
@@ -258,7 +258,7 @@ Term PrintingTermBuilder::make_term(const Term & val, const Sort & sort) const
   return wrapped_builder->make_term(val, sort);
 }
 
-Term PrintingTermBuilder::make_symbol(const std::string name,
+Term PrintingTermBuilder::make_symbol(const std::string & name,
                                       const Sort & sort) const
 {
   Term sym = wrapped_builder->make_symbol(name, sort);
@@ -266,7 +266,7 @@ Term PrintingTermBuilder::make_symbol(const std::string name,
   return sym;
 }
 
-Term PrintingTermBuilder::make_param(const std::string name,
+Term PrintingTermBuilder::make_param(const std::string & name,
                                      const Sort & sort) const
 {
   // bound parameters are not declared -- they'll show up in the printed term
@@ -316,14 +316,15 @@ void PrintingSolver::do_reset()
 
 // dispatched to underlying solver
 
-void PrintingSolver::set_opt(const std::string option, const std::string value)
+void PrintingSolver::set_opt(const std::string & option,
+                             const std::string & value)
 {
   wrapped_solver->set_opt(option, value);
   out_stream.get() << "(" << smtlib::SET_OPTION_STR << " :" << option << " "
                    << value << ")" << std::endl;
 }
 
-void PrintingSolver::set_logic(const std::string logic)
+void PrintingSolver::set_logic(const std::string & logic)
 {
   // printed once the solver accepts it, so a refused one is not replayed
   wrapped_solver->set_logic(logic);

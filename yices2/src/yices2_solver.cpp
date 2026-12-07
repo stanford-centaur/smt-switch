@@ -198,7 +198,8 @@ void Yices2Solver::check_option(const std::string & option,
   }
 }
 
-void Yices2Solver::set_opt(const std::string option, const std::string value)
+void Yices2Solver::set_opt(const std::string & option,
+                           const std::string & value)
 {
   check_option(option, value);
   if (option == "incremental")
@@ -261,7 +262,7 @@ std::string Yices2Solver::yices_logic(const std::string & logic)
   return logic;
 }
 
-void Yices2Solver::set_logic(const std::string logic)
+void Yices2Solver::set_logic(const std::string & logic)
 {
   if (ctx)
   {

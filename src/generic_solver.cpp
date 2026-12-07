@@ -1171,7 +1171,8 @@ Sort GenericSolver::make_sort(const Sort & sort_con,
   return name_sort_map.emplace(name, sort).first->second;
 }
 
-Sort GenericSolver::make_sort(const std::string name, std::uint64_t arity) const
+Sort GenericSolver::make_sort(const std::string & name,
+                              std::uint64_t arity) const
 {
   // when creating a new uninterpreted sort, the name
   // must be new.
@@ -1369,7 +1370,7 @@ DatatypeDecl GenericSolver::make_datatype_decl(const std::string & s) const
 }
 
 DatatypeConstructorDecl GenericSolver::make_datatype_constructor_decl(
-    const std::string s) const
+    const std::string & s) const
 {
   backend::check_internal_name(s);
   std::shared_ptr<GenericDatatypeConstructorDecl> new_dt_cons_decl =
@@ -1641,7 +1642,7 @@ Term GenericSolver::make_value(std::int64_t i, const Sort & sort) const
   return std::make_shared<GenericTerm>(sort, Op(), TermVec{}, repr);
 }
 
-Term GenericSolver::make_term(const std::string val,
+Term GenericSolver::make_term(const std::string & val,
                               const Sort & sort,
                               std::uint64_t base) const
 {
@@ -1649,7 +1650,7 @@ Term GenericSolver::make_term(const std::string val,
   return store_term(value_term);
 }
 
-Term GenericSolver::make_value(const std::string val,
+Term GenericSolver::make_value(const std::string & val,
                                const Sort & sort,
                                std::uint64_t base) const
 {
@@ -1698,7 +1699,8 @@ Term GenericSolver::make_term(const Term & val, const Sort & sort) const
   return store_term(term);
 }
 
-Term GenericSolver::make_symbol(const std::string name, const Sort & sort) const
+Term GenericSolver::make_symbol(const std::string & name,
+                                const Sort & sort) const
 {
   backend::check_internal_name(name);
   // Bars only where SMT-LIB needs them, as they do not change the symbol
@@ -1742,7 +1744,8 @@ Term GenericSolver::get_symbol(const std::string & name) const
   return it->second;
 }
 
-Term GenericSolver::make_param(const std::string name, const Sort & sort) const
+Term GenericSolver::make_param(const std::string & name,
+                               const Sort & sort) const
 {
   backend::check_internal_name(name);
   if (!param_names_.insert(name).second)
@@ -2093,7 +2096,8 @@ void GenericSolver::do_reset()
   pending_sort_names_.clear();
 }
 
-void GenericSolver::set_opt(const std::string option, const std::string value)
+void GenericSolver::set_opt(const std::string & option,
+                            const std::string & value)
 {
   // options of a binary's own are left to the binary
   for (std::string_view start_only : start_only_options)
@@ -2118,7 +2122,7 @@ void GenericSolver::set_opt(const std::string option, const std::string value)
   run_command(CommandKind::OPTION, smtlib::SET_OPTION_STR, ":" + option, value);
 }
 
-void GenericSolver::set_logic(const std::string logic)
+void GenericSolver::set_logic(const std::string & logic)
 {
   // Binaries differ on whether a set-logic may follow a declaration, an
   // assertion or another set-logic, so that is left to the binary. The

@@ -37,8 +37,8 @@ class PrintingInterpolator : public AbsSmtInterpolator,
   PrintingInterpolator & operator=(const PrintingInterpolator & other) =
       default;
 
-  void set_opt(const std::string option, const std::string value) override;
-  void set_logic(const std::string logic) override;
+  void set_opt(const std::string & option, const std::string & value) override;
+  void set_logic(const std::string & logic) override;
 
  protected:
   Result compute_interpolant(const Term & A,

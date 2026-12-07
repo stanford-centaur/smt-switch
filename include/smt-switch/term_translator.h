@@ -101,7 +101,7 @@ class TermTranslator
    *  @param sort the sort from the original solver (transfer_sort is called)
    *  @return a term with the given value
    */
-  Term value_from_smt2(const std::string val, const Sort sort);
+  Term value_from_smt2(const std::string & val, const Sort sort);
 
   /** translates an smtlib representation of a const rational "(/ a b)"
    *  into a infix-style representation of a const rational "a / b"
@@ -112,7 +112,7 @@ class TermTranslator
    * @return the infix-style representation
    * @throws IncorrectUsageException if smtlib is a malformed fraction
    */
-  std::string infixize_rational(const std::string smtlib) const;
+  std::string infixize_rational(const std::string & smtlib) const;
 
   /** widens the Int terms among terms that also hold a Real
    *  @param terms the terms, which are widened in place
