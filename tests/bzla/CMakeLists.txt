@@ -1,6 +1,6 @@
 # These include backend headers, which need the Bitwuzla headers that
 # test-solvers does not pass on, so they link the backend directly.
-set(bzla_direct_tests bzla-handle)
+set(bzla_direct_tests bzla-ownership)
 
 macro(switch_add_bzla_test name)
   add_executable(${name} "${PROJECT_SOURCE_DIR}/tests/bzla/${name}.cpp")
@@ -14,7 +14,7 @@ macro(switch_add_bzla_test name)
   add_test(NAME ${name} COMMAND ${name})
 endmacro()
 
-switch_add_bzla_test(bzla-handle)
 switch_add_bzla_test(bzla-options)
+switch_add_bzla_test(bzla-ownership)
 switch_add_bzla_test(bzla-printing)
 switch_add_bzla_test(bzla-term-manager)

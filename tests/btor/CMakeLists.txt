@@ -1,6 +1,6 @@
 # These include backend headers, which need the Boolector headers that
 # test-solvers does not pass on, so they link the backend directly.
-set(btor_direct_tests btor-handle)
+set(btor_direct_tests btor-ownership)
 
 macro(switch_add_btor_test name)
   add_executable(${name} "${PROJECT_SOURCE_DIR}/tests/btor/${name}.cpp")
@@ -16,8 +16,8 @@ endmacro()
 switch_add_btor_test(btor-bv-values)
 switch_add_btor_test(btor-exceptions)
 switch_add_btor_test(btor-foreign-sort)
-switch_add_btor_test(btor-handle)
 switch_add_btor_test(btor-negation)
 switch_add_btor_test(btor-opts)
+switch_add_btor_test(btor-ownership)
 switch_add_btor_test(btor-reset)
 switch_add_btor_test(btor-substituted-values)

@@ -44,10 +44,10 @@ class BzlaSolver : public AbsSmtSolver, public BzlaTermBuilder
   // getters for solver-specific objects
   // for interacting with third-party Bitwuzla-specific software
 
-  /** @return the Bitwuzla instance, created on first use; the handle keeps
-   *  it and its term manager alive, so it stays usable after reset(),
-   *  reset_assertions() or this solver's destruction, though this solver
-   *  then stops using it
+  /** @return the Bitwuzla instance, created on first use; the returned pointer
+   *  keeps it and its term manager alive, so it stays usable after reset(),
+   *  reset_assertions() or this solver's destruction, though this solver then
+   *  stops using it
    */
   std::shared_ptr<bitwuzla::Bitwuzla> get_bitwuzla();
 

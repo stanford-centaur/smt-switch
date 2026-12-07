@@ -47,9 +47,9 @@ class Yices2Solver : public AbsSmtSolver, public Yices2TermBuilder
   // getters for solver-specific objects
   // for interacting with third-party Yices2-specific software
 
-  /** @return the context, created on first use; the handle keeps it and the
-   *  Yices instance alive, so it stays usable after reset() or this solver's
-   *  destruction, though this solver then stops using it. Throws
+  /** @return the context, created on first use; the returned pointer keeps it
+   *  and the Yices instance alive, so it stays usable after reset() or this
+   *  solver's destruction, though this solver then stops using it. Throws
    *  IncorrectUsageException if Yices rejects the configuration.
    */
   std::shared_ptr<context_t> get_context();

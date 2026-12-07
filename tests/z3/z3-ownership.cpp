@@ -1,12 +1,13 @@
 /*!
- * \file z3-handle.cpp
- * \brief Tests that a handle from get_z3_solver() outlives what it came from
+ * \file z3-ownership.cpp
+ * \brief Tests that the solver get_z3_solver() returns outlives what it came
+ *        from
  * \author Áron Ricardo Perez-Lopez
  * \date 2026
  * \copyright See the LICENSE file in the top-level source directory.
  *
  * get_z3_solver() shares the Z3 solver and its context with the caller, so a
- * handle taken before reset() or before the solver is destroyed still works
+ * pointer taken before reset() or before the solver is destroyed still works
  * afterwards.
  */
 #include <gtest/gtest.h>
@@ -29,21 +30,21 @@ z3::check_result solve_on(z3::solver & s)
   return s.check();
 }
 
-TEST(Z3Handle, UsableAfterReset)
+TEST(Z3Ownership, UsableAfterReset)
 {
   auto s = std::make_shared<Z3Solver>();
-  std::shared_ptr<z3::solver> handle = s->get_z3_solver();
+  std::shared_ptr<z3::solver> z3_solver = s->get_z3_solver();
   s->reset();
-  EXPECT_NE(s->get_z3_solver(), handle);
-  EXPECT_EQ(solve_on(*handle), z3::sat);
+  EXPECT_NE(s->get_z3_solver(), z3_solver);
+  EXPECT_EQ(solve_on(*z3_solver), z3::sat);
 }
 
-TEST(Z3Handle, UsableAfterDestruction)
+TEST(Z3Ownership, UsableAfterDestruction)
 {
   auto s = std::make_shared<Z3Solver>();
-  std::shared_ptr<z3::solver> handle = s->get_z3_solver();
+  std::shared_ptr<z3::solver> z3_solver = s->get_z3_solver();
   s.reset();
-  EXPECT_EQ(solve_on(*handle), z3::sat);
+  EXPECT_EQ(solve_on(*z3_solver), z3::sat);
 }
 
 }  // namespace

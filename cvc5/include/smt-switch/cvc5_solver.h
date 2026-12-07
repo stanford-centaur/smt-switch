@@ -41,9 +41,9 @@ class Cvc5Solver : public AbsSmtSolver, public Cvc5TermBuilder
   // getters for solver-specific objects
   // for interacting with third-party cvc5-specific software
 
-  /** @return the cvc5 solver; the handle keeps it and its term manager
-   *  alive, so it stays usable after reset() or this solver's destruction,
-   *  though this solver then stops using it
+  /** @return the cvc5 solver; the returned pointer keeps it and its term
+   *  manager alive, so it stays usable after reset() or this solver's
+   *  destruction, though this solver then stops using it
    */
   std::shared_ptr<cvc5::Solver> get_cvc5_solver();
 

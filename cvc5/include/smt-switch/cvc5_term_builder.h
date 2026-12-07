@@ -81,8 +81,8 @@ class Cvc5TermBuilder : public virtual AbsTermBuilder
   Term substitute(const Term term,
                   const UnorderedTermMap & substitution_map) const override;
 
-  /** @return the term manager of the terms and sorts made here; the handle
-   *  keeps it alive, so it stays usable after a reset or this object's
+  /** @return the term manager of the terms and sorts made here; the returned
+   *  pointer keeps it alive, so it stays usable after a reset or this object's
    *  destruction, though this object then stops using it
    */
   std::shared_ptr<cvc5::TermManager> get_term_manager();

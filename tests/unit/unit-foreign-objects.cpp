@@ -1,6 +1,7 @@
 /*!
- * \file unit-foreign-handle.cpp
- * \brief Tests that a solver refuses handles made by another solver
+ * \file unit-foreign-objects.cpp
+ * \brief Tests that a solver refuses terms, sorts and datatype declarations
+ *        made by another solver
  * \author Áron Ricardo Perez-Lopez
  * \date 2026
  * \copyright See the LICENSE file in the top-level source directory.
@@ -27,8 +28,8 @@ namespace smt::tests {
 
 namespace {
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(ForeignHandle);
-class ForeignHandle : public testing::TestWithParam<SolverConfiguration>
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(ForeignObjects);
+class ForeignObjects : public testing::TestWithParam<SolverConfiguration>
 {
  protected:
   void SetUp() override
@@ -47,7 +48,7 @@ class ForeignHandle : public testing::TestWithParam<SolverConfiguration>
   Sort other_boolsort;
 };
 
-TEST_P(ForeignHandle, ForeignTermRefused)
+TEST_P(ForeignObjects, ForeignTermRefused)
 {
   Term a = s->make_symbol("a", boolsort);
   Term b = other->make_symbol("b", other_boolsort);
@@ -55,12 +56,12 @@ TEST_P(ForeignHandle, ForeignTermRefused)
   EXPECT_THROW(s->make_term(Op::And, a, b), IncorrectUsageException);
 }
 
-TEST_P(ForeignHandle, ForeignSortRefused)
+TEST_P(ForeignObjects, ForeignSortRefused)
 {
   EXPECT_THROW(s->make_symbol("x", other_boolsort), IncorrectUsageException);
 }
 
-TEST_P(ForeignHandle, ForeignTermNotEqual)
+TEST_P(ForeignObjects, ForeignTermNotEqual)
 {
   Term a = s->make_symbol("a", boolsort);
   Term b = other->make_symbol("b", other_boolsort);
@@ -68,43 +69,43 @@ TEST_P(ForeignHandle, ForeignTermNotEqual)
   EXPECT_NE(b, a);
 }
 
-TEST_P(ForeignHandle, ForeignSortNotEqual)
+TEST_P(ForeignObjects, ForeignSortNotEqual)
 {
   EXPECT_NE(boolsort, other_boolsort);
   EXPECT_NE(other_boolsort, boolsort);
 }
 
-TEST_P(ForeignHandle, ForeignSortOrderedApart)
+TEST_P(ForeignObjects, ForeignSortOrderedApart)
 {
   EXPECT_NE(boolsort < other_boolsort, other_boolsort < boolsort);
 }
 
 INSTANTIATE_TEST_SUITE_P(
     ,
-    ForeignHandle,
+    ForeignObjects,
     testing::ValuesIn(available_solver_configurations_with_generic()),
     ConfigName());
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(ForeignDatatypeHandle);
-class ForeignDatatypeHandle : public ForeignHandle
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(ForeignDatatypes);
+class ForeignDatatypes : public ForeignObjects
 {
 };
 
-TEST_P(ForeignDatatypeHandle, ForeignConstructorDeclRefused)
+TEST_P(ForeignDatatypes, ForeignConstructorDeclRefused)
 {
   DatatypeDecl list = s->make_datatype_decl("list");
   DatatypeConstructorDecl nil = other->make_datatype_constructor_decl("nil");
   EXPECT_THROW(s->add_constructor(list, nil), IncorrectUsageException);
 }
 
-TEST_P(ForeignDatatypeHandle, ForeignDatatypeDeclRefused)
+TEST_P(ForeignDatatypes, ForeignDatatypeDeclRefused)
 {
   DatatypeDecl list = other->make_datatype_decl("list");
   other->add_constructor(list, other->make_datatype_constructor_decl("nil"));
   EXPECT_THROW(s->make_sort(list), IncorrectUsageException);
 }
 
-TEST_P(ForeignDatatypeHandle, ForeignDatatypeSortRefused)
+TEST_P(ForeignDatatypes, ForeignDatatypeSortRefused)
 {
   DatatypeDecl list = other->make_datatype_decl("list");
   other->add_constructor(list, other->make_datatype_constructor_decl("nil"));
@@ -113,7 +114,7 @@ TEST_P(ForeignDatatypeHandle, ForeignDatatypeSortRefused)
   EXPECT_THROW(s->get_tester(listsort, "nil"), IncorrectUsageException);
 }
 
-TEST_P(ForeignDatatypeHandle, ForeignDatatypeNotEqual)
+TEST_P(ForeignDatatypes, ForeignDatatypeNotEqual)
 {
   DatatypeDecl list = s->make_datatype_decl("list");
   s->add_constructor(list, s->make_datatype_constructor_decl("nil"));
@@ -129,7 +130,7 @@ TEST_P(ForeignDatatypeHandle, ForeignDatatypeNotEqual)
 
 INSTANTIATE_TEST_SUITE_P(
     ,
-    ForeignDatatypeHandle,
+    ForeignDatatypes,
     testing::ValuesIn(filter_solver_configurations_with_generic(
         { SolverAttribute::THEORY_DATATYPE })),
     ConfigName());

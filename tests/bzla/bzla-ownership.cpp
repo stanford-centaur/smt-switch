@@ -1,12 +1,13 @@
 /*!
- * \file bzla-handle.cpp
- * \brief Tests that a handle from get_bitwuzla() outlives what it came from
+ * \file bzla-ownership.cpp
+ * \brief Tests that the instance get_bitwuzla() returns outlives what it came
+ *        from
  * \author Áron Ricardo Perez-Lopez
  * \date 2026
  * \copyright See the LICENSE file in the top-level source directory.
  *
  * get_bitwuzla() shares the Bitwuzla instance and its term manager with the
- * caller, so a handle taken before reset() or before the solver is destroyed
+ * caller, so a pointer taken before reset() or before the solver is destroyed
  * still works afterwards.
  */
 // Bitwuzla's header before 0.8.0 needs <cstdint> first.
@@ -37,21 +38,21 @@ bitwuzla::Result solve_on(bitwuzla::Bitwuzla & b)
   return b.check_sat();
 }
 
-TEST(BzlaHandle, UsableAfterReset)
+TEST(BzlaOwnership, UsableAfterReset)
 {
   auto s = std::make_shared<BzlaSolver>();
-  std::shared_ptr<bitwuzla::Bitwuzla> handle = s->get_bitwuzla();
+  std::shared_ptr<bitwuzla::Bitwuzla> bitwuzla = s->get_bitwuzla();
   s->reset();
-  EXPECT_NE(s->get_bitwuzla(), handle);
-  EXPECT_EQ(solve_on(*handle), bitwuzla::Result::SAT);
+  EXPECT_NE(s->get_bitwuzla(), bitwuzla);
+  EXPECT_EQ(solve_on(*bitwuzla), bitwuzla::Result::SAT);
 }
 
-TEST(BzlaHandle, UsableAfterDestruction)
+TEST(BzlaOwnership, UsableAfterDestruction)
 {
   auto s = std::make_shared<BzlaSolver>();
-  std::shared_ptr<bitwuzla::Bitwuzla> handle = s->get_bitwuzla();
+  std::shared_ptr<bitwuzla::Bitwuzla> bitwuzla = s->get_bitwuzla();
   s.reset();
-  EXPECT_EQ(solve_on(*handle), bitwuzla::Result::SAT);
+  EXPECT_EQ(solve_on(*bitwuzla), bitwuzla::Result::SAT);
 }
 
 }  // namespace

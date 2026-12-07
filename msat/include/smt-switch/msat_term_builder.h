@@ -69,10 +69,10 @@ class MsatTermBuilder : public virtual AbsTermBuilder
   // getters for solver-specific objects
   // for interacting with third-party MathSAT-specific software
 
-  /** @return the environment, created on first use; the handle keeps it
-   *  alive, so it stays usable after a reset or this object's destruction,
-   *  though this object then stops using it. Queries run on it directly
-   *  have no time limit.
+  /** @return the environment, created on first use; the returned pointer keeps
+   *  it alive, so it stays usable after a reset or this object's destruction,
+   *  though this object then stops using it. Queries run on it directly have no
+   *  time limit.
    */
   std::shared_ptr<msat_env> get_msat_env();
 
@@ -113,13 +113,13 @@ class MsatTermBuilder : public virtual AbsTermBuilder
   void set_msat_option(const std::string & option, const std::string & value);
 
  private:
-  /** Destroys the configuration whose handle is repr. */
+  /** Destroys the configuration that repr points to. */
   struct ConfigDeleter
   {
     void operator()(void * repr) const;
   };
   using ConfigPtr = std::unique_ptr<void, ConfigDeleter>;
-  /** @return the MathSAT handle of the configuration cfg holds */
+  /** @return the configuration cfg holds, as an msat_config */
   static msat_config as_msat_config(const ConfigPtr & cfg);
 
  protected:

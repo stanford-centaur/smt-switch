@@ -1,13 +1,13 @@
 /*!
- * \file btor-handle.cpp
- * \brief Tests that a handle from get_btor() outlives what it came from
+ * \file btor-ownership.cpp
+ * \brief Tests that the instance get_btor() returns outlives what it came from
  * \author Áron Ricardo Perez-Lopez
  * \date 2026
  * \copyright See the LICENSE file in the top-level source directory.
  *
- * get_btor() shares the Boolector instance with the caller, so a handle
- * taken before reset() or before the solver is destroyed still works
- * afterwards, on an instance the solver no longer uses.
+ * get_btor() shares the Boolector instance with the caller, so a pointer taken
+ * before reset() or before the solver is destroyed still works afterwards, on
+ * an instance the solver no longer uses.
  */
 #include <boolector.h>
 #include <gtest/gtest.h>
@@ -38,22 +38,22 @@ std::int32_t solve_on(Btor * b)
   return result;
 }
 
-TEST(BtorHandle, UsableAfterReset)
+TEST(BtorOwnership, UsableAfterReset)
 {
   auto s = std::make_shared<BoolectorSolver>();
-  std::shared_ptr<Btor> handle = s->get_btor();
+  std::shared_ptr<Btor> btor = s->get_btor();
   s->reset();
-  EXPECT_NE(s->get_btor(), handle);
-  EXPECT_EQ(solve_on(handle.get()), BOOLECTOR_SAT);
+  EXPECT_NE(s->get_btor(), btor);
+  EXPECT_EQ(solve_on(btor.get()), BOOLECTOR_SAT);
 }
 
-TEST(BtorHandle, UsableAfterDestruction)
+TEST(BtorOwnership, UsableAfterDestruction)
 {
   auto s = std::make_shared<BoolectorSolver>();
   s->set_opt("time-limit", "10");
-  std::shared_ptr<Btor> handle = s->get_btor();
+  std::shared_ptr<Btor> btor = s->get_btor();
   s.reset();
-  EXPECT_EQ(solve_on(handle.get()), BOOLECTOR_SAT);
+  EXPECT_EQ(solve_on(btor.get()), BOOLECTOR_SAT);
 }
 
 }  // namespace

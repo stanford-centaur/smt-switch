@@ -88,13 +88,13 @@ class Z3Solver : public AbsSmtSolver
 
   // getters for solver-specific objects (EXPERTS ONLY)
 
-  /** @return the context of this solver's terms and sorts; the handle keeps
-   *  it alive, so it stays usable after this solver's destruction
+  /** @return the context of this solver's terms and sorts; the returned pointer
+   *  keeps it alive, so it stays usable after this solver's destruction
    */
   std::shared_ptr<z3::context> get_z3_context();
 
-  /** @return the Z3 solver, created on first use; the handle keeps it and
-   *  its context alive, so it stays usable after reset() or this solver's
+  /** @return the Z3 solver, created on first use; the returned pointer keeps it
+   *  and its context alive, so it stays usable after reset() or this solver's
    *  destruction, though this solver then stops using it
    */
   std::shared_ptr<z3::solver> get_z3_solver();

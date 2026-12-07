@@ -93,7 +93,7 @@ TEST_P(SortingNetworkTests, TestSortingNetwork)
   }
 }
 
-TEST_P(SortingNetworkTests, OutlivesSolverHandle)
+TEST_P(SortingNetworkTests, KeepsOwnSolverPointer)
 {
   SortingNetwork sn{ SmtSolver(solver) };
   TermVec sorted = sn.sorting_network(boolvec);
