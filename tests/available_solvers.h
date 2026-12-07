@@ -105,26 +105,26 @@ std::vector<SolverConfiguration> available_solver_configurations();
  * @return all available interpolators that have *all* the attributes
  */
 std::vector<smt::interpolators::Kind> filter_interpolator_kinds(
-    const std::unordered_set<SolverAttribute> attributes);
+    const std::unordered_set<SolverAttribute> & attributes);
 
 /** Filter the available solvers by a set of attributes
  * @return the available solvers, the generic solver included, that have
  *         *all* the attributes
  */
 std::vector<smt::solvers::Kind> filter_solver_kinds_with_generic(
-    const std::unordered_set<SolverAttribute> attributes);
+    const std::unordered_set<SolverAttribute> & attributes);
 
 /** Filter the available solvers by a set of attributes
  * @return the available solver configurations, the generic solver included,
  *         that have *all* the attributes
  */
 std::vector<SolverConfiguration> filter_solver_configurations_with_generic(
-    const std::unordered_set<SolverAttribute> attributes);
+    const std::unordered_set<SolverAttribute> & attributes);
 
 /** As filter_solver_configurations_with_generic, without the generic solver
  */
 std::vector<SolverConfiguration> filter_solver_configurations(
-    const std::unordered_set<SolverAttribute> attributes);
+    const std::unordered_set<SolverAttribute> & attributes);
 
 std::ostream & operator<<(std::ostream & o, SolverConfiguration sc);
 

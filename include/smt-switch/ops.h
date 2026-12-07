@@ -299,7 +299,7 @@ std::string to_string(Op::Kind k);
 std::ostream & operator<<(std::ostream & output, Op::Kind k);
 bool operator==(Op o1, Op o2);
 bool operator!=(Op o1, Op o2);
-std::ostream & operator<<(std::ostream & output, const Op o);
+std::ostream & operator<<(std::ostream & output, Op o);
 
 }  // namespace smt
 
@@ -307,7 +307,7 @@ namespace std {
 template <>
 struct hash<smt::Op>
 {
-  std::size_t operator()(const smt::Op o) const;
+  std::size_t operator()(smt::Op o) const;
 };
 }  // namespace std
 

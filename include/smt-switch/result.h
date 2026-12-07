@@ -57,7 +57,7 @@ class Result
   std::string explanation_ = "null";
 };
 
-std::ostream & operator<<(std::ostream & output, const Result r);
+std::ostream & operator<<(std::ostream & output, const Result & r);
 bool operator!=(const Result & r1, const Result & r2);
 
 }  // namespace smt

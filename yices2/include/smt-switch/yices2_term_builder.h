@@ -56,7 +56,7 @@ class Yices2TermBuilder : public virtual AbsTermBuilder
   Term make_param(const std::string & name, const Sort & sort) const override;
   /* build a new term */
   Term make_term(Op op, const TermVec & terms) const override;
-  Term substitute(const Term term,
+  Term substitute(const Term & term,
                   const UnorderedTermMap & substitution_map) const override;
 
  protected:

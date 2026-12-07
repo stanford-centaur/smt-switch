@@ -179,7 +179,7 @@ Term AbsTermBuilder::get_selector(const Sort & /* s */,
   throw NotImplementedException("Datatypes are not supported by this backend");
 }
 
-Term AbsTermBuilder::substitute(const Term term,
+Term AbsTermBuilder::substitute(const Term & term,
                                 const UnorderedTermMap & substitution_map) const
 {
   // each term's result once it is known; a term is rebuilt the second time

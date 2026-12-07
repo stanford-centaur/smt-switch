@@ -1248,7 +1248,7 @@ void Z3Solver::do_reset_assertions()
   last_unsat = false;
 }
 
-Term Z3Solver::substitute(const Term term,
+Term Z3Solver::substitute(const Term & term,
                           const UnorderedTermMap & substitution_map) const
 try
 {

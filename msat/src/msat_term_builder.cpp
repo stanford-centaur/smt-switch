@@ -854,7 +854,7 @@ Term MsatTermBuilder::make_term(Op op, const TermVec & terms) const
 }
 
 Term MsatTermBuilder::substitute(
-    const Term term, const UnorderedTermMap & substitution_map) const
+    const Term & term, const UnorderedTermMap & substitution_map) const
 {
   if (substitution_map.size() == 0)
   {

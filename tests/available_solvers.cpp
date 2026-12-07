@@ -221,7 +221,7 @@ bool has_all_attributes(solvers::Kind kind,
 }  // namespace
 
 std::vector<interpolators::Kind> filter_interpolator_kinds(
-    const std::unordered_set<SolverAttribute> attributes)
+    const std::unordered_set<SolverAttribute> & attributes)
 {
   std::vector<interpolators::Kind> result;
   for (interpolators::Kind kind : interpolators::available())
@@ -235,7 +235,7 @@ std::vector<interpolators::Kind> filter_interpolator_kinds(
 }
 
 std::vector<solvers::Kind> filter_solver_kinds_with_generic(
-    const std::unordered_set<SolverAttribute> attributes)
+    const std::unordered_set<SolverAttribute> & attributes)
 {
   std::vector<solvers::Kind> filtered_kinds;
   for (auto kind : available_solver_kinds_with_generic())
@@ -249,7 +249,7 @@ std::vector<solvers::Kind> filter_solver_kinds_with_generic(
 }
 
 std::vector<SolverConfiguration> filter_solver_configurations_with_generic(
-    const std::unordered_set<SolverAttribute> attributes)
+    const std::unordered_set<SolverAttribute> & attributes)
 {
   // first get the kinds
   std::vector<solvers::Kind> filtered_kinds =
@@ -290,7 +290,7 @@ std::vector<SolverConfiguration> filter_solver_configurations_with_generic(
 }
 
 std::vector<SolverConfiguration> filter_solver_configurations(
-    const std::unordered_set<SolverAttribute> attributes)
+    const std::unordered_set<SolverAttribute> & attributes)
 {
   std::vector<SolverConfiguration> original_result =
       filter_solver_configurations_with_generic(attributes);

@@ -546,7 +546,7 @@ std::string TermTranslator::infixize_rational(const std::string & smtlib) const
 }
 
 Term TermTranslator::value_from_smt2(const std::string & val,
-                                     const Sort orig_sort)
+                                     const Sort & orig_sort)
 {
   SortKind sk = orig_sort->get_kind();
   Sort sort = transfer_sort(orig_sort);

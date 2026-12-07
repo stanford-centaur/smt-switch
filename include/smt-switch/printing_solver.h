@@ -41,9 +41,9 @@ class PrintingTermBuilder : public virtual AbsTermBuilder
   /* Not printed */
   Term get_symbol(const std::string & name) const override;
   Term make_param(const std::string & name, const Sort & sort) const override;
-  Sort make_sort(const SortKind sk) const override;
-  Sort make_sort(const SortKind sk, std::uint64_t size) const override;
-  Sort make_sort(const SortKind sk, const SortVec & sorts) const override;
+  Sort make_sort(SortKind sk) const override;
+  Sort make_sort(SortKind sk, std::uint64_t size) const override;
+  Sort make_sort(SortKind sk, const SortVec & sorts) const override;
   Sort make_sort(const Sort & sort_con, const SortVec & sorts) const override;
   // datatype declarations are recorded, and printed when their sort is made
   DatatypeDecl make_datatype_decl(const std::string & s) const override;
@@ -75,7 +75,7 @@ class PrintingTermBuilder : public virtual AbsTermBuilder
                  const Sort & sort,
                  std::uint64_t base = 10) const override;
   Term make_term(const Term & val, const Sort & sort) const override;
-  Term make_term(const Op op, const TermVec & terms) const override;
+  Term make_term(Op op, const TermVec & terms) const override;
 
  protected:
   /** @param b the term builder that builds the terms

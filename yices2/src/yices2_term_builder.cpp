@@ -740,7 +740,7 @@ Term Yices2TermBuilder::make_term(Op op, const TermVec & terms) const
 }
 
 Term Yices2TermBuilder::substitute(
-    const Term term, const UnorderedTermMap & substitution_map) const
+    const Term & term, const UnorderedTermMap & substitution_map) const
 {
   std::shared_ptr<Yices2Term> yterm = backend::pointer_cast<Yices2Term>(term);
 
