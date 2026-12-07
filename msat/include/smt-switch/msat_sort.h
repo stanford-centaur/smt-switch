@@ -56,7 +56,7 @@ class MsatSort : public AbsSort
   std::string constructor_name = "";
   std::uint64_t constructor_arity = 0;
 
-  friend class MsatSolver;
+  friend class MsatTermBuilder;
 };
 
 }  // namespace smt

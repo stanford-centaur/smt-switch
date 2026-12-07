@@ -7,6 +7,7 @@ add_library(
   "${CMAKE_CURRENT_SOURCE_DIR}/src/msat_solver.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/src/msat_sort.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/src/msat_term.cpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}/src/msat_term_builder.cpp"
 )
 target_include_directories(
   smt-switch-msat

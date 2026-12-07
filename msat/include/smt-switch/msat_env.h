@@ -16,6 +16,7 @@
 
 #include <mathsat.h>
 
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <string>
@@ -59,6 +60,17 @@ class MsatEnv : public msat_env
    *  @throws SolverException if MathSAT cannot print it
    */
   std::string to_smtlib2_term(msat_term t) const;
+  /** Runs a query under a time limit, if one is set
+   *  @param labels the assumption labels for msat_solve_with_assumptions,
+   *         or none for msat_solve
+   *  @param time_limit the limit, zero for none
+   *  @param timed_out set to whether the limit stopped the query
+   *  @return MathSAT's result
+   *  @throws SolverException if MathSAT refuses the time limit
+   */
+  msat_result solve(const std::vector<msat_term> & labels,
+                    std::chrono::duration<double> time_limit,
+                    bool & timed_out);
 
  private:
   /** What an instance of a sort constructor applies */

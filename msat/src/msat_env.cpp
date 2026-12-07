@@ -9,6 +9,7 @@
 
 #include <mathsat.h>
 
+#include <chrono>
 #include <cstddef>
 #include <string>
 #include <utility>
@@ -19,6 +20,30 @@
 #include "smt-switch/name_utils.h"
 
 namespace smt {
+
+namespace {
+
+/** The end of a query's time limit, and whether MathSAT was stopped at it */
+struct Deadline
+{
+  std::chrono::steady_clock::time_point time;
+  bool reached;
+};
+
+/** Termination test: tells MathSAT to stop once the deadline passes
+ *  @param deadline the running query's Deadline
+ */
+int reached_deadline(void * deadline)
+{
+  Deadline * d = static_cast<Deadline *>(deadline);
+  if (std::chrono::steady_clock::now() >= d->time)
+  {
+    d->reached = true;
+  }
+  return d->reached;
+}
+
+}  // namespace
 
 MsatEnv::MsatEnv(msat_env env, msat_config config) : msat_env(env), cfg(config)
 {
@@ -102,6 +127,37 @@ std::string MsatEnv::to_smtlib2_term(msat_term t) const
   }
   std::string res(text);
   msat_free(text);
+  return res;
+}
+
+msat_result MsatEnv::solve(const std::vector<msat_term> & labels,
+                           std::chrono::duration<double> time_limit,
+                           bool & timed_out)
+{
+  const bool limited = time_limit > std::chrono::duration<double>::zero();
+  Deadline deadline{
+    std::chrono::steady_clock::now()
+        + std::chrono::duration_cast<std::chrono::steady_clock::duration>(
+            time_limit),
+    false
+  };
+  // installed for this query only, as the environment can outlive the
+  // solver or interpolator, which owns the time limit
+  if (limited && msat_set_termination_test(*this, reached_deadline, &deadline))
+  {
+    throw SolverException("MathSAT refused the time limit");
+  }
+  // mathsat wants the assumptions as a non-const pointer, but only reads them
+  msat_result res =
+      labels.empty()
+          ? msat_solve(*this)
+          : msat_solve_with_assumptions(
+                *this, const_cast<msat_term *>(labels.data()), labels.size());
+  if (limited)
+  {
+    msat_set_termination_test(*this, nullptr, nullptr);
+  }
+  timed_out = deadline.reached;
   return res;
 }
 

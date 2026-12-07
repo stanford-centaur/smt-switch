@@ -16,8 +16,8 @@
 
 #include "smt-switch/exceptions.h"
 #include "smt-switch/msat_env.h"
-#include "smt-switch/msat_solver.h"
 #include "smt-switch/msat_term.h"
+#include "smt-switch/option_utils.h"
 #include "smt-switch/result.h"
 #include "smt-switch/solver_enums.h"
 
@@ -47,24 +47,26 @@ std::string with_error(const std::string & text, const std::string & error)
 
 }  // namespace
 
-MsatInterpolator::MsatInterpolator()
-    : ForwardingInterpolator(interpolators::MSAT,
-                             std::make_shared<MsatSolver>()),
-      msat_solver_(std::static_pointer_cast<MsatSolver>(backend_solver))
+MsatInterpolator::MsatInterpolator() : AbsSmtInterpolator(interpolators::MSAT)
 {
   initialize();
+}
+
+void MsatInterpolator::set_logic(const std::string logic)
+{
+  env_wrapper_.set_logic(logic);
 }
 
 void MsatInterpolator::initialize()
 {
   // without interpolation there are no interpolants, and the eager BV
   // solver produces no proofs
-  msat_solver_->set_opt("interpolation", "true");
-  msat_solver_->set_opt("theory.bv.eager", "false");
+  set_msat_option("interpolation", "true");
+  set_msat_option("theory.bv.eager", "false");
   // only a preference, which a caller's own set_opt replaces
-  msat_solver_->set_opt("theory.bv.bit_blast_mode", "0");
+  set_msat_option("theory.bv.bit_blast_mode", "0");
   // TODO: decide if we should add this
-  // msat_solver_->set_opt("theory.eq_propagation", "false");
+  // set_msat_option("theory.eq_propagation", "false");
 }
 
 void MsatInterpolator::do_set_opt(const std::string & option,
@@ -77,7 +79,27 @@ void MsatInterpolator::do_set_opt(const std::string & option,
     throw IncorrectUsageException(
         "The MathSAT interpolator does not allow the option " + option);
   }
-  msat_solver_->set_opt(option, value);
+  if (option == "time-limit")
+  {
+    time_limit = backend::options::to_time_limit(value);
+    return;
+  }
+  set_msat_option(option, value);
+}
+
+void MsatInterpolator::reset_backend()
+{
+  reset_terms();
+  time_limit = std::chrono::duration<double>::zero();
+}
+
+void MsatInterpolator::reset_backend_assertions()
+{
+  // with no environment yet, nothing is asserted
+  if (is_initialized())
+  {
+    msat_reset_env(*env_wrapper_.get_env());
+  }
 }
 
 // delegate the interpolation procedure to `compute_seq_interpolants`
@@ -106,7 +128,7 @@ Result MsatInterpolator::compute_interpolant(const Term & A,
 Result MsatInterpolator::compute_seq_interpolants(const TermVec & formulae,
                                                   TermVec & out_I) const
 {
-  const std::shared_ptr<MsatEnv> & env = msat_solver_->env_wrapper_.get_env();
+  const std::shared_ptr<MsatEnv> & env = env_wrapper_.get_env();
 
   // unwrapped before anything changes, so a refused formula leaves the
   // assertion stack as it was
@@ -114,7 +136,7 @@ Result MsatInterpolator::compute_seq_interpolants(const TermVec & formulae,
   mformulae.reserve(formulae.size());
   for (const Term & f : formulae)
   {
-    mformulae.push_back(msat_solver_->get_msat_term(f)->term);
+    mformulae.push_back(get_msat_term(f)->term);
   }
 
   // count how many assertions can be reused, unless reuse is off
@@ -170,7 +192,7 @@ Result MsatInterpolator::compute_seq_interpolants(const TermVec & formulae,
 
   // solve query and get interpolants
   bool timed_out = false;
-  msat_result msat_res = msat_solver_->solve({}, timed_out);
+  msat_result msat_res = env->solve({}, time_limit, timed_out);
 
   if (msat_res == MSAT_SAT)
   {
