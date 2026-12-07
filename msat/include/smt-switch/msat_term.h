@@ -63,8 +63,9 @@ class MsatTerm : public AbsTerm
   bool is_uf = false;  ///< set to true if wrapping a msat_decl (e.g. an
                        ///< uninterpreted function)
 
-  friend class MsatSolver;
   friend class MsatInterpolator;
+  friend class MsatSolver;
+  friend class MsatTermBuilder;
 };
 
 }  // namespace smt

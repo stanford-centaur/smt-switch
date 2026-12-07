@@ -13,15 +13,11 @@
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
-#include <memory>
 #include <string>
 #include <unordered_map>
-#include <utility>
 #include <vector>
 
-#include "smt-switch/msat_env.h"
-#include "smt-switch/msat_sort.h"
-#include "smt-switch/msat_term.h"
+#include "smt-switch/msat_term_builder.h"
 #include "smt-switch/smt_defs.h"
 #include "smt-switch/solver.h"
 
@@ -29,7 +25,7 @@ namespace smt {
 /**
    Msat Solver
  */
-class MsatSolver : public AbsSmtSolver
+class MsatSolver : public AbsSmtSolver, public MsatTermBuilder
 {
  public:
   MsatSolver();
@@ -55,48 +51,7 @@ class MsatSolver : public AbsSmtSolver
                                     Term & out_const_base) const override;
   void get_unsat_assumptions(UnorderedTermSet & out) const override;
 
-  // The datatype methods are left to AbsTermBuilder, whose defaults throw.
-  // Declaring make_sort here at all would hide AbsTermBuilder's own overloads
-  // from lookup on this type, so name them back in.
-  using AbsSmtSolver::make_sort;
-  Sort make_sort(const std::string name, uint64_t arity) const override;
-  Sort make_sort(SortKind sk) const override;
-  Sort make_sort(SortKind sk, uint64_t size) const override;
-  Sort make_sort(SortKind sk, const SortVec & sorts) const override;
-  Sort make_sort(const Sort & sort_con, const SortVec & sorts) const override;
-
-  // AbsTermBuilder's string-value overloads are not declared here, and a
-  // declaration of the name would otherwise hide them from lookup on a
-  // MathSAT solver. Their default throws NotImplementedException.
-  using AbsSmtSolver::make_term;
-  Term make_term(bool b) const override;
-  Term make_term(int64_t i, const Sort & sort) const override;
-  Term make_term(const std::string val,
-                 const Sort & sort,
-                 uint64_t base = 10) const override;
-  Term make_term(const Term & val, const Sort & sort) const override;
-  Term make_symbol(const std::string name, const Sort & sort) const override;
-  Term get_symbol(const std::string & name) const override;
-  Term make_param(const std::string name, const Sort & sort) const override;
-  /* build a new term */
-  Term make_term(Op op, const TermVec & terms) const override;
-  Term substitute(const Term term,
-                  const UnorderedTermMap & substitution_map) const override;
-
   void dump_smt2(std::string filename) const override;
-
-  // getters for solver-specific objects
-  // for interacting with third-party MathSAT-specific software
-
-  /** @return the environment, created on first use; the handle keeps it
-   *  alive, so it stays usable after reset() or this solver's destruction,
-   *  though this solver then stops using it. Queries run on it directly
-   *  have no time limit.
-   */
-  std::shared_ptr<msat_env> get_msat_env();
-
-  // true once the environment exists, which fixes the configuration
-  bool is_initialized() const;
 
   // Getters and setters for advanced use / testing
   size_t max_assump_clauses() const;
@@ -150,84 +105,6 @@ class MsatSolver : public AbsSmtSolver
    *  @return MathSAT's result
    */
   msat_result solve(const std::vector<msat_term> & labels, bool & timed_out);
-
-  friend class MsatInterpolator;
-
- private:
-  /** Destroys the configuration whose handle is repr. */
-  struct ConfigDeleter
-  {
-    void operator()(void * repr) const;
-  };
-  using ConfigPtr = std::unique_ptr<void, ConfigDeleter>;
-  /** @return the MathSAT handle of the configuration cfg holds */
-  static msat_config as_msat_config(const ConfigPtr & cfg);
-
-  /** Casts a term to pass to MathSAT, which would take another
-   *  environment's term as one of its own
-   *  @param t the term a caller passed to this solver
-   *  @return t as a MsatTerm
-   *  @throws IncorrectUsageException if t was made by another solver, or
-   *          by this one before a reset()
-   */
-  std::shared_ptr<MsatTerm> get_msat_term(const Term & t) const;
-  /** Casts a sort to pass to MathSAT, which would take another
-   *  environment's type as one of its own
-   *  @param s the sort a caller passed to this solver
-   *  @return s as a MsatSort
-   *  @throws IncorrectUsageException if s was made by another solver, or
-   *          by this one before a reset()
-   */
-  std::shared_ptr<MsatSort> get_msat_sort(const Sort & s) const;
-
-  /** The configuration and the environment made from it. Only get_env()
-   *  hands out the environment, so no method can use one that does not
-   *  exist yet. No configuration is made before one is needed, as MathSAT
-   *  takes a logic only when it makes one.
-   */
-  class EnvWrapper
-  {
-   public:
-    /** Starts with no configuration. */
-    EnvWrapper() = default;
-    EnvWrapper(const EnvWrapper &) = delete;
-    EnvWrapper & operator=(const EnvWrapper &) = delete;
-
-    /** Sets the logic, by making MathSAT's configuration for it. Once
-     *  there is a configuration, only its own logic is accepted.
-     */
-    void set_logic(const std::string & logic_name);
-    /** Sets an option, or keeps it until there is a configuration. */
-    void set_option(const std::string & name, const std::string & value);
-    /** @return the environment, created on first use */
-    const std::shared_ptr<MsatEnv> & get_env();
-    /** @return whether the environment exists */
-    bool is_initialized() const;
-    /** @return whether e is the environment, without creating it */
-    bool owns(const std::shared_ptr<MsatEnv> & e) const;
-    /** Drops the environment and the configuration. */
-    void reset();
-    /** @return the logic the configuration was made for, or an empty
-     *  string before there is one
-     */
-    const std::string & get_logic() const;
-
-   private:
-    // empty until a configuration is made, and again once env owns it
-    ConfigPtr cfg = nullptr;
-    // the options set while there is no configuration yet, in order
-    std::vector<std::pair<std::string, std::string>> pending = {};
-    // the logic the configuration was made for, held by cfg or by env, ALL
-    // for the plain configuration, and empty while there is none
-    std::string logic = "";
-    // shared with every term and sort, so the environment lives until the
-    // last of them is released, even past reset() or the solver's
-    // destruction
-    std::shared_ptr<MsatEnv> env = nullptr;
-  };
-
-  // mutable, as const methods such as make_sort create the environment
-  mutable EnvWrapper env_wrapper_ = {};
 };
 
 }  // namespace smt

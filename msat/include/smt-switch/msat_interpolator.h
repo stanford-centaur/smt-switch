@@ -8,22 +8,24 @@
 #ifndef SMT_SWITCH_MSAT_INTERPOLATOR_H
 #define SMT_SWITCH_MSAT_INTERPOLATOR_H
 
-#include <memory>
+#include <chrono>
 #include <string>
 #include <vector>
 
 #include "smt-switch/interpolator.h"
-#include "smt-switch/msat_solver.h"
+#include "smt-switch/msat_term_builder.h"
 #include "smt-switch/smt_defs.h"
 
 namespace smt {
 
-class MsatInterpolator : public ForwardingInterpolator
+class MsatInterpolator : public AbsSmtInterpolator, public MsatTermBuilder
 {
  public:
   MsatInterpolator();
   MsatInterpolator(const MsatInterpolator &) = delete;
   MsatInterpolator & operator=(const MsatInterpolator &) = delete;
+
+  void set_logic(const std::string logic) override;
 
  protected:
   Result compute_interpolant(const Term & A,
@@ -33,13 +35,16 @@ class MsatInterpolator : public ForwardingInterpolator
                                   TermVec & out_I) const override;
   void do_set_opt(const std::string & option,
                   const std::string & value) override;
+  void reset_backend() override;
+  void reset_backend_assertions() override;
   void forget_queries() override;
   // sets the options MathSAT cannot interpolate without and the solver's
   // preferences, on construction and after reset()
   void initialize() override;
 
-  // the regular solver that builds this solver's terms
-  std::shared_ptr<MsatSolver> msat_solver_;
+  // zero means no limit
+  std::chrono::duration<double> time_limit =
+      std::chrono::duration<double>::zero();
 
   // assertions from the last interpolation query, indexed by the context level
   // (although one can get assertions using `msat_get_asserted_formulas`,
