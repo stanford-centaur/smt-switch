@@ -96,7 +96,7 @@ std::string type_repr(msat_type t)
   return res;
 }
 
-msat_term ext_msat_make_ite(const MsatEnv & e,
+msat_term ext_msat_make_ite(const MsatEnv & env,
                             msat_term i,
                             msat_term t,
                             msat_term el)
@@ -105,22 +105,25 @@ msat_term ext_msat_make_ite(const MsatEnv & e,
   msat_type ttype = msat_term_get_type(t);
   msat_type eltype = msat_term_get_type(el);
 
-  if (!msat_is_bool_type(e, itype))
+  if (!msat_is_bool_type(env.get(), itype))
   {
     std::string msg("Expecting a Boolean condition for ITE but got ");
-    throw IncorrectUsageException(msg + e.to_smtlib2_term(i));
+    throw IncorrectUsageException(msg + env.to_smtlib2_term(i));
   }
 
   // msat_make_term_ite accepts no Bool branches
-  if (msat_is_bool_type(e, ttype) && msat_is_bool_type(e, eltype))
+  if (msat_is_bool_type(env.get(), ttype)
+      && msat_is_bool_type(env.get(), eltype))
   {
     return msat_make_or(
-        e, msat_make_and(e, i, t), msat_make_and(e, msat_make_not(e, i), el));
+        env.get(),
+        msat_make_and(env.get(), i, t),
+        msat_make_and(env.get(), msat_make_not(env.get(), i), el));
   }
 
   // MathSAT makes an integer-valued Real an Int, and accepts an Int branch
   // next to a Real one, so it is left to judge which branches match
-  msat_term res = msat_make_term_ite(e, i, t, el);
+  msat_term res = msat_make_term_ite(env.get(), i, t, el);
   if (MSAT_ERROR_TERM(res))
   {
     std::string msg("Expecting ITE branches of matching sorts but got ");
@@ -452,8 +455,8 @@ Sort MsatTermBuilder::make_sort(const std::string name,
   {
     return std::make_shared<MsatSort>(env, name, arity);
   }
-  return std::make_shared<MsatSort>(env,
-                                    msat_get_simple_type(*env, name.c_str()));
+  return std::make_shared<MsatSort>(
+      env, msat_get_simple_type(env->get(), name.c_str()));
 }
 
 Sort MsatTermBuilder::make_sort(const Sort & sort_con,
@@ -488,15 +491,15 @@ Sort MsatTermBuilder::make_sort(SortKind sk) const
   const std::shared_ptr<MsatEnv> & env = env_wrapper_.get_env();
   if (sk == SortKind::BOOL)
   {
-    return std::make_shared<MsatSort>(env, msat_get_bool_type(*env));
+    return std::make_shared<MsatSort>(env, msat_get_bool_type(env->get()));
   }
   else if (sk == SortKind::INT)
   {
-    return std::make_shared<MsatSort>(env, msat_get_integer_type(*env));
+    return std::make_shared<MsatSort>(env, msat_get_integer_type(env->get()));
   }
   else if (sk == SortKind::REAL)
   {
-    return std::make_shared<MsatSort>(env, msat_get_rational_type(*env));
+    return std::make_shared<MsatSort>(env, msat_get_rational_type(env->get()));
   }
   else
   {
@@ -510,7 +513,7 @@ Sort MsatTermBuilder::make_sort(SortKind sk, std::uint64_t size) const
   const std::shared_ptr<MsatEnv> & env = env_wrapper_.get_env();
   if (sk == SortKind::BV)
   {
-    return std::make_shared<MsatSort>(env, msat_get_bv_type(*env, size));
+    return std::make_shared<MsatSort>(env, msat_get_bv_type(env->get(), size));
   }
   else
   {
@@ -538,17 +541,17 @@ Sort MsatTermBuilder::make_sort(SortKind sk, const SortVec & sorts) const
     for (std::size_t i = 0; i < arity; i++)
     {
       msort = get_msat_sort(sorts[i])->get_msat_type();
-      if (msat_is_bool_type(*env, msort))
+      if (msat_is_bool_type(env->get(), msort))
       {
         // mathsat does not support functions of booleans
         // convert to width one bitvector instead
-        msort = msat_get_bv_type(*env, 1);
+        msort = msat_get_bv_type(env->get(), 1);
       }
       msorts.push_back(msort);
     }
     msort = get_msat_sort(sorts.back())->get_msat_type();
     msat_type mfunsort =
-        msat_get_function_type(*env, msorts.data(), arity, msort);
+        msat_get_function_type(env->get(), msorts.data(), arity, msort);
     return std::make_shared<MsatSort>(env, mfunsort);
   }
   else if (sk == SortKind::ARRAY && sorts.size() == 2)
@@ -558,7 +561,7 @@ Sort MsatTermBuilder::make_sort(SortKind sk, const SortVec & sorts) const
     return std::make_shared<MsatSort>(
         env,
         msat_get_array_type(
-            *env, midxsort->get_msat_type(), melemsort->get_msat_type()));
+            env->get(), midxsort->get_msat_type(), melemsort->get_msat_type()));
   }
   else
   {
@@ -573,11 +576,11 @@ Term MsatTermBuilder::make_term(bool b) const
   const std::shared_ptr<MsatEnv> & env = env_wrapper_.get_env();
   if (b)
   {
-    return std::make_shared<MsatTerm>(env, msat_make_true(*env));
+    return std::make_shared<MsatTerm>(env, msat_make_true(env->get()));
   }
   else
   {
-    return std::make_shared<MsatTerm>(env, msat_make_false(*env));
+    return std::make_shared<MsatTerm>(env, msat_make_false(env->get()));
   }
 }
 
@@ -590,7 +593,7 @@ Term MsatTermBuilder::make_term(std::int64_t i, const Sort & sort) const
     if (sk == SortKind::BV)
     {
       msat_term mval = make_bv_value(
-          *env,
+          env->get(),
           bv_value_to_words(std::to_string(i), 10, sort->get_width()),
           sort->get_width());
       if (MSAT_ERROR_TERM(mval))
@@ -603,7 +606,7 @@ Term MsatTermBuilder::make_term(std::int64_t i, const Sort & sort) const
     {
       // msat_make_int_number accepts only an int, which would truncate i
       std::string sval = std::to_string(i);
-      msat_term mval = msat_make_number(*env, sval.c_str());
+      msat_term mval = msat_make_number(env->get(), sval.c_str());
       if (MSAT_ERROR_TERM(mval))
       {
         throw IncorrectUsageException("");
@@ -636,7 +639,7 @@ Term MsatTermBuilder::make_term(const std::string val,
     if (sk == SortKind::BV)
     {
       msat_term mval =
-          make_bv_value(*env,
+          make_bv_value(env->get(),
                         bv_value_to_words(val, base, sort->get_width()),
                         sort->get_width());
       if (MSAT_ERROR_TERM(mval))
@@ -648,7 +651,7 @@ Term MsatTermBuilder::make_term(const std::string val,
     else if (sk == SortKind::REAL || sk == SortKind::INT)
     {
       std::string decimal = arith_value_to_decimal(sk, val, base);
-      msat_term mval = msat_make_number(*env, decimal.c_str());
+      msat_term mval = msat_make_number(env->get(), decimal.c_str());
       if (MSAT_ERROR_TERM(mval))
       {
         throw IncorrectUsageException("");
@@ -682,7 +685,8 @@ Term MsatTermBuilder::make_term(const Term & val, const Sort & sort) const
   std::shared_ptr<MsatSort> msort = get_msat_sort(sort);
   std::shared_ptr<MsatTerm> mval = get_msat_term(val);
   return std::make_shared<MsatTerm>(
-      env, msat_make_array_const(*env, msort->get_msat_type(), mval->term));
+      env,
+      msat_make_array_const(env->get(), msort->get_msat_type(), mval->term));
 }
 
 Term MsatTermBuilder::make_symbol(const std::string name,
@@ -702,7 +706,7 @@ Term MsatTermBuilder::make_symbol(const std::string name,
   // assumption labels are named this way, in the table symbols share
   backend::check_internal_name(name);
   const std::shared_ptr<MsatEnv> & env = env_wrapper_.get_env();
-  msat_decl decl = msat_find_decl(*env, name.c_str());
+  msat_decl decl = msat_find_decl(env->get(), name.c_str());
   if (!MSAT_ERROR_DECL(decl))
   {
     // symbol already exists
@@ -715,7 +719,8 @@ Term MsatTermBuilder::make_symbol(const std::string name,
     throw IncorrectUsageException("Got an error type from MathSAT");
   }
 
-  decl = msat_declare_function(*env, name.c_str(), msort->get_msat_type());
+  decl =
+      msat_declare_function(env->get(), name.c_str(), msort->get_msat_type());
 
   if (MSAT_ERROR_DECL(decl))
   {
@@ -729,7 +734,7 @@ Term MsatTermBuilder::make_symbol(const std::string name,
   }
   else
   {
-    msat_term res = msat_make_constant(*env, decl);
+    msat_term res = msat_make_constant(env->get(), decl);
     if (MSAT_ERROR_TERM(res))
     {
       throw IncorrectUsageException("MathSAT refused to make a constant for "
@@ -742,9 +747,10 @@ Term MsatTermBuilder::make_symbol(const std::string name,
 Term MsatTermBuilder::get_symbol(const std::string & name) const
 {
   // with no environment yet, no symbol has been made
-  msat_decl decl = env_wrapper_.is_initialized()
-                       ? msat_find_decl(*env_wrapper_.get_env(), name.c_str())
-                       : msat_decl{};
+  msat_decl decl =
+      env_wrapper_.is_initialized()
+          ? msat_find_decl(env_wrapper_.get_env()->get(), name.c_str())
+          : msat_decl{};
   if (MSAT_ERROR_DECL(decl))
   {
     // symbol already exists
@@ -752,7 +758,7 @@ Term MsatTermBuilder::get_symbol(const std::string & name) const
   }
 
   const std::shared_ptr<MsatEnv> & env = env_wrapper_.get_env();
-  msat_term res = msat_make_constant(*env, decl);
+  msat_term res = msat_make_constant(env->get(), decl);
   if (MSAT_ERROR_TERM(res))
   {
     // assume it is a function
@@ -767,7 +773,7 @@ Term MsatTermBuilder::make_param(const std::string name,
   const std::shared_ptr<MsatEnv> & env = env_wrapper_.get_env();
   std::shared_ptr<MsatSort> msort = get_msat_sort(sort);
   msat_term var =
-      msat_make_variable(*env, name.c_str(), msort->get_msat_type());
+      msat_make_variable(env->get(), name.c_str(), msort->get_msat_type());
   return std::make_shared<MsatTerm>(env, var);
 }
 
@@ -799,7 +805,7 @@ Term MsatTermBuilder::make_term(Op op, const TermVec & terms) const
   msat_term res;
   if (size == 1)
   {
-    res = unary_term(*env, op, mterms[0]);
+    res = unary_term(env->get(), op, mterms[0]);
   }
   else if (op.kind() == Op::Apply)
   {
@@ -813,11 +819,11 @@ Term MsatTermBuilder::make_term(Op op, const TermVec & terms) const
     }
     // the first term is the function, applied to the rest
     std::vector<msat_term> margs(mterms.begin() + 1, mterms.end());
-    res = ext_msat_make_uf(*env, mterm->decl, margs);
+    res = ext_msat_make_uf(env->get(), mterm->decl, margs);
   }
   else if (size == 2)
   {
-    res = binary_term(*env, op, mterms[0], mterms[1]);
+    res = binary_term(env->get(), op, mterms[0], mterms[1]);
   }
   else if (size == 3 && op.kind() == Op::Ite)
   {
@@ -825,7 +831,7 @@ Term MsatTermBuilder::make_term(Op op, const TermVec & terms) const
   }
   else if (size == 3 && op.kind() == Op::Store)
   {
-    res = msat_make_array_write(*env, mterms[0], mterms[1], mterms[2]);
+    res = msat_make_array_write(env->get(), mterms[0], mterms[1], mterms[2]);
   }
   else
   {
@@ -886,14 +892,15 @@ Term MsatTermBuilder::substitute(
   }
 
   msat_term res = msat_apply_substitution(
-      *env, mterm->term, to_subst.size(), to_subst.data(), values.data());
+      env->get(), mterm->term, to_subst.size(), to_subst.data(), values.data());
 
   return Term(new MsatTerm(env, res));
 }
 
 std::shared_ptr<msat_env> MsatTermBuilder::get_msat_env()
 {
-  return env_wrapper_.get_env();
+  const std::shared_ptr<MsatEnv> & env = env_wrapper_.get_env();
+  return std::shared_ptr<msat_env>(env, &env->get());
 }
 
 bool MsatTermBuilder::is_initialized() const

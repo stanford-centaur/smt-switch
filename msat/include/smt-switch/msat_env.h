@@ -27,19 +27,23 @@
 
 namespace smt {
 
-class MsatEnv : public msat_env
+class MsatEnv
 {
  public:
-  /** Takes ownership of `env` and of `config`, the configuration it was
+  /** Takes ownership of `environment` and of `config`, the configuration it was
    *  made from
    */
-  MsatEnv(msat_env env, msat_config config);
+  MsatEnv(msat_env environment, msat_config config);
   MsatEnv(const MsatEnv &) = delete;
   MsatEnv & operator=(const MsatEnv &) = delete;
   /** Destroys the environment and then its configuration, as MathSAT
    *  forbids destroying a configuration an environment still uses
    */
   ~MsatEnv();
+
+  /** The MathSAT environment, to pass to MathSAT's API */
+  const msat_env & get() const;
+  msat_env & get();
 
   /** The type the sort constructor `name` applied to `params` stands for:
    *  an uninterpreted type made the first time and given back after, so
@@ -88,6 +92,7 @@ class MsatEnv : public msat_env
     std::size_t operator()(const InstanceKey & key) const;
   };
 
+  msat_env env;
   msat_config cfg;
 
   // the instances, both by what they apply and by their type's id

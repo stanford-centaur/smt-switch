@@ -47,15 +47,20 @@ int reached_deadline(void * deadline)
 
 }  // namespace
 
-MsatEnv::MsatEnv(msat_env env, msat_config config) : msat_env(env), cfg(config)
+MsatEnv::MsatEnv(msat_env environment, msat_config config)
+    : env(environment), cfg(config)
 {
 }
 
 MsatEnv::~MsatEnv()
 {
-  msat_destroy_env(*this);
+  msat_destroy_env(env);
   msat_destroy_config(cfg);
 }
+
+const msat_env & MsatEnv::get() const { return env; }
+
+msat_env & MsatEnv::get() { return env; }
 
 std::size_t MsatEnv::InstanceKeyHash::operator()(const InstanceKey & key) const
 {
@@ -82,7 +87,7 @@ msat_type MsatEnv::add_instance(const std::string & name,
     return it->second;
   }
   msat_type t = msat_get_simple_type(
-      *this, backend::internal_name("sort", count++).c_str());
+      env, backend::internal_name("sort", count++).c_str());
   uninterp_sort_cache.emplace(std::move(key), t);
   uninterp_sort_info.emplace(msat_type_id(t), SortInstance{ name, params });
   return t;
@@ -122,7 +127,7 @@ std::vector<msat_type> MsatEnv::get_instance_params(msat_type t) const
 
 std::string MsatEnv::to_smtlib2_term(msat_term t) const
 {
-  char * text = msat_to_smtlib2_term(*this, t);
+  char * text = msat_to_smtlib2_term(env, t);
   if (!text)
   {
     throw SolverException("MathSAT failed to print a term");
@@ -140,19 +145,19 @@ msat_result MsatEnv::solve(const std::vector<msat_term> & labels,
   Deadline deadline{ std::chrono::steady_clock::now() + time_limit, false };
   // installed for this query only, as the environment can outlive the
   // solver or interpolator, which owns the time limit
-  if (limited && msat_set_termination_test(*this, reached_deadline, &deadline))
+  if (limited && msat_set_termination_test(env, reached_deadline, &deadline))
   {
     throw SolverException("MathSAT refused the time limit");
   }
   // mathsat wants the assumptions as a non-const pointer, but only reads them
   msat_result res =
       labels.empty()
-          ? msat_solve(*this)
+          ? msat_solve(env)
           : msat_solve_with_assumptions(
-                *this, const_cast<msat_term *>(labels.data()), labels.size());
+                env, const_cast<msat_term *>(labels.data()), labels.size());
   if (limited)
   {
-    msat_set_termination_test(*this, nullptr, nullptr);
+    msat_set_termination_test(env, nullptr, nullptr);
   }
   timed_out = deadline.reached;
   return res;

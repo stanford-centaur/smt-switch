@@ -61,7 +61,7 @@ std::size_t MsatSort::hash() const
 std::uint64_t MsatSort::get_width() const
 {
   std::size_t out_width;
-  if (is_constructor || !msat_is_bv_type(*env, type, &out_width))
+  if (is_constructor || !msat_is_bv_type(env->get(), type, &out_width))
   {
     throw IncorrectUsageException("Sort of kind " + smt::to_string(get_kind())
                                   + " has no width");
@@ -72,7 +72,8 @@ std::uint64_t MsatSort::get_width() const
 Sort MsatSort::get_indexsort() const
 {
   msat_type idx_type;
-  if (is_constructor || !msat_is_array_type(*env, type, &idx_type, nullptr))
+  if (is_constructor
+      || !msat_is_array_type(env->get(), type, &idx_type, nullptr))
   {
     throw IncorrectUsageException("Sort of kind " + smt::to_string(get_kind())
                                   + " has no index sort");
@@ -83,7 +84,8 @@ Sort MsatSort::get_indexsort() const
 Sort MsatSort::get_elemsort() const
 {
   msat_type elem_type;
-  if (is_constructor || !msat_is_array_type(*env, type, nullptr, &elem_type))
+  if (is_constructor
+      || !msat_is_array_type(env->get(), type, nullptr, &elem_type))
   {
     throw IncorrectUsageException("Sort of kind " + smt::to_string(get_kind())
                                   + " has no element sort");
@@ -96,7 +98,8 @@ SortVec MsatSort::get_domain_sorts() const
   std::size_t arity;
   msat_type * param_types;
   if (is_constructor
-      || !msat_is_function_type(*env, type, &arity, &param_types, nullptr))
+      || !msat_is_function_type(
+          env->get(), type, &arity, &param_types, nullptr))
   {
     throw IncorrectUsageException("Sort of kind " + smt::to_string(get_kind())
                                   + " has no domain sorts");
@@ -114,7 +117,8 @@ Sort MsatSort::get_codomain_sort() const
 {
   msat_type return_type;
   if (is_constructor
-      || !msat_is_function_type(*env, type, nullptr, nullptr, &return_type))
+      || !msat_is_function_type(
+          env->get(), type, nullptr, nullptr, &return_type))
   {
     throw IncorrectUsageException("Sort of kind " + smt::to_string(get_kind())
                                   + " has no codomain sort");
@@ -214,36 +218,36 @@ SortKind MsatSort::get_kind() const
   {
     return SortKind::UNINTERPRETED_CONS;
   }
-  if (msat_is_integer_type(*env, type))
+  if (msat_is_integer_type(env->get(), type))
   {
     return SortKind::INT;
   }
-  else if (msat_is_rational_type(*env, type))
+  else if (msat_is_rational_type(env->get(), type))
   {
     return SortKind::REAL;
   }
-  else if (msat_is_bool_type(*env, type))
+  else if (msat_is_bool_type(env->get(), type))
   {
     return SortKind::BOOL;
   }
-  else if (msat_is_bv_type(*env, type, nullptr))
+  else if (msat_is_bv_type(env->get(), type, nullptr))
   {
     return SortKind::BV;
   }
-  else if (msat_is_array_type(*env, type, nullptr, nullptr))
+  else if (msat_is_array_type(env->get(), type, nullptr, nullptr))
   {
     return SortKind::ARRAY;
   }
-  else if (msat_is_function_type(*env, type, nullptr, nullptr, nullptr))
+  else if (msat_is_function_type(env->get(), type, nullptr, nullptr, nullptr))
   {
     return SortKind::FUNCTION;
   }
-  else if (msat_is_fp_type(*env, type, nullptr, nullptr))
+  else if (msat_is_fp_type(env->get(), type, nullptr, nullptr))
   {
     throw NotImplementedException(
         "Floating-point sorts are not implemented for MathSAT");
   }
-  else if (msat_is_fp_roundingmode_type(*env, type))
+  else if (msat_is_fp_roundingmode_type(env->get(), type))
   {
     throw NotImplementedException(
         "Floating-point sorts are not implemented for MathSAT");
