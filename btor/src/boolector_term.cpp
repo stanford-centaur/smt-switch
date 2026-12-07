@@ -26,7 +26,6 @@ extern "C" {
 #include "smt-switch/boolector_sort.h"
 #include "smt-switch/exceptions.h"
 #include "smt-switch/ops.h"
-#include "smt-switch/sort.h"
 #include "smt-switch/text_utils.h"
 
 namespace smt {
@@ -489,40 +488,6 @@ Term BoolectorTerm::get_child(std::size_t i) const
 
   BoolectorNode * child = BTOR_EXPORT_BOOLECTOR_NODE(res);
   return std::make_shared<BoolectorTerm>(btor, child);
-}
-
-std::string BoolectorTerm::print_value_as(SortKind sk) const
-{
-  if (!is_value())
-  {
-    throw IncorrectUsageException(
-        "Can't use print_value_as on a term that is not a value");
-  }
-
-  BoolectorSort s = boolector_get_sort(btor->get(), node);
-  if (boolector_is_bitvec_sort(btor->get(), s))
-  {
-    std::uint64_t width = boolector_get_width(btor->get(), node);
-    if (width == 1 && sk == SortKind::BOOL)
-    {
-      if (const_to_bits(btor->get(), simplified_node()) == "1")
-      {
-        return "true";
-      }
-      else
-      {
-        return "false";
-      }
-    }
-    else
-    {
-      return to_string();
-    }
-  }
-  else
-  {
-    return to_string();
-  }
 }
 
 BoolectorNode * BoolectorTerm::get_btor_node() const { return node; }

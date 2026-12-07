@@ -632,16 +632,6 @@ Term MsatTerm::get_child(std::size_t i) const
   }
 }
 
-std::string MsatTerm::print_value_as(SortKind /* sk */) const
-{
-  if (!is_value())
-  {
-    throw IncorrectUsageException(
-        "Can't use print_value_as on a term that is not a value");
-  }
-  return to_string();
-}
-
 msat_term MsatTerm::get_msat_term() const
 {
   if (is_uf)

@@ -50,7 +50,6 @@ class GenericTerm : public AbsTerm
   std::string get_symbol_name() const override;
   std::uint64_t to_int() const override;
   std::int64_t to_signed_int() const override;
-  std::string print_value_as(SortKind sk) const override;
   // is this a ground term
   bool is_ground() const;
   bool is_symbol() const override;

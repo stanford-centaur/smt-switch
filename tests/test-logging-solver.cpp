@@ -94,6 +94,17 @@ TEST_P(Logging, PrintsIndexedOpAsSmtlib)
             "((_ rotate_left 2) x)");
 }
 
+TEST_P(Logging, PrintsBooleanValues)
+{
+  EXPECT_EQ(s->make_term(true)->to_string(), "true");
+  EXPECT_EQ(s->make_term(false)->to_string(), "false");
+
+  Term b = s->make_symbol("b", s->make_sort(SortKind::BOOL));
+  s->assert_formula(b);
+  ASSERT_TRUE(s->check_sat().is_sat());
+  EXPECT_EQ(s->get_value(b)->to_string(), "true");
+}
+
 TEST_P(Logging, HashConsing)
 {
   Term xp1 = s->make_term(Op::BVAdd, x, one);

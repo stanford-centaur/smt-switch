@@ -22,7 +22,6 @@
 
 #include "smt-switch/ops.h"
 #include "smt-switch/smt_defs.h"
-#include "smt-switch/sort.h"
 
 namespace smt {
 
@@ -119,27 +118,6 @@ class AbsTerm : public internal::SharedBase<AbsTerm>
    *  ends iteration through Term's children
    */
   TermIter end() const;
-
-  // Methods used for strange edge-cases e.g. in the logging solver
-
-  /** Print a value term in a specific form
-   *  NOTE: this *only* exists for use in LoggingSolver
-   *        it is to handle printing of values from solvers that alias
-   *        sorts. For example, if Bool and (_ BitVec 1) are aliased,
-   *        this can be used to print #b1 as true.
-   *
-   *  This method canNOT be used to convert arbitrarily, e.g.
-   *  it cannot print a bitvector as an integer.
-   *
-   *  Thus, solvers that don't alias sorts can just use their to_string
-   *  to implement this method
-   *
-   *  @param sk the SortKind to print the term as
-   *  @return a string representation of the term
-   *
-   *  throws an exception if the term is not a value
-   */
-  virtual std::string print_value_as(SortKind sk) const = 0;
 
   // Queries of this term and its subterms
 

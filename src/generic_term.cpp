@@ -263,17 +263,4 @@ std::int64_t GenericTerm::to_signed_int() const
              : smtlib::int_to_int64(repr);
 }
 
-std::string GenericTerm::print_value_as(SortKind /* sk */) const
-{
-  if (is_value())
-  {
-    return to_string();
-  }
-  else
-  {
-    throw IncorrectUsageException(
-        "print_value_as is only applicable for values");
-  }
-}
-
 }  // namespace smt

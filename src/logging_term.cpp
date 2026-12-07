@@ -153,18 +153,15 @@ std::string LoggingTerm::to_string() const
     return repr;
   }
 
-  // rely on underlying term for values
-  // this is because values are often produced by the underlying solver
-  // e.g. from get_value
-  // so we couldn't assign a string at the smt-switch level
-  if (op.is_null() && is_value())
+  // A leaf the backend made, such as a get_value result, which only the
+  // backend can print. The logged sort tells a Boolean from a 1-bit
+  // bit-vector where the backend aliases them.
+  if (op.is_null())
   {
-    return wrapped_term->print_value_as(sort->get_kind());
-  }
-  else if (op.is_null())
-  {
-    // A leaf the backend made that is not a value, such as some get_value
-    // results, which only the backend can print
+    if (is_value() && sort->get_kind() == SortKind::BOOL)
+    {
+      return wrapped_term->to_bool() ? "true" : "false";
+    }
     return wrapped_term->to_string();
   }
   else
@@ -292,11 +289,6 @@ bool LoggingTerm::to_bool() const
                                   + " to a Boolean: it is not a Boolean value");
   }
   return wrapped_term->to_bool();
-}
-
-std::string LoggingTerm::print_value_as(SortKind sk) const
-{
-  return wrapped_term->print_value_as(sk);
 }
 
 }  // namespace smt
