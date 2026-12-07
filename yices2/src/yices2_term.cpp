@@ -655,16 +655,6 @@ Term Yices2Term::get_child(std::size_t i) const
   return std::make_shared<Yices2Term>(ret_term);
 }
 
-std::string Yices2Term::print_value_as(SortKind /* sk */) const
-{
-  if (!is_value())
-  {
-    throw IncorrectUsageException(
-        "Can't use print_value_as on a term that is not a value");
-  }
-  return to_string();
-}
-
 std::string Yices2Term::to_string() const
 {
   term_constructor_t tc = yices_term_constructor(term);

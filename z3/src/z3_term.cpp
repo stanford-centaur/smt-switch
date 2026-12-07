@@ -521,16 +521,6 @@ Term Z3Term::get_child(std::size_t i) const
   return std::make_shared<Z3Term>(ctx, term.arg(pos));
 }
 
-std::string Z3Term::print_value_as(SortKind /* sk */) const
-{
-  if (!is_value())
-  {
-    throw IncorrectUsageException(
-        "Can't use print_value_as on a term that is not a value");
-  }
-  return term.to_string();
-}
-
 z3::expr Z3Term::get_z3_expr() const
 {
   if (is_function)

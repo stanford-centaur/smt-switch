@@ -349,16 +349,6 @@ Term BzlaTerm::get_child(std::size_t i) const
   return std::make_shared<BzlaTerm>(tm, term[i]);
 }
 
-std::string BzlaTerm::print_value_as(SortKind /* sk */) const
-{
-  if (!is_value())
-  {
-    throw IncorrectUsageException(
-        "Can't use print_value_as on a term that is not a value");
-  }
-  return to_string();
-}
-
 const bitwuzla::Term BzlaTerm::get_bitwuzla_term() const { return term; }
 
 }  // namespace smt

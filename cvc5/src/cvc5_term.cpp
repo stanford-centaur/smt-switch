@@ -551,16 +551,6 @@ Term Cvc5Term::get_child(std::size_t i) const
   return std::make_shared<Cvc5Term>(t);
 }
 
-std::string Cvc5Term::print_value_as(SortKind /* sk */) const
-{
-  if (!is_value())
-  {
-    throw IncorrectUsageException(
-        "Can't use print_value_as on a term that is not a value");
-  }
-  return term.toString();
-}
-
 cvc5::Term Cvc5Term::get_cvc5_term() const { return term; }
 
 /* end Cvc5Term implementation */
