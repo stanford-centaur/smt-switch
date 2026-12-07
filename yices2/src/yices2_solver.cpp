@@ -63,17 +63,17 @@ std::string get_yices2_error()
 
 // Shared with yices2_timelimit_handler, which runs on a signal. The context is
 // the one check the process's single SIGALRM timer is set for, claimed with a
-// compare-exchange so that a check in another thread cannot take it over; a
-// lock-free atomic is safe to read from a handler. The flag is volatile so the
-// compiler cannot hold it in a register across the search, and a sig_atomic_t
-// because that is the only type whose write from a handler the standard
-// promises will be visible here. The program's own SIGALRM action is kept
-// aside for the length of the check, and only the check that claimed the
-// context touches it.
+// compare-exchange so that a check in another thread cannot take it over. The
+// context and the termination flag are lock-free atomics, so the handler can
+// use them safely on whichever thread takes the signal. The program's own
+// SIGALRM action is kept aside for the length of the check, and only the check
+// that claimed the context touches it.
 std::atomic<context_t *> running_ctx{ nullptr };
 static_assert(std::atomic<context_t *>::is_always_lock_free,
               "the time limit handler reads the running context");
-volatile sig_atomic_t yices2_terminated = 0;
+std::atomic<bool> yices2_terminated{ false };
+static_assert(std::atomic<bool>::is_always_lock_free,
+              "the time limit handler sets the termination flag");
 struct sigaction program_alarm_action;
 
 // Registered for SIGALRM alone, so the argument cannot be anything else and is
@@ -88,7 +88,7 @@ void yices2_timelimit_handler(int /* signum */)
   if (ctx != nullptr)
   {
     yices_stop_search(ctx);
-    yices2_terminated = 1;
+    yices2_terminated = true;
   }
 }
 
@@ -689,8 +689,7 @@ bool Yices2Solver::timelimit_end()
     // Restored before the claim is released, which lets another check save
     // its own copy over this one.
     sigaction(SIGALRM, &program_alarm_action, nullptr);
-    res |= yices2_terminated != 0;
-    yices2_terminated = 0;
+    res |= yices2_terminated.exchange(false);
     running_ctx = nullptr;
   }
   return res;
