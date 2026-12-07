@@ -8,21 +8,25 @@
 #ifndef SMT_SWITCH_CVC5_INTERPOLATOR_H
 #define SMT_SWITCH_CVC5_INTERPOLATOR_H
 
+#include <cvc5/cvc5.h>
+
 #include <memory>
 #include <string>
 
-#include "smt-switch/cvc5_solver.h"
+#include "smt-switch/cvc5_term_builder.h"
 #include "smt-switch/interpolator.h"
 #include "smt-switch/smt_defs.h"
 
 namespace smt {
 
-class Cvc5Interpolator : public ForwardingInterpolator
+class Cvc5Interpolator : public AbsSmtInterpolator, public Cvc5TermBuilder
 {
  public:
   Cvc5Interpolator();
   Cvc5Interpolator(const Cvc5Interpolator &) = delete;
   Cvc5Interpolator & operator=(const Cvc5Interpolator &) = delete;
+
+  void set_logic(const std::string logic) override;
 
  protected:
   Result compute_interpolant(const Term & A,
@@ -32,11 +36,14 @@ class Cvc5Interpolator : public ForwardingInterpolator
                                   TermVec & out_I) const override;
   void do_set_opt(const std::string & option,
                   const std::string & value) override;
+  void reset_backend() override;
+  void reset_backend_assertions() override;
   // sets the options interpolation needs, on construction and after reset()
   void initialize() override;
 
-  // the regular solver that builds this solver's terms
-  std::shared_ptr<Cvc5Solver> cvc5_solver;
+  // the cvc5 solver that answers the queries, in the term manager it is
+  // declared after, in Cvc5TermBuilder, so it is destroyed first
+  std::unique_ptr<cvc5::Solver> solver;
 };
 
 using cvc5InterpolatingSolver [[deprecated("use Cvc5Interpolator")]] =

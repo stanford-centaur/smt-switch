@@ -62,8 +62,9 @@ class Cvc5Term : public AbsTerm
 
   cvc5::Term term;
 
-  friend class Cvc5Solver;
   friend class Cvc5Interpolator;
+  friend class Cvc5Solver;
+  friend class Cvc5TermBuilder;
 };
 
 }  // namespace smt

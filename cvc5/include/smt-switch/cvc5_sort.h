@@ -49,7 +49,7 @@ class Cvc5Sort : public AbsSort
  protected:
   cvc5::Sort sort;
 
-  friend class Cvc5Solver;
+  friend class Cvc5TermBuilder;
 };
 
 }  // namespace smt

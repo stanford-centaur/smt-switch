@@ -7,6 +7,7 @@ add_library(
   "${CMAKE_CURRENT_SOURCE_DIR}/src/cvc5_solver.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/src/cvc5_sort.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/src/cvc5_term.cpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}/src/cvc5_term_builder.cpp"
 )
 target_include_directories(
   smt-switch-cvc5
