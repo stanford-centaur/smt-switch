@@ -65,16 +65,13 @@ std::string get_yices2_error()
 // the one check the process's single SIGALRM timer is set for, claimed with a
 // compare-exchange so that a check in another thread cannot take it over. The
 // context and the termination flag are lock-free atomics, so the handler can
-// use them safely on whichever thread takes the signal. The program's own
-// SIGALRM action is kept aside for the length of the check, and only the check
-// that claimed the context touches it.
+// use them safely on whichever thread takes the signal.
 std::atomic<context_t *> running_ctx{ nullptr };
 static_assert(std::atomic<context_t *>::is_always_lock_free,
               "the time limit handler reads the running context");
 std::atomic<bool> yices2_terminated{ false };
 static_assert(std::atomic<bool>::is_always_lock_free,
               "the time limit handler sets the termination flag");
-struct sigaction program_alarm_action;
 
 // Registered for SIGALRM alone, so the argument cannot be anything else and is
 // not worth naming. Only async-signal-safe work belongs here: a comparison,
@@ -686,8 +683,8 @@ bool Yices2Solver::timelimit_end()
     // window where the handler runs against a null context.
     itimerval disarm{};
     setitimer(ITIMER_REAL, &disarm, nullptr);
-    // Restored before the claim is released, which lets another check save
-    // its own copy over this one.
+    // Restored before the claim is released, or another check could install
+    // its handler first and have it undone here.
     sigaction(SIGALRM, &program_alarm_action, nullptr);
     res |= yices2_terminated.exchange(false);
     running_ctx = nullptr;

@@ -11,6 +11,7 @@
 
 #include <yices_types.h>
 
+#include <csignal>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
@@ -99,6 +100,7 @@ class Yices2Solver : public AbsSmtSolver, public Yices2TermBuilder
                                          ///< unsat context status
 
   backend::options::TimeLimit time_limit = {};  ///< zero means no limit
+  struct sigaction program_alarm_action = {};  ///< the program's SIGALRM action
 
   // Yices cannot list a context's assertions, so dump_smt2 writes these:
   // the logic given to set_logic, ALL for none, since SMT-LIB declares
