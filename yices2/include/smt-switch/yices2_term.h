@@ -33,7 +33,7 @@ class Yices2Term : public AbsTerm
   bool is_param() const override;
   bool is_symbolic_const() const override;
   bool is_value() const override;
-  virtual std::string to_string() const override;
+  std::string to_string() const override;
   std::string get_constructor_name() const override;
   std::string get_param_name() const override;
   std::string get_selector_name() const override;
