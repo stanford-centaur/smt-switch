@@ -450,7 +450,7 @@ Sort MsatTermBuilder::make_sort(const std::string name,
   // an instance of a sort constructor is an uninterpreted MathSAT type of an
   // internal name, which a user sort of that name would be
   backend::check_internal_name(name);
-  const std::shared_ptr<MsatEnv> & env = env_wrapper_.get_env();
+  const std::shared_ptr<MsatEnv> & env = env_wrapper_.env();
   if (arity)
   {
     return std::make_shared<MsatSort>(env, name, arity);
@@ -481,14 +481,14 @@ Sort MsatTermBuilder::make_sort(const Sort & sort_con,
   {
     params.push_back(get_msat_sort(s)->get_msat_type());
   }
-  const std::shared_ptr<MsatEnv> & env = env_wrapper_.get_env();
+  const std::shared_ptr<MsatEnv> & env = env_wrapper_.env();
   return std::make_shared<MsatSort>(
       env, env->add_instance(mcon->get_uninterpreted_name(), params));
 }
 
 Sort MsatTermBuilder::make_sort(SortKind sk) const
 {
-  const std::shared_ptr<MsatEnv> & env = env_wrapper_.get_env();
+  const std::shared_ptr<MsatEnv> & env = env_wrapper_.env();
   if (sk == SortKind::BOOL)
   {
     return std::make_shared<MsatSort>(env, msat_get_bool_type(env->get()));
@@ -510,7 +510,7 @@ Sort MsatTermBuilder::make_sort(SortKind sk) const
 
 Sort MsatTermBuilder::make_sort(SortKind sk, std::uint64_t size) const
 {
-  const std::shared_ptr<MsatEnv> & env = env_wrapper_.get_env();
+  const std::shared_ptr<MsatEnv> & env = env_wrapper_.env();
   if (sk == SortKind::BV)
   {
     return std::make_shared<MsatSort>(env, msat_get_bv_type(env->get(), size));
@@ -524,7 +524,7 @@ Sort MsatTermBuilder::make_sort(SortKind sk, std::uint64_t size) const
 
 Sort MsatTermBuilder::make_sort(SortKind sk, const SortVec & sorts) const
 {
-  const std::shared_ptr<MsatEnv> & env = env_wrapper_.get_env();
+  const std::shared_ptr<MsatEnv> & env = env_wrapper_.env();
   if (sk == SortKind::FUNCTION)
   {
     if (sorts.size() < 2)
@@ -573,7 +573,7 @@ Sort MsatTermBuilder::make_sort(SortKind sk, const SortVec & sorts) const
 
 Term MsatTermBuilder::make_term(bool b) const
 {
-  const std::shared_ptr<MsatEnv> & env = env_wrapper_.get_env();
+  const std::shared_ptr<MsatEnv> & env = env_wrapper_.env();
   if (b)
   {
     return std::make_shared<MsatTerm>(env, msat_make_true(env->get()));
@@ -586,7 +586,7 @@ Term MsatTermBuilder::make_term(bool b) const
 
 Term MsatTermBuilder::make_term(std::int64_t i, const Sort & sort) const
 {
-  const std::shared_ptr<MsatEnv> & env = env_wrapper_.get_env();
+  const std::shared_ptr<MsatEnv> & env = env_wrapper_.env();
   try
   {
     SortKind sk = sort->get_kind();
@@ -632,7 +632,7 @@ Term MsatTermBuilder::make_term(const std::string val,
                                 const Sort & sort,
                                 std::uint64_t base) const
 {
-  const std::shared_ptr<MsatEnv> & env = env_wrapper_.get_env();
+  const std::shared_ptr<MsatEnv> & env = env_wrapper_.env();
   try
   {
     SortKind sk = sort->get_kind();
@@ -675,7 +675,7 @@ Term MsatTermBuilder::make_term(const std::string val,
 
 Term MsatTermBuilder::make_term(const Term & val, const Sort & sort) const
 {
-  const std::shared_ptr<MsatEnv> & env = env_wrapper_.get_env();
+  const std::shared_ptr<MsatEnv> & env = env_wrapper_.env();
   if (sort->get_kind() != SortKind::ARRAY)
   {
     throw IncorrectUsageException("Can't make a constant array of sort "
@@ -705,7 +705,7 @@ Term MsatTermBuilder::make_symbol(const std::string name,
   }
   // assumption labels are named this way, in the table symbols share
   backend::check_internal_name(name);
-  const std::shared_ptr<MsatEnv> & env = env_wrapper_.get_env();
+  const std::shared_ptr<MsatEnv> & env = env_wrapper_.env();
   msat_decl decl = msat_find_decl(env->get(), name.c_str());
   if (!MSAT_ERROR_DECL(decl))
   {
@@ -747,17 +747,16 @@ Term MsatTermBuilder::make_symbol(const std::string name,
 Term MsatTermBuilder::get_symbol(const std::string & name) const
 {
   // with no environment yet, no symbol has been made
-  msat_decl decl =
-      env_wrapper_.is_initialized()
-          ? msat_find_decl(env_wrapper_.get_env()->get(), name.c_str())
-          : msat_decl{};
+  msat_decl decl = env_wrapper_.is_initialized()
+                       ? msat_find_decl(env_wrapper_.env()->get(), name.c_str())
+                       : msat_decl{};
   if (MSAT_ERROR_DECL(decl))
   {
     // symbol already exists
     throw IncorrectUsageException("Symbol named " + name + " does not exist");
   }
 
-  const std::shared_ptr<MsatEnv> & env = env_wrapper_.get_env();
+  const std::shared_ptr<MsatEnv> & env = env_wrapper_.env();
   msat_term res = msat_make_constant(env->get(), decl);
   if (MSAT_ERROR_TERM(res))
   {
@@ -770,7 +769,7 @@ Term MsatTermBuilder::get_symbol(const std::string & name) const
 Term MsatTermBuilder::make_param(const std::string name,
                                  const Sort & sort) const
 {
-  const std::shared_ptr<MsatEnv> & env = env_wrapper_.get_env();
+  const std::shared_ptr<MsatEnv> & env = env_wrapper_.env();
   std::shared_ptr<MsatSort> msort = get_msat_sort(sort);
   msat_term var =
       msat_make_variable(env->get(), name.c_str(), msort->get_msat_type());
@@ -779,7 +778,7 @@ Term MsatTermBuilder::make_param(const std::string name,
 
 Term MsatTermBuilder::make_term(Op op, const TermVec & terms) const
 {
-  const std::shared_ptr<MsatEnv> & env = env_wrapper_.get_env();
+  const std::shared_ptr<MsatEnv> & env = env_wrapper_.env();
   std::size_t size = terms.size();
   if (!size)
   {
@@ -862,7 +861,7 @@ Term MsatTermBuilder::substitute(
     return term;
   }
 
-  const std::shared_ptr<MsatEnv> & env = env_wrapper_.get_env();
+  const std::shared_ptr<MsatEnv> & env = env_wrapper_.env();
   std::shared_ptr<MsatTerm> mterm = get_msat_term(term);
 
   std::vector<msat_term> to_subst;
@@ -899,7 +898,7 @@ Term MsatTermBuilder::substitute(
 
 std::shared_ptr<msat_env> MsatTermBuilder::get_msat_env()
 {
-  const std::shared_ptr<MsatEnv> & env = env_wrapper_.get_env();
+  const std::shared_ptr<MsatEnv> & env = env_wrapper_.env();
   return std::shared_ptr<msat_env>(env, &env->get());
 }
 
@@ -1010,10 +1009,15 @@ void MsatTermBuilder::EnvWrapper::set_logic(const std::string & logic_name)
   pending.clear();
 }
 
+const std::string & MsatTermBuilder::EnvWrapper::get_logic() const
+{
+  return logic;
+}
+
 void MsatTermBuilder::EnvWrapper::set_option(const std::string & name,
                                              const std::string & value)
 {
-  if (env)
+  if (environment)
   {
     throw IncorrectUsageException(
         "Can't set an option after the first term, sort or query");
@@ -1045,9 +1049,9 @@ void MsatTermBuilder::EnvWrapper::set_option(const std::string & name,
   }
 }
 
-const std::shared_ptr<MsatEnv> & MsatTermBuilder::EnvWrapper::get_env()
+const std::shared_ptr<MsatEnv> & MsatTermBuilder::EnvWrapper::env()
 {
-  if (!env)
+  if (!environment)
   {
     // with no logic set, the plain configuration, which has every theory
     // and so is all that ALL asks for
@@ -1062,25 +1066,27 @@ const std::shared_ptr<MsatEnv> & MsatTermBuilder::EnvWrapper::get_env()
       pending.clear();
     }
     // msat_set_option checks an option's syntax, not its range
-    msat_env e = msat_create_env(as_msat_config(cfg));
-    if (MSAT_ERROR_ENV(e))
+    msat_env created = msat_create_env(as_msat_config(cfg));
+    if (MSAT_ERROR_ENV(created))
     {
       throw IncorrectUsageException(
           "MathSAT refused its configuration; an option may be out of range");
     }
-    env = std::make_shared<MsatEnv>(e, msat_config{ cfg.release() });
+    environment =
+        std::make_shared<MsatEnv>(created, msat_config{ cfg.release() });
   }
-  return env;
+  return environment;
 }
 
 bool MsatTermBuilder::EnvWrapper::is_initialized() const
 {
-  return env != nullptr;
+  return environment != nullptr;
 }
 
-bool MsatTermBuilder::EnvWrapper::owns(const std::shared_ptr<MsatEnv> & e) const
+bool MsatTermBuilder::EnvWrapper::owns(
+    const std::shared_ptr<MsatEnv> & other) const
 {
-  return e == env;
+  return other == environment;
 }
 
 void MsatTermBuilder::EnvWrapper::reset()
@@ -1090,12 +1096,7 @@ void MsatTermBuilder::EnvWrapper::reset()
   cfg.reset();
   pending.clear();
   logic.clear();
-  env.reset();
-}
-
-const std::string & MsatTermBuilder::EnvWrapper::get_logic() const
-{
-  return logic;
+  environment.reset();
 }
 
 // end MsatSolver implementation
