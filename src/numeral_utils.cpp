@@ -6,7 +6,7 @@
  * \copyright See the LICENSE file in the top-level source directory.
  *
  * Besides the smtlib:: parsers, this file defines backend::decimal_to_uint64
- * and the numeral readers of AbsSmtSolver and AbsTerm, which share its
+ * and the numeral readers of AbsTermBuilder and AbsTerm, which share its
  * helpers.
  */
 #include "smt-switch/numeral_utils.h"
@@ -21,9 +21,9 @@
 
 #include "smt-switch/exceptions.h"
 #include "smt-switch/smt_defs.h"
-#include "smt-switch/solver.h"
 #include "smt-switch/sort.h"
 #include "smt-switch/term.h"
+#include "smt-switch/term_builder.h"
 
 namespace smt {
 
@@ -231,7 +231,7 @@ std::string digits_to_decimal(const std::string & digits, unsigned base)
   return dec;
 }
 
-/* AbsSmtSolver::bv_value_to_words, which smtlib::bv_to_bits also needs */
+/* AbsTermBuilder::bv_value_to_words, which smtlib::bv_to_bits also needs */
 std::vector<std::uint32_t> value_words(const std::string & val,
                                        std::uint64_t base,
                                        std::uint64_t width)
@@ -432,15 +432,15 @@ std::int64_t AbsTerm::bits_to_int64(const std::string & bits)
   return low_64_bits_signed(bits, bits);
 }
 
-std::vector<std::uint32_t> AbsSmtSolver::bv_value_to_words(
+std::vector<std::uint32_t> AbsTermBuilder::bv_value_to_words(
     const std::string & val, std::uint64_t base, std::uint64_t width)
 {
   return value_words(val, base, width);
 }
 
-std::uint64_t AbsSmtSolver::bv_value_to_uint64(const std::string & val,
-                                               std::uint64_t base,
-                                               std::uint64_t width)
+std::uint64_t AbsTermBuilder::bv_value_to_uint64(const std::string & val,
+                                                 std::uint64_t base,
+                                                 std::uint64_t width)
 {
   std::vector<std::uint32_t> words = bv_value_to_words(val, base, width);
   if (words.empty())
@@ -477,9 +477,9 @@ bool backend::decimal_to_uint64(const std::string & digits,
   return true;
 }
 
-std::string AbsSmtSolver::arith_value_to_decimal(SortKind sk,
-                                                 const std::string & val,
-                                                 std::uint64_t base)
+std::string AbsTermBuilder::arith_value_to_decimal(SortKind sk,
+                                                   const std::string & val,
+                                                   std::uint64_t base)
 {
   bool negative = val.find('-') == 0;
   std::string magnitude = negative || val.find('+') == 0 ? val.substr(1) : val;
@@ -540,9 +540,9 @@ std::string AbsSmtSolver::arith_value_to_decimal(SortKind sk,
   return negative ? "-" + decimal : decimal;
 }
 
-std::string AbsSmtSolver::bv_value_to_bits(const std::string & val,
-                                           std::uint64_t base,
-                                           const Sort & sort)
+std::string AbsTermBuilder::bv_value_to_bits(const std::string & val,
+                                             std::uint64_t base,
+                                             const Sort & sort)
 {
   if (sort->get_kind() != SortKind::BV)
   {

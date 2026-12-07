@@ -58,7 +58,7 @@ class BzlaSort : public AbsSort
   const bool is_constructor = false;
   const std::uint64_t constructor_id = 0;
 
-  friend class BzlaSolver;
+  friend class BzlaTermBuilder;
 };
 
 }  // namespace smt

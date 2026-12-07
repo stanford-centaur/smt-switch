@@ -70,8 +70,7 @@ class BzlaTerm : public AbsTerm
   // the actual API level node that is used
   const bitwuzla::Term term;
 
-  friend class BzlaSolver;
-  friend class BzlaInterpolator;
+  friend class BzlaTermBuilder;
 };
 
 }  // namespace smt

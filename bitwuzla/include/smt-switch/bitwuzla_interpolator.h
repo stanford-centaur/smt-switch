@@ -8,22 +8,26 @@
 #ifndef SMT_SWITCH_BITWUZLA_INTERPOLATOR_H
 #define SMT_SWITCH_BITWUZLA_INTERPOLATOR_H
 
+#include <bitwuzla/cpp/bitwuzla.h>
+
 #include <cstdint>
 #include <memory>
 #include <string>
 
-#include "smt-switch/bitwuzla_solver.h"
+#include "smt-switch/bitwuzla_term_builder.h"
 #include "smt-switch/interpolator.h"
 #include "smt-switch/smt_defs.h"
 
 namespace smt {
 
-class BzlaInterpolator : public ForwardingInterpolator
+class BzlaInterpolator : public AbsSmtInterpolator, public BzlaTermBuilder
 {
  public:
   BzlaInterpolator();
   BzlaInterpolator(const BzlaInterpolator &) = delete;
   BzlaInterpolator & operator=(const BzlaInterpolator &) = delete;
+
+  void set_logic(const std::string logic) override;
 
  protected:
   Result compute_interpolant(const Term & A,
@@ -33,18 +37,27 @@ class BzlaInterpolator : public ForwardingInterpolator
                                   TermVec & out_I) const override;
   void do_set_opt(const std::string & option,
                   const std::string & value) override;
+  void reset_backend() override;
+  void reset_backend_assertions() override;
   void forget_queries() override;
   // enables interpolation, on construction and after reset()
   void initialize() override;
 
-  // the regular solver that builds this solver's terms
-  std::shared_ptr<BzlaSolver> bzla_solver;
+  /** @return the Bitwuzla instance, created on first use, which fixes the
+   *  options
+   */
+  bitwuzla::Bitwuzla & get_bitwuzla() const;
+
+  // the options the Bitwuzla instance is created with
+  bitwuzla::Options options = {};
+  // declared after the term manager it uses, in BzlaTermBuilder, so it is
+  // destroyed first
+  mutable std::unique_ptr<bitwuzla::Bitwuzla> bzla = nullptr;
 
   // assertions from the last interpolation query, indexed by the context level
   // (although one can get assertions using `bzla->get_assertions()`,
   // the method does not guarantee that the assertions are in the correct order)
   mutable TermVec last_itp_query_assertions = {};
-
   std::string dump_queries_prefix = "";
   mutable uint32_t itp_query_count = 0;
 };
