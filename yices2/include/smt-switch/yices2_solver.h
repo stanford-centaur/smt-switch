@@ -16,19 +16,18 @@
 #include <cstdint>
 #include <memory>
 #include <string>
-#include <unordered_map>
 #include <vector>
 
 #include "smt-switch/smt_defs.h"
 #include "smt-switch/solver.h"
-#include "smt-switch/yices2_instance_ref.h"
+#include "smt-switch/yices2_term_builder.h"
 
 namespace smt {
 
 /**
    Yices2 Solver
  */
-class Yices2Solver : public AbsSmtSolver
+class Yices2Solver : public AbsSmtSolver, public Yices2TermBuilder
 {
  public:
   Yices2Solver();
@@ -43,33 +42,6 @@ class Yices2Solver : public AbsSmtSolver
                                     Term & out_const_base) const override;
   void get_unsat_assumptions(UnorderedTermSet & out) const override;
 
-  // The datatype methods are left to AbsTermBuilder, whose defaults throw.
-  // Declaring make_sort here at all would hide AbsTermBuilder's own overloads
-  // from lookup on this type, so name them back in.
-  using AbsSmtSolver::make_sort;
-  Sort make_sort(const std::string name, uint64_t arity) const override;
-  Sort make_sort(const Sort & sort_con, const SortVec & sorts) const override;
-  Sort make_sort(SortKind sk) const override;
-  Sort make_sort(SortKind sk, uint64_t size) const override;
-  Sort make_sort(SortKind sk, const SortVec & sorts) const override;
-
-  // AbsTermBuilder's string-value overloads are not declared here, and a
-  // declaration of the name would otherwise hide them from lookup on a
-  // Yices2 solver. Their default throws NotImplementedException.
-  using AbsSmtSolver::make_term;
-  Term make_term(bool b) const override;
-  Term make_term(int64_t i, const Sort & sort) const override;
-  Term make_term(const std::string val,
-                 const Sort & sort,
-                 uint64_t base = 10) const override;
-  Term make_term(const Term & val, const Sort & sort) const override;
-  Term make_symbol(const std::string name, const Sort & sort) const override;
-  Term get_symbol(const std::string & name) const override;
-  Term make_param(const std::string name, const Sort & sort) const override;
-  /* build a new term */
-  Term make_term(Op op, const TermVec & terms) const override;
-  Term substitute(const Term term,
-                  const UnorderedTermMap & substitution_map) const override;
   void dump_smt2(std::string filename) const override;
 
   // getters for solver-specific objects
@@ -85,6 +57,28 @@ class Yices2Solver : public AbsSmtSolver
   /** @return the configuration get_context() creates the context from */
   ctx_config_t * get_config();
 
+  // Yices2Interpolator accepts options and logics as this solver does, for
+  // the solvers it answers its queries with.
+
+  /** Refuses an option, or a value of it, that Yices2 cannot accept
+   *  @param option the option
+   *  @param value the value given for it
+   *  @throws NotImplementedException if Yices2 does not support the option
+   *          or the value
+   *  @throws IncorrectUsageException for a value that is not one of the
+   *          option's
+   */
+  static void check_option(const std::string & option,
+                           const std::string & value);
+
+  /** @param logic a logic
+   *  @return the logic Yices2 is configured for: logic itself, or QF_NIA
+   *          for a QF_EIA this build of Yices2 lacks
+   *  @throws IncorrectUsageException if it is not an SMT-LIB logic
+   *  @throws NotImplementedException if Yices2 cannot use it
+   */
+  static std::string yices_logic(const std::string & logic);
+
  protected:
   void do_assert(const Term & t) override;
   Result do_check_sat_assuming(const TermVec & assumptions) override;
@@ -92,11 +86,6 @@ class Yices2Solver : public AbsSmtSolver
   void do_pop(uint64_t num) override;
   void do_reset() override;
   void do_reset_assertions() override;
-
-  /** Keeps Yices set up. Declared first, so it is destroyed after the
-   *  members below that still hold Yices objects.
-   */
-  Yices2InstanceRef instance = {};
 
   /** The context, created by get_context() on first use. Yices applies a
    *  configuration only when it creates a context, so the logic and any
@@ -119,14 +108,6 @@ class Yices2Solver : public AbsSmtSolver
   std::string logic_ = "ALL";
   TermVec assertions = {};
   std::vector<std::size_t> scope_starts = {};
-
-  // mutable, as make_symbol, which records each symbol, is const
-  mutable std::unordered_map<std::string, Term> symbol_table = {};
-  ///< Keep track of declared symbols to avoid re-declaration
-  ///< Note: Yices2 has a global symbol table, but we want it
-  ///< associated with each solver instance. This is why we
-  ///< can't rely on yices_get_term_by_name to see if name
-  ///< has already been used.
 
   /** Helper function for managing time limits (if one is set)
    *  Claims the SIGALRM timer, saving the program's handler, and refuses

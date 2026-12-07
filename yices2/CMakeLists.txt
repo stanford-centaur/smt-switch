@@ -7,6 +7,7 @@ add_library(
   "${CMAKE_CURRENT_SOURCE_DIR}/src/yices2_solver.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/src/yices2_sort.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/src/yices2_term.cpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}/src/yices2_term_builder.cpp"
 )
 target_include_directories(
   smt-switch-yices2
