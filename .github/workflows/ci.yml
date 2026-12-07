@@ -13,7 +13,7 @@ concurrency:
 jobs:
   # Skips all checks in the merge queue if they already passed on the PR.
   queue:
-    name: Check for an earlier test
+    name: Check for an earlier run
     runs-on: ubuntu-slim
     permissions:
       checks: read # to look up the pull request's result
@@ -29,7 +29,7 @@ jobs:
         id: check
         if: github.event_name == 'merge_group'
         env:
-          CHECK_NAME: &passed-check CI passed
+          CHECK_NAME: &passed-check All checks succeeded
           GH_TOKEN: ${{ github.token }}
         run: ci-scripts/check-queue-tested.sh
   lint:
