@@ -302,7 +302,7 @@ class GenericSolver : public AbsSmtSolver
   void restart_binary() const;
 
   // internally defining and storing a function symbol
-  void define_fun(std::string str,
+  void define_fun(std::string name,
                   SortVec args_sorts,
                   Sort res_sort,
                   Term defining_term) const;
