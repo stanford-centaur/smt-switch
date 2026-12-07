@@ -9,11 +9,13 @@
  */
 #include "smt-switch/portfolio_solver.h"
 
+#include <fcntl.h>
 #include <poll.h>
 #include <sys/types.h>
 #include <sys/wait.h>
 #include <unistd.h>
 
+#include <array>
 #include <cerrno>
 #include <csignal>
 #include <cstdio>
@@ -188,6 +190,40 @@ std::string failure(const Child & child)
   return child.label + ": " + reason;
 }
 
+// Open a pipe whose ends any later exec closes, so that no program another
+// child runs holds them. fds receives the read end, then the write end, or
+// -1 for both if it fails. Returns 0, or the errno of the call that failed.
+int make_cloexec_pipe(std::array<int, 2> & fds)
+{
+#ifdef __APPLE__
+  // macOS has no pipe2, so the flag is set once the pipe exists, which
+  // leaves a window where a fork in another thread inherits both ends.
+  if (pipe(fds.data()) != 0)
+  {
+    fds.fill(-1);
+    return errno;
+  }
+  for (int fd : fds)
+  {
+    if (fcntl(fd, F_SETFD, FD_CLOEXEC) != 0)
+    {
+      int fcntl_errno = errno;
+      close(fds[0]);
+      close(fds[1]);
+      fds.fill(-1);
+      return fcntl_errno;
+    }
+  }
+#else
+  if (pipe2(fds.data(), O_CLOEXEC) != 0)
+  {
+    fds.fill(-1);
+    return errno;
+  }
+#endif
+  return 0;
+}
+
 }  // namespace
 
 namespace smt {
@@ -211,8 +247,8 @@ Result PortfolioSolver::portfolio_solve()
     // Everything that can throw comes before the fork, so that no child is
     // left untracked, neither killed nor reaped.
     std::string label = to_string(solver->get_kind());
-    int fds[2];
-    if (int pipe_errno = backend::make_cloexec_pipe(fds); pipe_errno != 0)
+    std::array<int, 2> fds = { { -1, -1 } };
+    if (int pipe_errno = make_cloexec_pipe(fds); pipe_errno != 0)
     {
       throw SystemException(
           std::string("Could not create a pipe for a solver: ")

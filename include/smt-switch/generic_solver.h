@@ -33,6 +33,7 @@
 
 #include <sys/types.h>
 
+#include <array>
 #include <chrono>
 #include <cstdint>
 #include <memory>
@@ -386,8 +387,8 @@ class GenericSolver : public AbsSmtSolver
 
   // variables used for running processes; the fds and pid are -1 when unset.
   // Restoring the binary in const methods starts a new process.
-  mutable int inpipefd[2] = { -1, -1 };
-  mutable int outpipefd[2] = { -1, -1 };
+  mutable std::array<int, 2> inpipefd = { { -1, -1 } };
+  mutable std::array<int, 2> outpipefd = { { -1, -1 } };
   mutable pid_t pid = -1;
   mutable int status = 0;
   // set once the binary has closed its output or its input
