@@ -9,6 +9,9 @@
 
 #include <boolector.h>
 
+#include <chrono>
+#include <cstdint>
+#include <memory>
 #include <string>
 #include <utility>
 
@@ -16,7 +19,34 @@
 
 namespace smt {
 
-BoolectorInstance::BoolectorInstance() : btor(boolector_new()) {}
+namespace {
+
+/** Termination callback: tells Boolector to stop once the deadline passes.
+ *  Registered for the instance's whole life, because Boolector hands it to
+ *  the SAT solver only when that is first created.
+ *  @param deadline the instance's deadline
+ */
+std::int32_t reached_deadline(void * deadline)
+{
+  return std::chrono::steady_clock::now()
+         >= *static_cast<const std::chrono::steady_clock::time_point *>(
+             deadline);
+}
+
+}  // namespace
+
+BoolectorInstance::BoolectorInstance()
+    : deadline(std::make_unique<std::chrono::steady_clock::time_point>(
+          std::chrono::steady_clock::time_point::max())),
+      btor(boolector_new())
+{
+  boolector_set_term(btor.get(), reached_deadline, deadline.get());
+}
+
+void BoolectorInstance::set_deadline(std::chrono::steady_clock::time_point d)
+{
+  *deadline = d;
+}
 
 void BoolectorInstance::Deleter::operator()(Btor * instance) const
 {
