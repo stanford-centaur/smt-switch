@@ -154,6 +154,7 @@ set(
   "${PROJECT_SOURCE_DIR}/src/printing_interpolator.cpp"
   "${PROJECT_SOURCE_DIR}/src/printing_solver.cpp"
   "${PROJECT_SOURCE_DIR}/src/portfolio_solver.cpp"
+  "${PROJECT_SOURCE_DIR}/src/process_utils.cpp"
   "${PROJECT_SOURCE_DIR}/src/result.cpp"
   "${PROJECT_SOURCE_DIR}/src/solver.cpp"
   "${PROJECT_SOURCE_DIR}/src/solver_enums.cpp"
