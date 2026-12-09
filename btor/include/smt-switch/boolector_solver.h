@@ -10,7 +10,6 @@
 
 #include <btortypes.h>
 
-#include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
@@ -33,9 +32,6 @@ class BoolectorSolver : public AbsSmtSolver
  public:
   // might have to use std::unique_ptr<Btor>(boolector_new) and move it?
   BoolectorSolver();
-  BoolectorSolver(const BoolectorSolver &) = delete;
-  BoolectorSolver & operator=(const BoolectorSolver &) = delete;
-  ~BoolectorSolver() override;
   void set_opt(const std::string & option, const std::string & value) override;
   void set_logic(const std::string & logic) override;
   Result check_sat() override;
@@ -129,15 +125,6 @@ class BoolectorSolver : public AbsSmtSolver
   TermVec last_assumptions = {};
 
   backend::options::TimeLimit time_limit = {};  ///< zero means no limit
-  std::chrono::steady_clock::time_point
-      deadline = {};  ///< of the running query
-
-  /** Termination callback: tells Boolector to stop once the deadline
-   *  passes. Registered for the solver's whole life, because Boolector
-   *  hands it to the SAT solver only when that is first created.
-   *  @param solver the BoolectorSolver whose deadline to check
-   */
-  static std::int32_t reached_deadline(void * solver);
 
   /** Runs a query under the time limit, if one is set */
   Result solve();

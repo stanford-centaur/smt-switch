@@ -200,14 +200,6 @@ BoolectorSolver::BoolectorSolver()
     throw SolverException(text);
   };
   boolector_set_abort(throw_exception);
-  boolector_set_term(btor->get(), reached_deadline, this);
-}
-
-BoolectorSolver::~BoolectorSolver()
-{
-  // the instance get_btor() returns can outlive this solver, so it must not
-  // call back into it
-  boolector_set_term(btor->get(), nullptr, nullptr);
 }
 
 std::shared_ptr<Btor> BoolectorSolver::get_btor()
@@ -225,16 +217,6 @@ BoolectorSort BoolectorSolver::btor_sort(const Sort & s) const
     backend::throw_bad_pointer(s);
   }
   return bs->sort.get();
-}
-
-std::int32_t BoolectorSolver::reached_deadline(void * solver)
-{
-  const BoolectorSolver * s = static_cast<const BoolectorSolver *>(solver);
-  if (s->time_limit == 0s)
-  {
-    return 0;
-  }
-  return std::chrono::steady_clock::now() >= s->deadline;
 }
 
 void BoolectorSolver::set_opt(const std::string & option,
@@ -467,13 +449,6 @@ Result BoolectorSolver::do_check_sat_assuming(const TermVec & assumptions)
 
 Result BoolectorSolver::solve()
 {
-  if (time_limit != 0s)
-  {
-    deadline = std::chrono::steady_clock::now() + time_limit;
-    // Boolector latches termination and has no API to clear it, so without
-    // this every query after the first timeout would answer unknown.
-    btor->get()->cbs.term.done = 0;
-  }
   // SMT-LIB allows any number of checks without incremental
   if (!boolector_get_opt(btor->get(), BTOR_OPT_INCREMENTAL)
       && btor->get()->btor_sat_btor_called > 0)
@@ -481,8 +456,27 @@ Result BoolectorSolver::solve()
     throw NotImplementedException(
         "Boolector can only check more than once when incremental");
   }
+  if (time_limit != 0s)
+  {
+    btor->set_deadline(std::chrono::steady_clock::now() + time_limit);
+    // Boolector latches termination and has no API to clear it, so without
+    // this every query after the first timeout would answer unknown.
+    btor->get()->cbs.term.done = 0;
+  }
 
-  std::int32_t res = boolector_sat(btor->get());
+  // the deadline applies to this query only, not to later uses of the
+  // instance through get_btor()
+  std::int32_t res = 0;
+  try
+  {
+    res = boolector_sat(btor->get());
+  }
+  catch (...)
+  {
+    btor->set_deadline(std::chrono::steady_clock::time_point::max());
+    throw;
+  }
+  btor->set_deadline(std::chrono::steady_clock::time_point::max());
   if (res == BOOLECTOR_SAT)
   {
     return Result::sat();
@@ -898,11 +892,7 @@ void BoolectorSolver::do_reset()
   // forget the symbols, so that their names can be declared again; terms
   // still held from before keep the old instance alive
   symbol_table.clear();
-  // a pointer get_btor() returned keeps the old instance, which then runs
-  // without this solver's time limit
-  boolector_set_term(btor->get(), nullptr, nullptr);
   btor = std::make_shared<BoolectorInstance>();
-  boolector_set_term(btor->get(), reached_deadline, this);
   // the new instance starts at context 0 with default options, so the
   // bookkeeping for the old one goes too
   base_context_1 = false;

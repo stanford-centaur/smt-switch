@@ -10,6 +10,7 @@
 
 #include <btortypes.h>
 
+#include <chrono>
 #include <cstdint>
 #include <memory>
 #include <string>
@@ -20,11 +21,19 @@ namespace smt {
 class BoolectorInstance
 {
  public:
-  /** Makes a new Boolector instance */
+  /** Makes a new Boolector instance, which stops a query once its deadline
+   *  passes
+   */
   BoolectorInstance();
 
   /** @return the Boolector instance */
   Btor * get() const;
+
+  /** Sets when Boolector stops the running query
+   *  @param d the deadline, or time_point::max() to let queries run until
+   *         they end
+   */
+  void set_deadline(std::chrono::steady_clock::time_point d);
 
   /** Records the name a param was made with. Boolector keeps one table of
    *  names for params and variables, so a param cannot carry it as its
@@ -48,6 +57,8 @@ class BoolectorInstance
   };
   using BtorPointer = std::unique_ptr<Btor, Deleter>;
 
+  // on the heap, as Boolector's termination callback holds its address
+  std::unique_ptr<std::chrono::steady_clock::time_point> deadline;
   BtorPointer btor;
   // the names params were made with, by node id
   std::unordered_map<std::int32_t, std::string> param_names = {};
