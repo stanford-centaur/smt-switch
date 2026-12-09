@@ -68,9 +68,16 @@ namespace {
 Pipe::Pipe()
 {
   std::array<int, 2> fds = { { -1, -1 } };
-#ifdef __APPLE__
-  // macOS has no pipe2, so the flag is set once the pipe exists, which
-  // leaves a window where a fork in another thread inherits both ends.
+#ifdef SMT_SWITCH_HAVE_PIPE2
+  if (pipe2(fds.data(), O_CLOEXEC) != 0)
+  {
+    throw_pipe_failure(errno);
+  }
+  read_end = FileDescriptor(fds[0]);
+  write_end = FileDescriptor(fds[1]);
+#else
+  // Without pipe2, the flag is set once the pipe exists, which leaves a
+  // window where a fork in another thread inherits both ends.
   if (pipe(fds.data()) != 0)
   {
     throw_pipe_failure(errno);
@@ -85,13 +92,6 @@ Pipe::Pipe()
       throw_pipe_failure(errno);
     }
   }
-#else
-  if (pipe2(fds.data(), O_CLOEXEC) != 0)
-  {
-    throw_pipe_failure(errno);
-  }
-  read_end = FileDescriptor(fds[0]);
-  write_end = FileDescriptor(fds[1]);
 #endif
 }
 

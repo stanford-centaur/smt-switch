@@ -186,6 +186,18 @@ set(THREADS_PREFER_PTHREAD_FLAG True)
 find_package(Threads)
 target_link_libraries(smt-switch PRIVATE Threads::Threads)
 
+# Where pipe2 is missing, as on macOS, backend::Pipe sets close-on-exec
+# after opening the pipe instead.
+include(CheckCXXSymbolExists)
+include(CMakePushCheckState)
+cmake_push_check_state(RESET)
+set(CMAKE_REQUIRED_QUIET TRUE)
+check_cxx_symbol_exists(pipe2 "fcntl.h;unistd.h" SMT_SWITCH_HAVE_PIPE2)
+cmake_pop_check_state()
+if(SMT_SWITCH_HAVE_PIPE2)
+  target_compile_definitions(smt-switch PRIVATE SMT_SWITCH_HAVE_PIPE2)
+endif()
+
 # Declared together rather than beside the blocks that build them, so that
 # the whole set is settled before any of it is acted on.
 option(BUILD_PYTHON_BINDINGS "Build Python bindings")
