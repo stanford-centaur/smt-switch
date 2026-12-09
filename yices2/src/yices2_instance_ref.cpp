@@ -83,6 +83,8 @@ Yices2InstanceRef::Yices2InstanceRef() { acquire(); }
 
 Yices2InstanceRef::Yices2InstanceRef(const Yices2InstanceRef &) { acquire(); }
 
+Yices2InstanceRef::Yices2InstanceRef(Yices2InstanceRef &&) { acquire(); }
+
 Yices2InstanceRef::~Yices2InstanceRef()
 {
   State & s = state();

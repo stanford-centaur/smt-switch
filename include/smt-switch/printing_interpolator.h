@@ -10,7 +10,6 @@
 #define SMT_SWITCH_PRINTING_INTERPOLATOR_H
 
 #include <cstddef>
-#include <memory>
 #include <ostream>
 #include <string>
 #include <vector>
@@ -33,9 +32,6 @@ class PrintingInterpolator : public AbsSmtInterpolator,
 {
  public:
   PrintingInterpolator(SmtInterpolator s, std::ostream & os);
-  PrintingInterpolator(const PrintingInterpolator & other) = default;
-  PrintingInterpolator & operator=(const PrintingInterpolator & other) =
-      default;
 
   void set_opt(const std::string & option, const std::string & value) override;
   void set_logic(const std::string & logic) override;
@@ -69,8 +65,8 @@ class PrintingInterpolator : public AbsSmtInterpolator,
     TermVec asserted = {};
     std::vector<std::string> asserted_names = {};
   };
-  /* Shared by copies, as they share the wrapped interpolator */
-  std::shared_ptr<QueryRecord> record = std::make_shared<QueryRecord>();
+  /* Updated by the queries, which are const */
+  mutable QueryRecord record = {};
 };
 
 namespace interpolators {

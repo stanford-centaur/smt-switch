@@ -32,9 +32,6 @@ class Yices2Solver : public AbsSmtSolver, public Yices2TermBuilder
 {
  public:
   Yices2Solver();
-  Yices2Solver(const Yices2Solver &) = delete;
-  Yices2Solver & operator=(const Yices2Solver &) = delete;
-  ~Yices2Solver() override;
   void set_opt(const std::string & option, const std::string & value) override;
   void set_logic(const std::string & logic) override;
   Result check_sat() override;
@@ -93,7 +90,14 @@ class Yices2Solver : public AbsSmtSolver, public Yices2TermBuilder
    *  option that changes config must be set before then.
    */
   std::shared_ptr<context_t> ctx = nullptr;
-  ctx_config_t * config;
+  /** Frees a configuration */
+  struct ConfigDeleter
+  {
+    void operator()(ctx_config_t * c) const;
+  };
+  using ConfigPointer = std::unique_ptr<ctx_config_t, ConfigDeleter>;
+
+  ConfigPointer config;
 
   // workaround for: https://github.com/makaimann/smt-switch/issues/218
   std::uint64_t pushes_after_unsat = 0;  ///< how many pushes after trivial

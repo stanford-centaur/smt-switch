@@ -97,10 +97,6 @@ class PrintingSolver : public AbsSmtSolver, public PrintingTermBuilder
 {
  public:
   PrintingSolver(SmtSolver s, std::ostream & os);
-  PrintingSolver(const PrintingSolver & other) = default;
-  PrintingSolver(PrintingSolver && other) = default;
-  PrintingSolver & operator=(const PrintingSolver & other) = default;
-  PrintingSolver & operator=(PrintingSolver && other) = default;
 
   /* Operators that are printed */
   Term get_value(const Term & t) const override;

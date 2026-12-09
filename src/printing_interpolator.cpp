@@ -109,10 +109,10 @@ Result PrintingInterpolator::print_query(const TermVec & formulae,
       // incremental is off, and push the rest. MathSAT resets its
       // environment instead of popping when it keeps none.
       bool msat = get_kind() == interpolators::MSAT;
-      TermVec & asserted = record->asserted;
-      std::vector<std::string> & asserted_names = record->asserted_names;
+      TermVec & asserted = record.asserted;
+      std::vector<std::string> & asserted_names = record.asserted_names;
       std::size_t num_reused = 0;
-      // the mode of the wrapped interpolator, which copies share
+      // the mode of the wrapped interpolator
       while (wrapped_interpolator->incremental_mode
              && num_reused < asserted.size() && num_reused < formulae.size()
              && asserted[num_reused] == formulae[num_reused])
@@ -137,7 +137,7 @@ Result PrintingInterpolator::print_query(const TermVec & formulae,
         // formula, since one asserted last may be reused as a partition
         std::string name =
             msat ? "g" + std::to_string(k + 1)
-                 : name_prefix + std::to_string(record->num_names++);
+                 : name_prefix + std::to_string(record.num_names++);
         out_stream.get() << "(" << smtlib::PUSH_STR << " 1)" << std::endl;
         out_stream.get() << "(" << smtlib::ASSERT_STR << " (! " << formulae[k]
                          << " :"
@@ -326,16 +326,16 @@ void PrintingInterpolator::do_set_opt(const std::string & option,
 
 void PrintingInterpolator::do_reset()
 {
-  record->asserted.clear();
-  record->asserted_names.clear();
+  record.asserted.clear();
+  record.asserted_names.clear();
   out_stream.get() << "(" << smtlib::RESET_STR << ")" << std::endl;
   wrapped_interpolator->reset();
 }
 
 void PrintingInterpolator::do_reset_assertions()
 {
-  record->asserted.clear();
-  record->asserted_names.clear();
+  record.asserted.clear();
+  record.asserted_names.clear();
   out_stream.get() << "(" << smtlib::RESET_ASSERTIONS_STR << ")" << std::endl;
   wrapped_interpolator->reset_assertions();
 }

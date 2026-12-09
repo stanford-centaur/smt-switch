@@ -162,6 +162,8 @@ class Op
   {
    public:
     Indices(const Indices & other) = default;
+    Indices(Indices && other) = default;
+    ~Indices() = default;
     std::size_t size() const;
     bool empty() const;
     /** @throws IncorrectUsageException at or past size() */
@@ -177,6 +179,7 @@ class Op
     explicit Indices(std::uint64_t index0);
     Indices(std::uint64_t index0, std::uint64_t index1);
     Indices & operator=(const Indices & other) = default;
+    Indices & operator=(Indices && other) = default;
     // SMT-LIB indices are naturals, and no operator takes more than two.
     std::array<std::uint64_t, 2> values{};
     std::uint8_t count = 0;

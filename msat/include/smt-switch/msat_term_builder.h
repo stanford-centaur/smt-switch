@@ -35,9 +35,6 @@ namespace smt {
 class MsatTermBuilder : public virtual AbsTermBuilder
 {
  public:
-  MsatTermBuilder(const MsatTermBuilder &) = delete;
-  MsatTermBuilder & operator=(const MsatTermBuilder &) = delete;
-
   // The datatype methods are left to AbsTermBuilder, whose defaults throw.
   // Declaring make_sort here at all would hide AbsTermBuilder's own overloads
   // from lookup on this type, so name them back in.
@@ -133,8 +130,6 @@ class MsatTermBuilder : public virtual AbsTermBuilder
    public:
     /** Starts with no configuration. */
     EnvWrapper() = default;
-    EnvWrapper(const EnvWrapper &) = delete;
-    EnvWrapper & operator=(const EnvWrapper &) = delete;
 
     /** Sets the logic, by making MathSAT's configuration for it. Once
      *  there is a configuration, only its own logic is accepted.

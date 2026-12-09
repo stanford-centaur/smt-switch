@@ -27,8 +27,6 @@ class Cvc5Solver : public AbsSmtSolver, public Cvc5TermBuilder
 {
  public:
   Cvc5Solver();
-  Cvc5Solver(const Cvc5Solver &) = delete;
-  Cvc5Solver & operator=(const Cvc5Solver &) = delete;
   void set_opt(const std::string & option, const std::string & value) override;
   void set_logic(const std::string & logic) override;
   Result check_sat() override;

@@ -11,6 +11,7 @@
 #include <btortypes.h>
 
 #include <cstdint>
+#include <memory>
 #include <string>
 #include <unordered_map>
 
@@ -21,10 +22,6 @@ class BoolectorInstance
  public:
   /** Makes a new Boolector instance */
   BoolectorInstance();
-  BoolectorInstance(const BoolectorInstance &) = delete;
-  BoolectorInstance & operator=(const BoolectorInstance &) = delete;
-  /** Releases every node and sort made in the instance, then deletes it */
-  ~BoolectorInstance();
 
   /** @return the Boolector instance */
   Btor * get() const;
@@ -44,7 +41,14 @@ class BoolectorInstance
   const std::string & get_param_name(BoolectorNode * param) const;
 
  private:
-  Btor * btor;
+  /** Releases every node and sort made in an instance, then deletes it */
+  struct Deleter
+  {
+    void operator()(Btor * instance) const;
+  };
+  using BtorPointer = std::unique_ptr<Btor, Deleter>;
+
+  BtorPointer btor;
   // the names params were made with, by node id
   std::unordered_map<std::int32_t, std::string> param_names = {};
 };

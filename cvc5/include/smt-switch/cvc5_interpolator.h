@@ -23,8 +23,6 @@ class Cvc5Interpolator : public AbsSmtInterpolator, public Cvc5TermBuilder
 {
  public:
   Cvc5Interpolator();
-  Cvc5Interpolator(const Cvc5Interpolator &) = delete;
-  Cvc5Interpolator & operator=(const Cvc5Interpolator &) = delete;
 
   void set_logic(const std::string & logic) override;
 

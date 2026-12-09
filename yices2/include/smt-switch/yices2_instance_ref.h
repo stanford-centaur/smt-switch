@@ -33,8 +33,11 @@ class Yices2InstanceRef
  public:
   Yices2InstanceRef();
   Yices2InstanceRef(const Yices2InstanceRef & other);
+  // counted like a copy, as the moved-from object still releases its count
+  Yices2InstanceRef(Yices2InstanceRef && other);
   // each object is already counted, so assigning changes nothing
   Yices2InstanceRef & operator=(const Yices2InstanceRef & other) = default;
+  Yices2InstanceRef & operator=(Yices2InstanceRef && other) = default;
   ~Yices2InstanceRef();
 
   /** Records that the symbol `t` was declared with a function sort. The

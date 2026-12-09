@@ -217,10 +217,6 @@ class TermIter
   using iterator_category = std::input_iterator_tag;
 
   TermIter() = default;
-  TermIter(const TermIter & other) = default;
-  TermIter(TermIter && other) noexcept = default;
-  TermIter & operator=(const TermIter & other) = default;
-  TermIter & operator=(TermIter && other) noexcept = default;
   /** @throws IncorrectUsageException on a default-constructed iterator */
   TermIter & operator++();
   /** @throws IncorrectUsageException on a default-constructed iterator */

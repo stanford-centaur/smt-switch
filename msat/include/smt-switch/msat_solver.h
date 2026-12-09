@@ -29,8 +29,6 @@ class MsatSolver : public AbsSmtSolver, public MsatTermBuilder
 {
  public:
   MsatSolver();
-  MsatSolver(const MsatSolver &) = delete;
-  MsatSolver & operator=(const MsatSolver &) = delete;
   /** Sets an option. Refused once the environment exists: MathSAT makes
    *  every sort and term in it, so the first sort, term, assertion, check
    *  or push creates it, which fixes the configuration. time-limit, in

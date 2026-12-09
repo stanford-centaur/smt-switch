@@ -34,8 +34,6 @@ class Yices2Interpolator : public AbsSmtInterpolator, public Yices2TermBuilder
 {
  public:
   Yices2Interpolator();
-  Yices2Interpolator(const Yices2Interpolator &) = delete;
-  Yices2Interpolator & operator=(const Yices2Interpolator &) = delete;
 
   /** Sets the logic of the queries */
   void set_logic(const std::string & logic) override;
