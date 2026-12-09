@@ -154,6 +154,24 @@ TEST_P(TimeLimitTests, ResetDropsTimeLimit)
   EXPECT_TRUE(s->check_sat().is_unsat());
 }
 
+TEST_P(TimeLimitTests, RemovedLimitAfterTimeout)
+{
+  // a query after the limit is removed runs to the end, even though the
+  // one before it ran out of time
+  set_up_hard_problem(s);
+  ASSERT_TRUE(s->check_sat().is_unknown());
+  s->pop();
+  try
+  {
+    s->set_opt("time-limit", "0");
+  }
+  catch (const IncorrectUsageException & e)
+  {
+    GTEST_SKIP() << e.what();
+  }
+  EXPECT_TRUE(s->check_sat().is_sat());
+}
+
 TEST_P(TimeLimitTests, HugeLimitStillSolves)
 {
   // A limit past anything a clock or timer can count is as good as none.
