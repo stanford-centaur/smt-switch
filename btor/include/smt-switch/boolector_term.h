@@ -19,6 +19,7 @@ extern "C" {
 #include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -33,10 +34,6 @@ class BoolectorTerm : public AbsTerm
  public:
   BoolectorTerm(const std::shared_ptr<BoolectorInstance> & b,
                 BoolectorNode * n);
-  ~BoolectorTerm() override;
-  // the destructor releases node, so a copy would release it twice
-  BoolectorTerm(const BoolectorTerm &) = delete;
-  BoolectorTerm & operator=(const BoolectorTerm &) = delete;
   std::size_t hash() const override;
   std::size_t get_id() const override;
   bool compare(const Term & absterm) const override;
@@ -65,38 +62,46 @@ class BoolectorTerm : public AbsTerm
   std::size_t get_num_children() const override;
   Term get_child(std::size_t i) const override;
 
+  /** Releases an external reference to a node */
+  struct BoolectorNodeReleaser
+  {
+    std::shared_ptr<BoolectorInstance> instance;
+    void operator()(BoolectorNode * n) const;
+  };
+  using NodePointer = std::unique_ptr<BoolectorNode, BoolectorNodeReleaser>;
+
+  /** Releases an internal reference to a node */
+  struct BtorNodeReleaser
+  {
+    std::shared_ptr<BoolectorInstance> instance;
+    void operator()(BtorNode * n) const;
+  };
+
   // keeps the instance alive for as long as this object is
   std::shared_ptr<BoolectorInstance> btor;
   // the actual API level node that is used
-  BoolectorNode * node;
-  // the real address of the boolector node
-  // allows us to look up:
-  //   kind: for retrieving operator
-  //   e:    for getting children
-  mutable BtorNode * bn;
+  NodePointer node;
   // true iff the node was made as a symbol, fixed at construction because
   // Boolector overwrites the kind of a symbol it substitutes
   bool symbol = false;
-  // for iterating args nodes
-  mutable BtorArgsIterator ait = {};
   // for storing nodes before iterating; this object holds a reference to
   // each, so they stay alive while they are listed
-  mutable std::vector<BtorNode *> children = {};
-  // flag that's set to true if children have already been gathered
-  // not straightforward to just rely on number of children / arity
-  // because boolector term representation isn't a perfect match
-  // for the smt-switch abstract interface
-  mutable bool children_cached_ = false;
+  mutable std::vector<std::unique_ptr<BtorNode, BtorNodeReleaser>>
+      children = {};
+  // the id of the node the children were collected from, while they can be
+  // reused: Boolector can substitute the node after they are collected
+  mutable std::optional<std::int32_t> children_source = {};
 
   // helpers
   // Returns the node the term simplifies to now, keeping any inversion, or
   // the node itself for a symbol.
   BtorNode * simplified_node() const;
+  // Returns the real address of simplified_node(), whose kind gives the
+  // operator and whose arguments give the children.
+  BtorNode * real_node() const;
   bool is_const_array() const;
   bool is_negated() const;
   void collect_children() const;
-  // releases and clears children
-  void release_children() const;
 
   friend class BoolectorSolver;
 };

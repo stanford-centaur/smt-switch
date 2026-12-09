@@ -158,33 +158,33 @@ Op lookup_op(Btor * btor, BoolectorNode * n)
 
 BoolectorTerm::BoolectorTerm(const std::shared_ptr<BoolectorInstance> & b,
                              BoolectorNode * n)
-    : btor(b), node(n), bn(btor_node_real_addr(BTOR_IMPORT_BOOLECTOR_NODE(n)))
+    : btor(b), node(n, BoolectorNodeReleaser{ b })
 {
   // a substituted symbol becomes a proxy that keeps only its name, and only
   // symbols are named
   BtorNode * exp = BTOR_IMPORT_BOOLECTOR_NODE(n);
-  BtorNodeKind k = bn->kind;
+  BtorNodeKind k = btor_node_real_addr(exp)->kind;
   // functions, parameters, and symbolic constants are all symbols
   symbol =
       btor_node_is_regular(exp)
       && ((k == BTOR_VAR_NODE) || (k == BTOR_UF_NODE) || (k == BTOR_PARAM_NODE)
           || ((k == BTOR_PROXY_NODE)
               && btor_node_get_symbol(btor->get(), exp)));
-  if (!symbol && btor_node_is_proxy(bn))
-  {
-    bn = btor_node_real_addr(btor_node_get_simplified(btor->get(), bn));
-  }
 }
 
-BoolectorTerm::~BoolectorTerm()
+void BoolectorTerm::BoolectorNodeReleaser::operator()(BoolectorNode * n) const
 {
-  release_children();
-  boolector_release(btor->get(), node);
+  boolector_release(instance->get(), n);
+}
+
+void BoolectorTerm::BtorNodeReleaser::operator()(BtorNode * n) const
+{
+  btor_node_release(instance->get(), n);
 }
 
 std::size_t BoolectorTerm::hash() const
 {
-  return std::hash<BoolectorNode *>{}(node);
+  return std::hash<BoolectorNode *>{}(node.get());
 }
 
 std::size_t BoolectorTerm::get_id() const
@@ -192,7 +192,7 @@ std::size_t BoolectorTerm::get_id() const
   // Boolector gives a node and its negation one id. The node gets the even
   // number twice that id and its negation the odd number after it, which no
   // other node can get.
-  BtorNode * exp = BTOR_IMPORT_BOOLECTOR_NODE(node);
+  BtorNode * exp = BTOR_IMPORT_BOOLECTOR_NODE(node.get());
   const auto id = static_cast<std::size_t>(btor_node_real_addr(exp)->id);
   return 2 * id + (btor_node_is_inverted(exp) ? 1U : 0U);
 }
@@ -206,7 +206,7 @@ bool BoolectorTerm::compare(const Term & absterm) const
 
 bool BoolectorTerm::is_negated() const
 {
-  BtorNode * exp = BTOR_IMPORT_BOOLECTOR_NODE(node);
+  BtorNode * exp = BTOR_IMPORT_BOOLECTOR_NODE(node.get());
   bool inverted = btor_node_is_inverted(exp);
   BtorNode * real = btor_node_real_addr(exp);
   // The node a proxy stands for can itself be inverted, as when x := #b1111
@@ -230,7 +230,7 @@ Op BoolectorTerm::get_op() const
   }
   else if (!symbol)
   {
-    op = lookup_op(btor->get(), node);
+    op = lookup_op(btor->get(), node.get());
   }
 
   return op;
@@ -239,7 +239,7 @@ Op BoolectorTerm::get_op() const
 Sort BoolectorTerm::get_sort() const
 {
   Sort sort;
-  BoolectorSort s = boolector_get_sort(btor->get(), node);
+  BoolectorSort s = boolector_get_sort(btor->get(), node.get());
   // increment reference counter for the sort
   boolector_copy_sort(btor->get(), s);
   if (boolector_is_bitvec_sort(btor->get(), s))
@@ -248,10 +248,10 @@ Sort BoolectorTerm::get_sort() const
     sort = std::make_shared<BoolectorBVSort>(btor, s, width);
   }
   // a unary function has the sort of the matching array, so ask the node
-  else if (boolector_is_array(btor->get(), node))
+  else if (boolector_is_array(btor->get(), node.get()))
   {
-    std::uint32_t idxwidth = boolector_get_index_width(btor->get(), node);
-    std::uint32_t elemwidth = boolector_get_width(btor->get(), node);
+    std::uint32_t idxwidth = boolector_get_index_width(btor->get(), node.get());
+    std::uint32_t elemwidth = boolector_get_width(btor->get(), node.get());
     // Note: Boolector does not support multidimensional arrays
     std::shared_ptr<BoolectorSortBase> idxsort =
         std::make_shared<BoolectorBVSort>(
@@ -263,7 +263,8 @@ Sort BoolectorTerm::get_sort() const
   }
   else if (boolector_is_fun_sort(btor->get(), s))
   {
-    BoolectorSort bcds = boolector_fun_get_codomain_sort(btor->get(), node);
+    BoolectorSort bcds =
+        boolector_fun_get_codomain_sort(btor->get(), node.get());
     std::uint64_t bcds_width =
         boolector_bitvec_sort_get_width(btor->get(), bcds);
     // increment reference counter for the sort
@@ -300,7 +301,7 @@ bool BoolectorTerm::is_symbol() const { return symbol; }
 
 bool BoolectorTerm::is_param() const
 {
-  return !is_negated() && (bn->kind == BTOR_PARAM_NODE);
+  return !is_negated() && (real_node()->kind == BTOR_PARAM_NODE);
 }
 
 bool BoolectorTerm::is_symbolic_const() const
@@ -311,8 +312,8 @@ bool BoolectorTerm::is_symbolic_const() const
   // Thus, we need to check whether it's a function or an array
   // because arrays should still be considered symbolic constants
   // in smt-switch
-  bool is_fun = boolector_is_fun(btor->get(), node)
-                && !boolector_is_array(btor->get(), node);
+  bool is_fun = boolector_is_fun(btor->get(), node.get())
+                && !boolector_is_array(btor->get(), node.get());
   return !is_fun && !is_param() && is_symbol();
 }
 
@@ -342,11 +343,11 @@ std::string BoolectorTerm::to_string() const
   if (is_param())
   {
     // the symbol is an internal name, not the one the param was made with
-    return smtlib::quote_symbol(btor->get_param_name(node));
+    return smtlib::quote_symbol(btor->get_param_name(node.get()));
   }
   // don't pointer chase!
   char * sym =
-      btor_node_get_symbol(btor->get(), BTOR_IMPORT_BOOLECTOR_NODE(node));
+      btor_node_get_symbol(btor->get(), BTOR_IMPORT_BOOLECTOR_NODE(node.get()));
   // Boolector dumps a declaration for a node that simplifies to a symbol, so
   // the symbol is printed instead.
   BtorNode * simplified = simplified_node();
@@ -382,7 +383,7 @@ std::string BoolectorTerm::to_string() const
     }
     try
     {
-      boolector_dump_smt2_node(btor->get(), stream, node);
+      boolector_dump_smt2_node(btor->get(), stream, node.get());
     }
     catch (...)
     {
@@ -415,7 +416,7 @@ std::string BoolectorTerm::get_param_name() const
   {
     throw IncorrectUsageException("Only a param has a param name");
   }
-  return btor->get_param_name(node);
+  return btor->get_param_name(node.get());
 }
 
 std::string BoolectorTerm::get_selector_name() const
@@ -431,7 +432,8 @@ std::string BoolectorTerm::get_symbol_name() const
         "Only a symbol that is not a param has a symbol name");
   }
   // A substituted symbol is a proxy, which keeps the name.
-  return btor_node_get_symbol(btor->get(), BTOR_IMPORT_BOOLECTOR_NODE(node));
+  return btor_node_get_symbol(btor->get(),
+                              BTOR_IMPORT_BOOLECTOR_NODE(node.get()));
 }
 
 std::uint64_t BoolectorTerm::to_int() const
@@ -452,11 +454,11 @@ std::string BoolectorTerm::to_bits() const
 bool BoolectorTerm::to_bool() const
 {
   // Boolector makes Booleans 1-bit bit-vectors
-  BoolectorSort s = boolector_get_sort(btor->get(), node);
+  BoolectorSort s = boolector_get_sort(btor->get(), node.get());
   BtorNode * simplified = simplified_node();
   if (!btor_node_is_bv_const(simplified)
       || !boolector_is_bitvec_sort(btor->get(), s)
-      || boolector_get_width(btor->get(), node) != 1)
+      || boolector_get_width(btor->get(), node.get()) != 1)
   {
     throw IncorrectUsageException("Can't convert " + to_string()
                                   + " to a Boolean: it is not a Boolean value");
@@ -479,7 +481,7 @@ Term BoolectorTerm::get_child(std::size_t i) const
     throw IncorrectUsageException(
         "The term's children changed since the iterator was made");
   }
-  BtorNode * res = children[i];
+  BtorNode * res = children[i].get();
   if (btor_node_real_addr(res)->kind == BTOR_ARGS_NODE)
   {
     throw InternalException("Boolector gave an args node as a child");
@@ -494,13 +496,13 @@ Term BoolectorTerm::get_child(std::size_t i) const
   return std::make_shared<BoolectorTerm>(btor, child);
 }
 
-BoolectorNode * BoolectorTerm::get_btor_node() const { return node; }
+BoolectorNode * BoolectorTerm::get_btor_node() const { return node.get(); }
 
 // helpers
 
 BtorNode * BoolectorTerm::simplified_node() const
 {
-  BtorNode * exp = BTOR_IMPORT_BOOLECTOR_NODE(node);
+  BtorNode * exp = BTOR_IMPORT_BOOLECTOR_NODE(node.get());
   // a substituted symbol is still a symbol, so its proxy is not followed
   if (symbol)
   {
@@ -509,50 +511,52 @@ BtorNode * BoolectorTerm::simplified_node() const
   return btor_node_get_simplified(btor->get(), exp);
 }
 
+BtorNode * BoolectorTerm::real_node() const
+{
+  return btor_node_real_addr(simplified_node());
+}
+
 bool BoolectorTerm::is_const_array() const
 {
-  BtorNode * real = btor_node_real_addr(simplified_node());
+  BtorNode * real = real_node();
   return ((real->kind == BTOR_LAMBDA_NODE) && (real->is_array));
 }
 
 void BoolectorTerm::collect_children() const
 {
   // a substituted symbol is still a leaf, so its proxy is not followed
-  if (!symbol && btor_node_is_proxy(bn))
+  BtorNode * real = real_node();
+  // a negated term is never cached: Boolector gives the negation no
+  // arguments, but in smt-switch it has one child
+  if (children_source == real->id)
   {
-    bn = btor_node_get_simplified(btor->get(), bn);
-    bn = btor_node_real_addr(bn);
-  }
-  else if (children_cached_)
-  {
-    // children have already been computed on an updated node
-    // can't do this if negated, because arity won't match
-    // boolector will say 0 because it's not considered an operator
-    // but in smt-switch we'd want one child
     return;
   }
 
-  release_children();
+  children.clear();
+  children_source.reset();
   if (is_negated())
   {
-    // the negated value is the real address stored in bn
-    children.push_back(btor_node_copy(btor->get(), bn));
+    // the negated value is the real node
+    children.emplace_back(btor_node_copy(btor->get(), real),
+                          BtorNodeReleaser{ btor });
     return;
   }
 
   // Boolector allocates a leaf without the child array.
-  if (bn->arity == 0)
+  if (real->arity == 0)
   {
-    children_cached_ = true;
+    children_source = real->id;
     return;
   }
 
   // don't expose the parameter node of the lambda -- start at 1 instead of 0
   std::size_t start_idx = is_const_array() ? 1 : 0;
   std::size_t i = 0;
-  for (BtorNode * tmp : bn->e)
+  BtorArgsIterator ait = {};
+  for (BtorNode * tmp : real->e)
   {
-    if (i == bn->arity)
+    if (i == real->arity)
     {
       break;
     }
@@ -565,26 +569,19 @@ void BoolectorTerm::collect_children() const
       btor_iter_args_init(&ait, tmp);
       while (btor_iter_args_has_next(&ait))
       {
-        children.push_back(
-            btor_node_copy(btor->get(), btor_iter_args_next(&ait)));
+        children.emplace_back(
+            btor_node_copy(btor->get(), btor_iter_args_next(&ait)),
+            BtorNodeReleaser{ btor });
       }
     }
     else
     {
-      children.push_back(btor_node_copy(btor->get(), tmp));
+      children.emplace_back(btor_node_copy(btor->get(), tmp),
+                            BtorNodeReleaser{ btor });
     }
   }
 
-  children_cached_ = true;
-}
-
-void BoolectorTerm::release_children() const
-{
-  for (BtorNode * n : children)
-  {
-    btor_node_release(btor->get(), n);
-  }
-  children.clear();
+  children_source = real->id;
 }
 
 /* end BoolectorTerm implementation */

@@ -23,13 +23,13 @@ namespace smt {
 
 BoolectorSortBase::BoolectorSortBase(
     SortKind k, const std::shared_ptr<BoolectorInstance> & b, BoolectorSort s)
-    : btor(b), sort(s), sk(k)
+    : btor(b), sort(s, Releaser{ b }), sk(k)
 {
 }
 
-BoolectorSortBase::~BoolectorSortBase()
+void BoolectorSortBase::Releaser::operator()(BoolectorSort s) const
 {
-  boolector_release_sort(btor->get(), sort);
+  boolector_release_sort(instance->get(), s);
 }
 
 std::size_t BoolectorSortBase::hash() const
@@ -37,7 +37,7 @@ std::size_t BoolectorSortBase::hash() const
   // Boolector numbers sorts per instance, so mix in the instance, as compare
   // checks it
   std::size_t h = std::hash<Btor *>{}(btor->get());
-  backend::hash_combine(h, sort);
+  backend::hash_combine(h, sort.get());
   return h;
 }
 
@@ -119,7 +119,7 @@ bool BoolectorSortBase::compare(const Sort & s) const
 
 SortKind BoolectorSortBase::get_kind() const { return sk; }
 
-BoolectorSort BoolectorSortBase::get_btor_sort() const { return sort; }
+BoolectorSort BoolectorSortBase::get_btor_sort() const { return sort.get(); }
 
 BoolectorBVSort::BoolectorBVSort(const std::shared_ptr<BoolectorInstance> & b,
                                  BoolectorSort s,

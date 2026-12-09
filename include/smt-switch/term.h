@@ -31,6 +31,9 @@ class TermIter;
 class AbsTerm : public internal::SharedBase<AbsTerm>
 {
  public:
+  AbsTerm() = default;
+  AbsTerm(const AbsTerm &) = delete;
+  AbsTerm & operator=(const AbsTerm &) = delete;
   virtual ~AbsTerm() = default;
   /** Returns a hash for this term */
   virtual std::size_t hash() const = 0;

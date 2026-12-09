@@ -1,16 +1,18 @@
 /*!
  * \file btor-substituted-values.cpp
- * \brief Tests that Boolector terms simplified to values by a substitution
- *        are values
+ * \brief Tests what Boolector terms report after a substitution simplifies
+ *        them
  * \author Áron Ricardo Perez-Lopez
  * \date 2026
  * \copyright See the LICENSE file in the top-level source directory.
  *
  * Boolector substitutes the symbols an assertion fixes when it checks, so a
- * term made before the check can become a value afterwards.
+ * term made before the check can have other children afterwards, or become a
+ * value.
  */
 #include <gtest/gtest.h>
 
+#include <memory>
 #include <string>
 
 #include "smt-switch/boolector_factory.h"
@@ -56,6 +58,28 @@ TEST(BtorSubstitutedValues, Array)
 
   EXPECT_TRUE(ite->is_value());
   EXPECT_TRUE(store->is_value());
+}
+
+TEST(BtorSubstitutedValues, Children)
+{
+  SmtSolver s = BoolectorSolverFactory::create(false);
+  s->set_opt("incremental", "true");
+  Sort bvsort4 = s->make_sort(SortKind::BV, 4);
+  Term x = s->make_symbol("x", bvsort4);
+  Term y = s->make_symbol("y", bvsort4);
+  Term sum = s->make_term(Op::BVAdd, x, y);
+  EXPECT_EQ(TermVec(sum->begin(), sum->end()), (TermVec{ x, y }));
+
+  s->assert_formula(s->make_term(Op::Equal, x, s->make_term(1, bvsort4)));
+  ASSERT_TRUE(s->check_sat().is_sat());
+  EXPECT_EQ(sum->get_op(), Op::BVAdd);
+  EXPECT_EQ(TermVec(sum->begin(), sum->end()),
+            (TermVec{ y, s->make_term(1, bvsort4) }));
+
+  s->assert_formula(s->make_term(Op::Equal, y, s->make_term(2, bvsort4)));
+  ASSERT_TRUE(s->check_sat().is_sat());
+  EXPECT_TRUE(sum->is_value());
+  EXPECT_EQ(sum->begin(), sum->end());
 }
 
 }  // namespace

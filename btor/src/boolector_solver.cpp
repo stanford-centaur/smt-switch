@@ -224,7 +224,7 @@ BoolectorSort BoolectorSolver::btor_sort(const Sort & s) const
   {
     backend::throw_bad_pointer(s);
   }
-  return bs->sort;
+  return bs->sort.get();
 }
 
 std::int32_t BoolectorSolver::reached_deadline(void * solver)
@@ -416,7 +416,8 @@ Term BoolectorSolver::make_term(const Term & val, const Sort & sort) const
     std::shared_ptr<BoolectorTerm> bt =
         backend::pointer_cast<BoolectorTerm>(val);
     return std::make_shared<BoolectorTerm>(
-        btor, boolector_const_array(btor->get(), btor_sort(sort), bt->node));
+        btor,
+        boolector_const_array(btor->get(), btor_sort(sort), bt->node.get()));
   }
   else
   {
@@ -429,7 +430,7 @@ Term BoolectorSolver::make_term(const Term & val, const Sort & sort) const
 void BoolectorSolver::do_assert(const Term & t)
 {
   std::shared_ptr<BoolectorTerm> bt = backend::pointer_cast<BoolectorTerm>(t);
-  boolector_assert(btor->get(), bt->node);
+  boolector_assert(btor->get(), bt->node.get());
   assertions.push_back(t);
 }
 
@@ -447,7 +448,7 @@ Result BoolectorSolver::do_check_sat_assuming(const TermVec & assumptions)
   nodes.reserve(assumptions.size());
   for (const Term & a : assumptions)
   {
-    nodes.push_back(backend::pointer_cast<BoolectorTerm>(a)->node);
+    nodes.push_back(backend::pointer_cast<BoolectorTerm>(a)->node.get());
   }
   // SMT-LIB allows one check_sat_assuming without incremental
   if (!boolector_get_opt(btor->get(), BTOR_OPT_INCREMENTAL))
@@ -526,7 +527,8 @@ Term BoolectorSolver::get_value(const Term & t) const
   SortKind sk = sort->get_kind();
   if ((sk == SortKind::BV) || (sk == SortKind::BOOL))
   {
-    const char * assignment = boolector_bv_assignment(btor->get(), bt->node);
+    const char * assignment =
+        boolector_bv_assignment(btor->get(), bt->node.get());
     BoolectorNode * bc;
     try
     {
@@ -578,7 +580,7 @@ UnorderedTermMap BoolectorSolver::get_array_values(const Term & arr,
   std::shared_ptr<BoolectorTerm> barr =
       backend::pointer_cast<BoolectorTerm>(arr);
 
-  ScopedArrayModel model(btor->get(), barr->node);
+  ScopedArrayModel model(btor->get(), barr->node.get());
   TermVec values;
   values.reserve(model.size);
   std::for_each_n(model.values, model.size, [&](const char * v) {
@@ -619,7 +621,7 @@ void BoolectorSolver::get_unsat_assumptions(UnorderedTermSet & out) const
   for (const Term & a : last_assumptions)
   {
     if (boolector_failed(btor->get(),
-                         backend::pointer_cast<BoolectorTerm>(a)->node))
+                         backend::pointer_cast<BoolectorTerm>(a)->node.get()))
     {
       out.insert(a);
     }
@@ -799,7 +801,7 @@ Term BoolectorSolver::make_term(Op op, const TermVec & terms) const
   nodes.reserve(size);
   for (const auto & t : terms)
   {
-    nodes.push_back(backend::pointer_cast<BoolectorTerm>(t)->node);
+    nodes.push_back(backend::pointer_cast<BoolectorTerm>(t)->node.get());
   }
 
   BoolectorNode * btor_res = nullptr;

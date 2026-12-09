@@ -55,6 +55,9 @@ std::ostream & operator<<(std::ostream & output, SortKind sk);
 class AbsSort
 {
  public:
+  AbsSort() = default;
+  AbsSort(const AbsSort &) = delete;
+  AbsSort & operator=(const AbsSort &) = delete;
   virtual ~AbsSort() = default;
   virtual std::string to_string() const;
   virtual std::size_t hash() const = 0;

@@ -14,6 +14,7 @@
 #include <cstdint>
 #include <memory>
 #include <string>
+#include <type_traits>
 
 #include "smt-switch/boolector_instance.h"
 #include "smt-switch/smt_defs.h"
@@ -27,10 +28,6 @@ class BoolectorSortBase : public AbsSort
   BoolectorSortBase(SortKind k,
                     const std::shared_ptr<BoolectorInstance> & b,
                     BoolectorSort s);
-  ~BoolectorSortBase() override;
-  // the destructor releases sort, so a copy would release it twice
-  BoolectorSortBase(const BoolectorSortBase &) = delete;
-  BoolectorSortBase & operator=(const BoolectorSortBase &) = delete;
   std::size_t hash() const override;
   std::uint64_t get_width() const override;
   Sort get_indexsort() const override;
@@ -51,9 +48,18 @@ class BoolectorSortBase : public AbsSort
   BoolectorSort get_btor_sort() const;
 
  protected:
+  /** Releases a reference to a sort */
+  struct Releaser
+  {
+    std::shared_ptr<BoolectorInstance> instance;
+    void operator()(BoolectorSort s) const;
+  };
+  using SortPointer =
+      std::unique_ptr<std::remove_pointer_t<BoolectorSort>, Releaser>;
+
   // keeps the instance alive for as long as this object is
   std::shared_ptr<BoolectorInstance> btor;
-  BoolectorSort sort;
+  SortPointer sort;
   SortKind sk;
 
   friend class BoolectorSolver;
