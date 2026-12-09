@@ -16,6 +16,7 @@
 #include <cstdint>
 #include <iterator>
 #include <string>
+#include <string_view>
 #include <utility>
 
 #include "smt-switch/exceptions.h"
@@ -43,7 +44,7 @@ enum class Assoc
 struct KindInfo
 {
   Op::Kind kind;
-  const char * name;
+  std::string_view name;
   Theory theory;
   std::uint64_t num_indices;
   std::size_t min_arity;
@@ -204,7 +205,7 @@ std::string to_string(Op::Kind kind)
   {
     return "null";
   }
-  return info(kind, "to_string").name;
+  return std::string(info(kind, "to_string").name);
 }
 
 std::ostream & operator<<(std::ostream & output, Op::Kind kind)
