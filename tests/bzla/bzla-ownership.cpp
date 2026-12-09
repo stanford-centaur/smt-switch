@@ -14,6 +14,7 @@
 #ifdef SMT_SWITCH_BITWUZLA_NEEDS_CSTDINT
 #include <cstdint>
 #endif
+
 #include <bitwuzla/cpp/bitwuzla.h>
 #include <gtest/gtest.h>
 

@@ -18,6 +18,7 @@
 
 #include <string>
 #include <vector>
+
 #ifdef SMT_SWITCH_LOAD_BACKENDS
 #include <filesystem>
 #endif

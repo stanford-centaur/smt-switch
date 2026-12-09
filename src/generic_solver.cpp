@@ -14,11 +14,12 @@
 
 #include <fcntl.h>
 #include <poll.h>
+#include <sys/types.h>
+#include <unistd.h>
+
 #ifdef __linux__
 #include <sys/prctl.h>
 #endif
-#include <sys/types.h>
-#include <unistd.h>
 
 #include <algorithm>
 #include <cerrno>
