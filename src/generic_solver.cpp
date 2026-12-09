@@ -17,11 +17,10 @@
 #ifdef __linux__
 #include <sys/prctl.h>
 #endif
-#include <sys/wait.h>
+#include <sys/types.h>
 #include <unistd.h>
 
 #include <algorithm>
-#include <array>
 #include <cerrno>
 #include <chrono>
 #include <csignal>
@@ -51,6 +50,7 @@
 #include "smt-switch/numeral_utils.h"
 #include "smt-switch/ops.h"
 #include "smt-switch/option_utils.h"
+#include "smt-switch/process_utils.h"
 #include "smt-switch/smt_defs.h"
 #include "smt-switch/solver_enums.h"
 #include "smt-switch/solver_utils.h"
@@ -92,53 +92,6 @@ std::string smtlib_command(std::string_view name, const Args &... args)
 bool is_white_space(char c)
 {
   return (c == ' ' || c == '\t' || c == '\n' || c == '\r');
-}
-
-// Close a descriptor and mark it unset: teardown can run twice, and a
-// second close would land on whatever the kernel has since reused the
-// number for. EINTR is not retried, the descriptor being gone by then.
-void close_fd(int & fd)
-{
-  if (fd < 0)
-  {
-    return;
-  }
-  close(fd);
-  fd = -1;
-}
-
-// Open a pipe whose ends any later exec closes, so that no program another
-// child runs holds them. fds receives the read end, then the write end, or
-// -1 for both if it fails. Returns 0, or the errno of the call that failed.
-int make_cloexec_pipe(std::array<int, 2> & fds)
-{
-#ifdef __APPLE__
-  // macOS has no pipe2, so the flag is set once the pipe exists, which
-  // leaves a window where a fork in another thread inherits both ends.
-  if (pipe(fds.data()) != 0)
-  {
-    fds.fill(-1);
-    return errno;
-  }
-  for (int fd : fds)
-  {
-    if (fcntl(fd, F_SETFD, FD_CLOEXEC) != 0)
-    {
-      int fcntl_errno = errno;
-      close(fds[0]);
-      close(fds[1]);
-      fds.fill(-1);
-      return fcntl_errno;
-    }
-  }
-#else
-  if (pipe2(fds.data(), O_CLOEXEC) != 0)
-  {
-    fds.fill(-1);
-    return errno;
-  }
-#endif
-  return 0;
 }
 
 // Whether a trimmed response is the binary reporting an error.
@@ -395,12 +348,6 @@ GenericSolver::GenericSolver(std::string solver_path,
   }
 }
 
-GenericSolver::~GenericSolver()
-{
-  // close the solver process
-  close_solver();
-}
-
 void GenericSolver::start_solver()
 {
   launch_binary();
@@ -422,109 +369,67 @@ void GenericSolver::launch_binary() const
   }
   argv.push_back(nullptr);
 
-  // Any exec closes every end, so that another child's program, such as a
-  // second solver's binary, cannot hold this solver's pipes open.
-  if (int pipe_errno = make_cloexec_pipe(inpipefd); pipe_errno != 0)
-  {
-    throw SystemException("Failed to create a pipe from the solver binary at "
-                          + path + ": " + strerror(pipe_errno));
-  }
-  if (int pipe_errno = make_cloexec_pipe(outpipefd); pipe_errno != 0)
-  {
-    close_fd(inpipefd[0]);
-    close_fd(inpipefd[1]);
-    throw SystemException("Failed to create a pipe to the solver binary at "
-                          + path + ": " + strerror(pipe_errno));
-  }
   // a third pipe tells the parent how execv() went: a successful exec
   // closes the write end, so end-of-file means started, an errno means not
-  std::array<int, 2> execpipefd = { { -1, -1 } };
-  if (int pipe_errno = make_cloexec_pipe(execpipefd); pipe_errno != 0)
+  backend::FileDescriptor startup_read;
   {
-    close_fd(inpipefd[0]);
-    close_fd(inpipefd[1]);
-    close_fd(outpipefd[0]);
-    close_fd(outpipefd[1]);
-    throw SystemException(
-        "Failed to create a startup pipe for the solver binary at " + path
-        + ": " + strerror(pipe_errno));
-  }
-  pid = fork();
-  if (pid < 0)
-  {
-    int fork_errno = errno;
-    close_fd(inpipefd[0]);
-    close_fd(inpipefd[1]);
-    close_fd(outpipefd[0]);
-    close_fd(outpipefd[1]);
-    close_fd(execpipefd[0]);
-    close_fd(execpipefd[1]);
-    throw SystemException("Failed to start the solver binary at " + path + ": "
-                          + strerror(fork_errno));
-  }
-  if (pid == 0)
-  {
-    // Child
-    dup2(outpipefd[0], STDIN_FILENO);
-    dup2(inpipefd[1], STDOUT_FILENO);
-    // dup2() clears the flag on the copy it makes, but leaves an end that
-    // already was stdin or stdout as it was, which exec would then close.
-    fcntl(STDIN_FILENO, F_SETFD, 0);
-    fcntl(STDOUT_FILENO, F_SETFD, 0);
-    // stderr stays the parent's: everything on the pipe is read as an
-    // answer, and SMT-LIB answers, errors included, all come on stdout
-
-    // drop the spare copies before the exec: a solver still holding the
-    // write end of its own stdin never sees the EOF close_solver() sends
-    // it. An end dup2() copied onto itself is a stream, so only forget it.
-    for (int * fd :
-         { &outpipefd[0], &outpipefd[1], &inpipefd[0], &inpipefd[1] })
+    // Any exec closes every end, so that another child's program, such as a
+    // second solver's binary, cannot hold this solver's pipes open.
+    backend::Pipe output;
+    backend::Pipe input;
+    backend::Pipe startup;
+    pid_t pid = fork();
+    if (pid < 0)
     {
-      if (*fd > STDERR_FILENO)
-      {
-        close_fd(*fd);
-      }
-      else
-      {
-        *fd = -1;
-      }
+      int fork_errno = errno;
+      throw SystemException("Failed to start the solver binary at " + path
+                            + ": " + strerror(fork_errno));
     }
-    // the startup pipe is exempt: its write end has to outlive the exec,
-    // which closes it through FD_CLOEXEC only if it succeeds
-    close_fd(execpipefd[0]);
+    if (pid == 0)
+    {
+      // Child
+      dup2(input.read_end.get(), STDIN_FILENO);
+      dup2(output.write_end.get(), STDOUT_FILENO);
+      // dup2() clears the flag on the copy it makes, but leaves an end that
+      // already was stdin or stdout as it was, which exec would then close.
+      fcntl(STDIN_FILENO, F_SETFD, 0);
+      fcntl(STDOUT_FILENO, F_SETFD, 0);
+      // stderr stays the parent's: everything on the pipe is read as an
+      // answer, and SMT-LIB answers, errors included, all come on stdout
 
 #ifdef __linux__
-    // ask kernel to deliver SIGTERM in case the parent dies; other
-    // systems have no such request, so there the child is not signalled
-    prctl(PR_SET_PDEATHSIG, SIGTERM);
+      // ask kernel to deliver SIGTERM in case the parent dies; other
+      // systems have no such request, so there the child is not signalled
+      prctl(PR_SET_PDEATHSIG, SIGTERM);
 #endif
-    //    fcntl(inpipefd[1], F_SETFL, O_NONBLOCK);
-    execv(path.c_str(), argv.data());
-    // this is a forked copy of the parent, so it must not throw: report
-    // the errno and _exit(), exit() flushing its stdio into the pipe
-    int exec_errno = errno;
-    // A write of at most PIPE_BUF bytes to a pipe is all or nothing. If it
-    // fails, the parent still sees a short read, and still reports a failure.
-    while (write(execpipefd[1], &exec_errno, sizeof(exec_errno)) < 0
-           && errno == EINTR)
-    {
+      execv(path.c_str(), argv.data());
+      // this is a forked copy of the parent, so it must not throw: report
+      // the errno and _exit(), exit() flushing its stdio into the pipe
+      int exec_errno = errno;
+      // A write of at most PIPE_BUF bytes to a pipe is all or nothing. If
+      // it fails, the parent still sees a short read, and still reports a
+      // failure.
+      while (write(startup.write_end.get(), &exec_errno, sizeof(exec_errno)) < 0
+             && errno == EINTR)
+      {
+      }
+      _exit(EXIT_FAILURE);
     }
-    _exit(EXIT_FAILURE);
+    binary = backend::ChildProcess(pid, false);
+    to_binary = std::move(input.write_end);
+    from_binary = std::move(output.read_end);
+    startup_read = std::move(startup.read_end);
   }
-  // close unused pipe ends
-  close_fd(outpipefd[0]);
-  close_fd(inpipefd[1]);
-  // the read below only sees end-of-file once no one holds the write end
-  close_fd(execpipefd[1]);
-  // no deadline needed: the child gets to execv() within a few syscalls
+  // The child's ends closed with the pipes above, so the read sees
+  // end-of-file once the exec succeeds. No deadline needed: the child gets
+  // to execv() within a few syscalls.
   int exec_errno = 0;
   ssize_t reported;
   do
   {
-    reported = read(execpipefd[0], &exec_errno, sizeof(exec_errno));
+    reported = read(startup_read.get(), &exec_errno, sizeof(exec_errno));
   } while (reported < 0 && errno == EINTR);
   int read_errno = errno;
-  close_fd(execpipefd[0]);
   if (reported != 0)
   {
     std::string reason;
@@ -573,7 +478,7 @@ void GenericSolver::write_internal(std::string str) const
   while (written_chars < str.size())
   {
     ssize_t just_written =
-        write(outpipefd[1], &str[written_chars], str.size() - written_chars);
+        write(to_binary.get(), &str[written_chars], str.size() - written_chars);
     if (just_written < 0)
     {
       if (errno == EINTR)
@@ -650,7 +555,7 @@ void GenericSolver::await_response(
                        : std::numeric_limits<int>::max();
     }
     pollfd pfd;
-    pfd.fd = inpipefd[0];
+    pfd.fd = from_binary.get();
     pfd.events = POLLIN;
     pfd.revents = 0;
     int ready = poll(&pfd, 1, timeout_ms);
@@ -688,7 +593,7 @@ std::string GenericSolver::read_internal(const std::string & cmd) const
   while (!take_response(result))
   {
     await_response(deadline, cmd);
-    ssize_t just_read = read(inpipefd[0], read_buf.data(), read_buf_size);
+    ssize_t just_read = read(from_binary.get(), read_buf.data(), read_buf_size);
     if (just_read < 0)
     {
       if (errno == EINTR)
@@ -1112,18 +1017,11 @@ std::string GenericSolver::query_text(const Term & term,
 
 void GenericSolver::close_solver() const
 {
-  // closing our end of the solver's stdin first lets a well-behaved binary
-  // see the end of its input and exit; the SIGKILL is the backstop, and is
-  // what keeps waitpid() from blocking behind a solver deep in a search
-  close_fd(outpipefd[1]);
-  // kill() would read a pid of 0 or -1 as a whole group of processes
-  if (pid > 0)
-  {
-    kill(pid, SIGKILL);
-    waitpid(pid, &status, 0);
-    pid = -1;
-  }
-  close_fd(inpipefd[0]);
+  // the SIGKILL keeps waitpid() from blocking behind a solver deep in a
+  // search, so the order of these does not matter
+  to_binary.reset();
+  binary.reset();
+  from_binary.reset();
 }
 
 void GenericSolver::define_fun(std::string name,

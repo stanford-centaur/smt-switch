@@ -9,15 +9,12 @@
  */
 #include "smt-switch/portfolio_solver.h"
 
-#include <fcntl.h>
 #include <poll.h>
 #include <sys/types.h>
 #include <sys/wait.h>
 #include <unistd.h>
 
-#include <array>
 #include <cerrno>
-#include <csignal>
 #include <cstdio>
 #include <cstring>
 #include <exception>
@@ -28,6 +25,7 @@
 #include <vector>
 
 #include "smt-switch/exceptions.h"
+#include "smt-switch/process_utils.h"
 #include "smt-switch/smt_defs.h"
 #include "smt-switch/solver.h"
 #include "smt-switch/solver_enums.h"
@@ -108,77 +106,46 @@ void write_all(int fd, const std::string & data)
   _exit(0);
 }
 
-struct Child
+// One solver of the portfolio, running in a child process
+struct Worker
 {
-  Child(pid_t child_pid, int child_fd, std::string child_label)
-      : pid(child_pid), fd(child_fd), label(std::move(child_label))
+  // Each child leads its own process group, so a kill also ends any process
+  // it started itself.
+  Worker(pid_t solver_pid,
+         smt::backend::FileDescriptor solver_output,
+         std::string solver_label)
+      : process(solver_pid, true),
+        from_solver(std::move(solver_output)),
+        label(std::move(solver_label))
   {
   }
 
-  pid_t pid;
-  int fd;
+  smt::backend::ChildProcess process;
+  smt::backend::FileDescriptor from_solver;
   std::string label;
   std::string report = "";
-  bool reaped = false;
-  int status = 0;
 };
 
-// The children of one portfolio_solve call. Kills and reaps every one of
-// them however the call ends, so that none outlives it.
-class Children
+// Kills every worker's process, so that they die at the same time instead of
+// one after another as they are reaped
+void kill_all(const std::vector<Worker> & workers)
 {
- public:
-  // Room for count children, so that adding one cannot throw
-  explicit Children(std::size_t count) { children_.reserve(count); }
-  Children(const Children &) = delete;
-  Children & operator=(const Children &) = delete;
-  ~Children() { kill_and_reap(); }
-
-  void add(Child child) { children_.push_back(std::move(child)); }
-  std::vector<Child> & all() { return children_; }
-
-  void kill_and_reap()
+  for (const Worker & worker : workers)
   {
-    // Each child leads its own process group, so this also ends any process
-    // it started itself.
-    for (const Child & child : children_)
-    {
-      if (!child.reaped)
-      {
-        kill(-child.pid, SIGKILL);
-      }
-    }
-    for (Child & child : children_)
-    {
-      if (child.fd >= 0)
-      {
-        close(child.fd);
-        child.fd = -1;
-      }
-      while (!child.reaped)
-      {
-        if (waitpid(child.pid, &child.status, 0) >= 0 || errno != EINTR)
-        {
-          child.reaped = true;
-        }
-      }
-    }
+    worker.process.kill();
   }
+}
 
- private:
-  std::vector<Child> children_ = {};
-};
-
-// Why a child gave no answer, once it has been reaped.
-std::string failure(const Child & child)
+// Why a worker gave no answer, once its process has been reaped.
+std::string failure(const Worker & worker)
 {
   std::string reason;
-  if (!child.report.empty() && child.report[0] == error_tag)
+  if (!worker.report.empty() && worker.report[0] == error_tag)
   {
-    reason = child.report.substr(1);
+    reason = worker.report.substr(1);
   }
   // Not const: macOS's wait macros read the status through an int *.
-  else if (int status = child.status; WIFSIGNALED(status))
+  else if (int status = worker.process.status(); WIFSIGNALED(status))
   {
     reason = "terminated by signal " + std::to_string(WTERMSIG(status)) + " ("
              + strsignal(WTERMSIG(status)) + ")";
@@ -187,41 +154,7 @@ std::string failure(const Child & child)
   {
     reason = "exited without an answer";
   }
-  return child.label + ": " + reason;
-}
-
-// Open a pipe whose ends any later exec closes, so that no program another
-// child runs holds them. fds receives the read end, then the write end, or
-// -1 for both if it fails. Returns 0, or the errno of the call that failed.
-int make_cloexec_pipe(std::array<int, 2> & fds)
-{
-#ifdef __APPLE__
-  // macOS has no pipe2, so the flag is set once the pipe exists, which
-  // leaves a window where a fork in another thread inherits both ends.
-  if (pipe(fds.data()) != 0)
-  {
-    fds.fill(-1);
-    return errno;
-  }
-  for (int fd : fds)
-  {
-    if (fcntl(fd, F_SETFD, FD_CLOEXEC) != 0)
-    {
-      int fcntl_errno = errno;
-      close(fds[0]);
-      close(fds[1]);
-      fds.fill(-1);
-      return fcntl_errno;
-    }
-  }
-#else
-  if (pipe2(fds.data(), O_CLOEXEC) != 0)
-  {
-    fds.fill(-1);
-    return errno;
-  }
-#endif
-  return 0;
+  return worker.label + ": " + reason;
 }
 
 }  // namespace
@@ -241,52 +174,49 @@ Result PortfolioSolver::portfolio_solve()
   std::cerr.flush();
   std::fflush(nullptr);
 
-  Children children(solvers.size());
+  // A worker kills and reaps its process when destroyed, so that none
+  // outlives this call. The room reserved here keeps adding one from
+  // throwing.
+  std::vector<Worker> workers;
+  workers.reserve(solvers.size());
   for (const SmtSolver & solver : solvers)
   {
     // Everything that can throw comes before the fork, so that no child is
     // left untracked, neither killed nor reaped.
     std::string label = to_string(solver->get_kind());
-    std::array<int, 2> fds = { { -1, -1 } };
-    if (int pipe_errno = make_cloexec_pipe(fds); pipe_errno != 0)
-    {
-      throw SystemException(
-          std::string("Could not create a pipe for a solver: ")
-          + std::strerror(pipe_errno));
-    }
+    // its write end closes with it at the end of this iteration, so the
+    // parent sees end-of-file once the child exits
+    backend::Pipe report_pipe;
     pid_t pid = fork();
     if (pid < 0)
     {
       const int error = errno;
-      close(fds[0]);
-      close(fds[1]);
       throw SystemException(std::string("Could not start a solver process: ")
                             + std::strerror(error));
     }
     if (pid == 0)
     {
       setpgid(0, 0);
-      close(fds[0]);
-      solve_and_report(solver, portfolio_term, fds[1]);
+      solve_and_report(solver, portfolio_term, report_pipe.write_end.get());
     }
     // Also here, so that the group exists even if the child has not run yet.
     setpgid(pid, pid);
-    close(fds[1]);
-    children.add(Child(pid, fds[0], std::move(label)));
+    workers.emplace_back(
+        pid, std::move(report_pipe.read_end), std::move(label));
   }
 
   // Read the reports as they come; a child's pipe closes when it exits.
-  std::size_t running = children.all().size();
+  std::size_t running = workers.size();
   while (running > 0)
   {
     std::vector<pollfd> polled;
-    std::vector<Child *> polled_children;
-    for (Child & child : children.all())
+    std::vector<Worker *> polled_workers;
+    for (Worker & worker : workers)
     {
-      if (child.fd >= 0)
+      if (worker.from_solver.get() >= 0)
       {
-        polled.push_back({ child.fd, POLLIN, 0 });
-        polled_children.push_back(&child);
+        polled.push_back({ worker.from_solver.get(), POLLIN, 0 });
+        polled_workers.push_back(&worker);
       }
     }
     if (poll(polled.data(),
@@ -308,29 +238,29 @@ Result PortfolioSolver::portfolio_solve()
       {
         continue;
       }
-      Child & child = *polled_children[i];
+      Worker & worker = *polled_workers[i];
       char buffer[4096];
-      ssize_t got = read(child.fd, buffer, sizeof buffer);
+      ssize_t got = read(worker.from_solver.get(), buffer, sizeof buffer);
       if (got < 0 && errno == EINTR)
       {
         continue;
       }
       if (got > 0)
       {
-        child.report.append(buffer, static_cast<std::size_t>(got));
+        worker.report.append(buffer, static_cast<std::size_t>(got));
         continue;
       }
-      // The child is done, with or without a report.
-      close(child.fd);
-      child.fd = -1;
+      // The worker is done, with or without a report.
+      worker.from_solver.reset();
       --running;
-      if (child.report.size() >= 2 && child.report[0] == answer_tag)
+      if (worker.report.size() >= 2 && worker.report[0] == answer_tag)
       {
-        switch (child.report[1])
+        kill_all(workers);
+        switch (worker.report[1])
         {
           case sat_letter: return Result::sat();
           case unsat_letter: return Result::unsat();
-          case unknown_letter: return Result::unknown(child.report.substr(2));
+          case unknown_letter: return Result::unknown(worker.report.substr(2));
           default: break;
         }
       }
@@ -338,11 +268,15 @@ Result PortfolioSolver::portfolio_solve()
   }
 
   // No child answered; reap them all to say why.
-  children.kill_and_reap();
-  std::string message = "No solver in the portfolio gave an answer:";
-  for (const Child & child : children.all())
+  kill_all(workers);
+  for (Worker & worker : workers)
   {
-    message += "\n  " + failure(child);
+    worker.process.reap();
+  }
+  std::string message = "No solver in the portfolio gave an answer:";
+  for (const Worker & worker : workers)
+  {
+    message += "\n  " + failure(worker);
   }
   throw SolverException(message);
 }

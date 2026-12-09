@@ -31,9 +31,6 @@
 #ifndef SMT_SWITCH_GENERIC_SOLVER_H
 #define SMT_SWITCH_GENERIC_SOLVER_H
 
-#include <sys/types.h>
-
-#include <array>
 #include <chrono>
 #include <cstdint>
 #include <memory>
@@ -44,6 +41,7 @@
 #include <vector>
 
 #include "smt-switch/generic_datatype.h"
+#include "smt-switch/process_utils.h"
 #include "smt-switch/result.h"
 #include "smt-switch/smt_defs.h"
 #include "smt-switch/solver.h"
@@ -73,9 +71,6 @@ class GenericSolver : public AbsSmtSolver
                 std::vector<std::string> args,
                 std::chrono::milliseconds timeout = default_response_timeout,
                 unsigned int buffer_size = 256);
-  GenericSolver(const GenericSolver &) = delete;
-  GenericSolver & operator=(const GenericSolver &) = delete;
-  ~GenericSolver() override;
 
   /***************************************************************/
   /* methods from AbsSmtSolver that are implemented              */
@@ -387,12 +382,11 @@ class GenericSolver : public AbsSmtSolver
   // command line arguments for the binary
   std::vector<std::string> cmd_line_args;
 
-  // variables used for running processes; the fds and pid are -1 when unset.
-  // Restoring the binary in const methods starts a new process.
-  mutable std::array<int, 2> inpipefd = { { -1, -1 } };
-  mutable std::array<int, 2> outpipefd = { { -1, -1 } };
-  mutable pid_t pid = -1;
-  mutable int status = 0;
+  // the binary's process, and this end of the pipes to its input and from
+  // its output. Restoring the binary in const methods starts a new process.
+  mutable backend::ChildProcess binary = {};
+  mutable backend::FileDescriptor to_binary = {};
+  mutable backend::FileDescriptor from_binary = {};
   // set once the binary has closed its output or its input
   mutable bool binary_exited_ = false;
   // every command the binary answered success to, in order, to bring a
