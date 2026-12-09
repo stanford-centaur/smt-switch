@@ -144,15 +144,15 @@ BoolectorNode * binary_op(Btor * btor,
   }
 }
 
-/** The model of an array from boolector_array_assignment, freed when it
- *  goes out of scope
+/** An array's assignment from boolector_array_assignment, freed with this
+ *  object
  */
-struct ScopedArrayModel
+struct ArrayAssignment
 {
-  ScopedArrayModel(Btor * b, BoolectorNode * arr);
-  ~ScopedArrayModel();
-  ScopedArrayModel(const ScopedArrayModel &) = delete;
-  ScopedArrayModel & operator=(const ScopedArrayModel &) = delete;
+  ArrayAssignment(Btor * b, BoolectorNode * arr);
+  ~ArrayAssignment();
+  ArrayAssignment(const ArrayAssignment &) = delete;
+  ArrayAssignment & operator=(const ArrayAssignment &) = delete;
 
   Btor * btor;
   char ** indices = nullptr;
@@ -160,12 +160,12 @@ struct ScopedArrayModel
   std::uint32_t size = 0;
 };
 
-ScopedArrayModel::ScopedArrayModel(Btor * b, BoolectorNode * arr) : btor(b)
+ArrayAssignment::ArrayAssignment(Btor * b, BoolectorNode * arr) : btor(b)
 {
   boolector_array_assignment(btor, arr, &indices, &values, &size);
 }
 
-ScopedArrayModel::~ScopedArrayModel()
+ArrayAssignment::~ArrayAssignment()
 {
   if (size)
   {
@@ -569,20 +569,20 @@ UnorderedTermMap BoolectorSolver::get_array_values(const Term & arr,
   // if it's not, it will be changed below
   out_const_base = make_term(0, arrsort->get_elemsort());
 
-  UnorderedTermMap assignments;
+  UnorderedTermMap values;
 
   std::shared_ptr<BoolectorTerm> barr =
       backend::pointer_cast<BoolectorTerm>(arr);
 
-  ScopedArrayModel model(btor->get(), barr->node.get());
-  TermVec values;
-  values.reserve(model.size);
-  std::for_each_n(model.values, model.size, [&](const char * v) {
-    values.push_back(
+  ArrayAssignment assignment(btor->get(), barr->node.get());
+  TermVec value_terms;
+  value_terms.reserve(assignment.size);
+  std::for_each_n(assignment.values, assignment.size, [&](const char * v) {
+    value_terms.push_back(
         std::make_shared<BoolectorTerm>(btor, boolector_const(btor->get(), v)));
   });
-  auto value = values.begin();
-  std::for_each_n(model.indices, model.size, [&](const char * i) {
+  auto value = value_terms.begin();
+  std::for_each_n(assignment.indices, assignment.size, [&](const char * i) {
     if (std::string(i) == "*")
     {
       out_const_base = *value;
@@ -591,11 +591,11 @@ UnorderedTermMap BoolectorSolver::get_array_values(const Term & arr,
     {
       Term index = std::make_shared<BoolectorTerm>(
           btor, boolector_const(btor->get(), i));
-      assignments[index] = *value;
+      values[index] = *value;
     }
     ++value;
   });
-  return assignments;
+  return values;
 }
 
 void BoolectorSolver::get_unsat_assumptions(UnorderedTermSet & out) const
