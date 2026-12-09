@@ -456,12 +456,13 @@ Result BoolectorSolver::solve()
     throw NotImplementedException(
         "Boolector can only check more than once when incremental");
   }
+  // Boolector latches termination and has no API to clear it, so without
+  // this every query after the first timeout would answer unknown, even one
+  // without a time limit.
+  btor->get()->cbs.term.done = 0;
   if (time_limit != 0s)
   {
     btor->set_deadline(std::chrono::steady_clock::now() + time_limit);
-    // Boolector latches termination and has no API to clear it, so without
-    // this every query after the first timeout would answer unknown.
-    btor->get()->cbs.term.done = 0;
   }
 
   // the deadline applies to this query only, not to later uses of the
