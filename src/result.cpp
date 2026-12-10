@@ -76,3 +76,13 @@ bool operator==(const Result & r1, const Result & r2)
 bool operator!=(const Result & r1, const Result & r2) { return !(r1 == r2); }
 
 }  // namespace smt
+
+namespace std {
+
+format_context::iterator formatter<smt::Result>::format(
+    const smt::Result & r, format_context & ctx) const
+{
+  return formatter<string_view>::format(r.to_string(), ctx);
+}
+
+}  // namespace std

@@ -16,6 +16,14 @@
 #include <ostream>
 #include <string>
 
+#if __has_include(<version>)
+#include <version>
+#ifdef __cpp_lib_format
+#include <format>
+#include <string_view>
+#endif
+#endif
+
 namespace smt {
 
 class Result
@@ -61,5 +69,19 @@ std::ostream & operator<<(std::ostream & output, const Result & r);
 bool operator!=(const Result & r1, const Result & r2);
 
 }  // namespace smt
+
+#ifdef __cpp_lib_format
+namespace std {
+
+/** Formats a result as its text */
+template <>
+struct formatter<smt::Result> : formatter<string_view>
+{
+  format_context::iterator format(const smt::Result & r,
+                                  format_context & ctx) const;
+};
+
+}  // namespace std
+#endif
 
 #endif  // SMT_SWITCH_RESULT_H

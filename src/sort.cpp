@@ -124,7 +124,7 @@ bool operator>=(const Sort & s1, const Sort & s2) { return !(s1 < s2); }
 
 std::ostream & operator<<(std::ostream & output, const Sort & s)
 {
-  output << (s ? s->to_string() : "null");
+  output << std::format("{}", s);
   return output;
 }
 
@@ -205,15 +205,22 @@ std::size_t hash<smt::Sort>::operator()(const smt::Sort & s) const
   return s ? s->hash() : 0;
 }
 
-string formatter<smt::SortKind>::name_or_number(smt::SortKind sk)
+format_context::iterator formatter<smt::Sort>::format(
+    const smt::Sort & s, format_context & ctx) const
+{
+  return formatter<string_view>::format(s ? s->to_string() : "null", ctx);
+}
+
+format_context::iterator formatter<smt::SortKind>::format(
+    smt::SortKind sk, format_context & ctx) const
 {
   try
   {
-    return smt::to_string(sk);
+    return formatter<string_view>::format(smt::to_string(sk), ctx);
   }
   catch (const smt::InternalException &)
   {
-    return to_string(static_cast<int>(sk));
+    return formatter<string_view>::format(to_string(static_cast<int>(sk)), ctx);
   }
 }
 

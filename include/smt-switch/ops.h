@@ -326,14 +326,15 @@ struct hash<smt::Op>
 template <>
 struct formatter<smt::Op::Kind> : formatter<string_view>
 {
-  template <class FormatContext>
-  auto format(smt::Op::Kind kind, FormatContext & ctx) const
-  {
-    return formatter<string_view>::format(name_or_number(kind), ctx);
-  }
+  format_context::iterator format(smt::Op::Kind kind,
+                                  format_context & ctx) const;
+};
 
- private:
-  static string name_or_number(smt::Op::Kind kind);
+/** Formats an operator as its text */
+template <>
+struct formatter<smt::Op> : formatter<string_view>
+{
+  format_context::iterator format(smt::Op o, format_context & ctx) const;
 };
 #endif
 }  // namespace std
