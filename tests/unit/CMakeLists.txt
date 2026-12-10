@@ -6,6 +6,7 @@ macro(switch_add_unit_test name)
 endmacro()
 
 switch_add_unit_test(unit-arrays)
+switch_add_unit_test(unit-enum-formatters)
 switch_add_unit_test(unit-exceptions)
 switch_add_unit_test(unit-foreign-objects)
 switch_add_unit_test(unit-fun)
@@ -35,6 +36,10 @@ switch_add_unit_test(unit-to-int)
 switch_add_unit_test(unit-transfer)
 switch_add_unit_test(unit-util)
 switch_add_unit_test(unit-walker)
+
+# The std::formatter specializations are C++20 only, so the C++17 tests
+# never see them.
+set_target_properties(unit-enum-formatters PROPERTIES CXX_STANDARD 20)
 
 target_link_libraries(unit-foreign-objects PRIVATE GTest::gmock)
 target_link_libraries(unit-sort PRIVATE GTest::gmock)

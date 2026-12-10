@@ -19,6 +19,14 @@
 #include <string>
 #include <vector>
 
+#if __has_include(<version>)
+#include <version>
+#ifdef __cpp_lib_format
+#include <format>
+#include <string_view>
+#endif
+#endif
+
 #include "smt-switch/smt_defs.h"
 
 namespace smt {
@@ -86,5 +94,25 @@ class AbsSort
 };
 
 }  // namespace smt
+
+#ifdef __cpp_lib_format
+namespace std {
+
+/** Formats a sort kind as its name, or as its number if it has none */
+template <>
+struct formatter<smt::SortKind> : formatter<string_view>
+{
+  template <class FormatContext>
+  auto format(smt::SortKind sk, FormatContext & ctx) const
+  {
+    return formatter<string_view>::format(name_or_number(sk), ctx);
+  }
+
+ private:
+  static string name_or_number(smt::SortKind sk);
+};
+
+}  // namespace std
+#endif
 
 #endif  // SMT_SWITCH_SORT_H

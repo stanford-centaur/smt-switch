@@ -354,4 +354,14 @@ std::size_t hash<smt::Op>::operator()(const smt::Op o) const
   return h;
 }
 
+string formatter<smt::Op::Kind>::name_or_number(smt::Op::Kind kind)
+{
+  if (kind == smt::Op::NONE
+      || static_cast<std::size_t>(kind) < smt::Op::num_kinds)
+  {
+    return smt::to_string(kind);
+  }
+  return to_string(static_cast<int>(kind));
+}
+
 }  // namespace std

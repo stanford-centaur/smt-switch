@@ -203,4 +203,16 @@ std::size_t hash<smt::Sort>::operator()(const smt::Sort & s) const
   return s ? s->hash() : 0;
 }
 
+string formatter<smt::SortKind>::name_or_number(smt::SortKind sk)
+{
+  try
+  {
+    return smt::to_string(sk);
+  }
+  catch (const smt::InternalException &)
+  {
+    return to_string(static_cast<int>(sk));
+  }
+}
+
 }  // namespace std

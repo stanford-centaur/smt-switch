@@ -15,6 +15,14 @@
 #include <ostream>
 #include <string>
 
+#if __has_include(<version>)
+#include <version>
+#ifdef __cpp_lib_format
+#include <format>
+#include <string_view>
+#endif
+#endif
+
 namespace smt {
 
 namespace solvers {
@@ -66,5 +74,40 @@ std::string to_string(Kind kind);
 }  // namespace interpolators
 
 }  // namespace smt
+
+#ifdef __cpp_lib_format
+namespace std {
+
+/** Formats a solver kind as its name, or as its number if it has none */
+template <>
+struct formatter<smt::solvers::Kind> : formatter<string_view>
+{
+  template <class FormatContext>
+  auto format(smt::solvers::Kind kind, FormatContext & ctx) const
+  {
+    return formatter<string_view>::format(name_or_number(kind), ctx);
+  }
+
+ private:
+  static string name_or_number(smt::solvers::Kind kind);
+};
+
+/** Formats an interpolator kind as its name, or as its number if it has none
+ */
+template <>
+struct formatter<smt::interpolators::Kind> : formatter<string_view>
+{
+  template <class FormatContext>
+  auto format(smt::interpolators::Kind kind, FormatContext & ctx) const
+  {
+    return formatter<string_view>::format(name_or_number(kind), ctx);
+  }
+
+ private:
+  static string name_or_number(smt::interpolators::Kind kind);
+};
+
+}  // namespace std
+#endif
 
 #endif  // SMT_SWITCH_SOLVER_ENUMS_H

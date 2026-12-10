@@ -32,3 +32,6 @@
 - symbol: [WTERMSIG, private, <sys/wait.h>, public]
 - symbol: [WIFEXITED, private, <sys/wait.h>, public]
 - symbol: [WEXITSTATUS, private, <sys/wait.h>, public]
+# Feature-test macros, which every standard header may define but only
+# <version> is guaranteed to
+- symbol: [__cpp_lib_format, private, <version>, public]
