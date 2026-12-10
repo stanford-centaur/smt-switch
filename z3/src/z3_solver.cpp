@@ -150,40 +150,41 @@ Z3_ast ext_Z3_mk_real_div(Z3_context c, Z3_ast t1, Z3_ast t2)
  */
 Z3_ast unary_term(Z3_context c, const Op & op, Z3_ast a)
 {
+  using enum Op::Kind;
   switch (op.kind())
   {
-    case Op::Not: return Z3_mk_not(c, a);
-    case Op::Negate: return Z3_mk_unary_minus(c, a);
-    case Op::Abs: return ext_Z3_mk_abs(c, a);
-    case Op::To_Real: return Z3_mk_int2real(c, a);
-    case Op::To_Int: return Z3_mk_real2int(c, a);
-    case Op::Is_Int: return Z3_mk_is_int(c, a);
-    case Op::Extract:
+    case Not: return Z3_mk_not(c, a);
+    case Negate: return Z3_mk_unary_minus(c, a);
+    case Abs: return ext_Z3_mk_abs(c, a);
+    case To_Real: return Z3_mk_int2real(c, a);
+    case To_Int: return Z3_mk_real2int(c, a);
+    case Is_Int: return Z3_mk_is_int(c, a);
+    case Extract:
       return Z3_mk_extract(c,
                            backend::narrow_index(op, op.indices[0]),
                            backend::narrow_index(op, op.indices[1]),
                            a);
-    case Op::BVNot: return Z3_mk_bvnot(c, a);
-    case Op::BVNeg: return Z3_mk_bvneg(c, a);
-    case Op::Zero_Extend:
+    case BVNot: return Z3_mk_bvnot(c, a);
+    case BVNeg: return Z3_mk_bvneg(c, a);
+    case Zero_Extend:
       return Z3_mk_zero_ext(c, backend::narrow_index(op, op.indices[0]), a);
-    case Op::Sign_Extend:
+    case Sign_Extend:
       return Z3_mk_sign_ext(c, backend::narrow_index(op, op.indices[0]), a);
-    case Op::Repeat:
+    case Repeat:
       if (op.indices[0] < 1)
       {
         throw IncorrectUsageException("Can't create repeat with index < 1");
       }
       return Z3_mk_repeat(c, backend::narrow_index(op, op.indices[0]), a);
-    case Op::Rotate_Left:
+    case Rotate_Left:
       return Z3_mk_rotate_left(c, backend::narrow_index(op, op.indices[0]), a);
-    case Op::Rotate_Right:
+    case Rotate_Right:
       return Z3_mk_rotate_right(c, backend::narrow_index(op, op.indices[0]), a);
-    case Op::UBV_To_Int: return Z3_mk_bv2int(c, a, /* is_signed */ false);
-    case Op::SBV_To_Int: return Z3_mk_bv2int(c, a, /* is_signed */ true);
-    case Op::Int_To_BV:
+    case UBV_To_Int: return Z3_mk_bv2int(c, a, /* is_signed */ false);
+    case SBV_To_Int: return Z3_mk_bv2int(c, a, /* is_signed */ true);
+    case Int_To_BV:
       return Z3_mk_int2bv(c, backend::narrow_index(op, op.indices[0]), a);
-    case Op::Divisible:
+    case Divisible:
       if (op.indices[0] < 1)
       {
         throw IncorrectUsageException("Can't create divisible with index < 1");
@@ -205,53 +206,54 @@ Z3_ast unary_term(Z3_context c, const Op & op, Z3_ast a)
 Z3_ast binary_term(Z3_context c, const Op & op, Z3_ast a, Z3_ast b)
 {
   const std::array<Z3_ast, 2> args{ { a, b } };
+  using enum Op::Kind;
   switch (op.kind())
   {
-    case Op::And: return Z3_mk_and(c, 2, args.data());
-    case Op::Or: return Z3_mk_or(c, 2, args.data());
-    case Op::Xor: return Z3_mk_xor(c, a, b);
-    case Op::Implies: return Z3_mk_implies(c, a, b);
-    case Op::Equal: return Z3_mk_eq(c, a, b);
-    case Op::Distinct: return Z3_mk_distinct(c, 2, args.data());
-    case Op::Plus: return Z3_mk_add(c, 2, args.data());
-    case Op::Minus: return Z3_mk_sub(c, 2, args.data());
-    case Op::Mult: return Z3_mk_mul(c, 2, args.data());
-    case Op::Div: return ext_Z3_mk_real_div(c, a, b);
-    case Op::Lt: return Z3_mk_lt(c, a, b);
-    case Op::Le: return Z3_mk_le(c, a, b);
-    case Op::Gt: return Z3_mk_gt(c, a, b);
-    case Op::Ge: return Z3_mk_ge(c, a, b);
-    case Op::Mod: return Z3_mk_mod(c, a, b);
-    case Op::Pow: return Z3_mk_power(c, a, b);
-    case Op::IntDiv: return Z3_mk_div(c, a, b);
-    case Op::Concat: return Z3_mk_concat(c, a, b);
-    case Op::BVAnd: return Z3_mk_bvand(c, a, b);
-    case Op::BVOr: return Z3_mk_bvor(c, a, b);
-    case Op::BVXor: return Z3_mk_bvxor(c, a, b);
-    case Op::BVNand: return Z3_mk_bvnand(c, a, b);
-    case Op::BVNor: return Z3_mk_bvnor(c, a, b);
-    case Op::BVXnor: return Z3_mk_bvxnor(c, a, b);
-    case Op::BVAdd: return Z3_mk_bvadd(c, a, b);
-    case Op::BVSub: return Z3_mk_bvsub(c, a, b);
-    case Op::BVMul: return Z3_mk_bvmul(c, a, b);
-    case Op::BVUdiv: return Z3_mk_bvudiv(c, a, b);
-    case Op::BVSdiv: return Z3_mk_bvsdiv(c, a, b);
-    case Op::BVUrem: return Z3_mk_bvurem(c, a, b);
-    case Op::BVSrem: return Z3_mk_bvsrem(c, a, b);
-    case Op::BVSmod: return Z3_mk_bvsmod(c, a, b);
-    case Op::BVShl: return Z3_mk_bvshl(c, a, b);
-    case Op::BVAshr: return Z3_mk_bvashr(c, a, b);
-    case Op::BVLshr: return Z3_mk_bvlshr(c, a, b);
-    case Op::BVComp: return ext_Z3_mk_bvcomp(c, a, b);
-    case Op::BVUlt: return Z3_mk_bvult(c, a, b);
-    case Op::BVUle: return Z3_mk_bvule(c, a, b);
-    case Op::BVUgt: return Z3_mk_bvugt(c, a, b);
-    case Op::BVUge: return Z3_mk_bvuge(c, a, b);
-    case Op::BVSlt: return Z3_mk_bvslt(c, a, b);
-    case Op::BVSle: return Z3_mk_bvsle(c, a, b);
-    case Op::BVSgt: return Z3_mk_bvsgt(c, a, b);
-    case Op::BVSge: return Z3_mk_bvsge(c, a, b);
-    case Op::Select: return Z3_mk_select(c, a, b);
+    case And: return Z3_mk_and(c, 2, args.data());
+    case Or: return Z3_mk_or(c, 2, args.data());
+    case Xor: return Z3_mk_xor(c, a, b);
+    case Implies: return Z3_mk_implies(c, a, b);
+    case Equal: return Z3_mk_eq(c, a, b);
+    case Distinct: return Z3_mk_distinct(c, 2, args.data());
+    case Plus: return Z3_mk_add(c, 2, args.data());
+    case Minus: return Z3_mk_sub(c, 2, args.data());
+    case Mult: return Z3_mk_mul(c, 2, args.data());
+    case Div: return ext_Z3_mk_real_div(c, a, b);
+    case Lt: return Z3_mk_lt(c, a, b);
+    case Le: return Z3_mk_le(c, a, b);
+    case Gt: return Z3_mk_gt(c, a, b);
+    case Ge: return Z3_mk_ge(c, a, b);
+    case Mod: return Z3_mk_mod(c, a, b);
+    case Pow: return Z3_mk_power(c, a, b);
+    case IntDiv: return Z3_mk_div(c, a, b);
+    case Concat: return Z3_mk_concat(c, a, b);
+    case BVAnd: return Z3_mk_bvand(c, a, b);
+    case BVOr: return Z3_mk_bvor(c, a, b);
+    case BVXor: return Z3_mk_bvxor(c, a, b);
+    case BVNand: return Z3_mk_bvnand(c, a, b);
+    case BVNor: return Z3_mk_bvnor(c, a, b);
+    case BVXnor: return Z3_mk_bvxnor(c, a, b);
+    case BVAdd: return Z3_mk_bvadd(c, a, b);
+    case BVSub: return Z3_mk_bvsub(c, a, b);
+    case BVMul: return Z3_mk_bvmul(c, a, b);
+    case BVUdiv: return Z3_mk_bvudiv(c, a, b);
+    case BVSdiv: return Z3_mk_bvsdiv(c, a, b);
+    case BVUrem: return Z3_mk_bvurem(c, a, b);
+    case BVSrem: return Z3_mk_bvsrem(c, a, b);
+    case BVSmod: return Z3_mk_bvsmod(c, a, b);
+    case BVShl: return Z3_mk_bvshl(c, a, b);
+    case BVAshr: return Z3_mk_bvashr(c, a, b);
+    case BVLshr: return Z3_mk_bvlshr(c, a, b);
+    case BVComp: return ext_Z3_mk_bvcomp(c, a, b);
+    case BVUlt: return Z3_mk_bvult(c, a, b);
+    case BVUle: return Z3_mk_bvule(c, a, b);
+    case BVUgt: return Z3_mk_bvugt(c, a, b);
+    case BVUge: return Z3_mk_bvuge(c, a, b);
+    case BVSlt: return Z3_mk_bvslt(c, a, b);
+    case BVSle: return Z3_mk_bvsle(c, a, b);
+    case BVSgt: return Z3_mk_bvsgt(c, a, b);
+    case BVSge: return Z3_mk_bvsge(c, a, b);
+    case Select: return Z3_mk_select(c, a, b);
     default: throw_unsupported(op, 2);
   }
 }

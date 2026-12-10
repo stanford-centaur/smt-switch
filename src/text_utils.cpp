@@ -99,20 +99,21 @@ void collect_declared_sorts(const Sort & s,
                             std::map<std::string, SortVec> & sorts,
                             std::map<std::string, Sort> & datatypes)
 {
+  using enum SortKind;
   switch (s->get_kind())
   {
-    case SortKind::ARRAY:
+    case ARRAY:
       collect_declared_sorts(s->get_indexsort(), sorts, datatypes);
       collect_declared_sorts(s->get_elemsort(), sorts, datatypes);
       break;
-    case SortKind::FUNCTION:
+    case FUNCTION:
       for (const Sort & d : s->get_domain_sorts())
       {
         collect_declared_sorts(d, sorts, datatypes);
       }
       collect_declared_sorts(s->get_codomain_sort(), sorts, datatypes);
       break;
-    case SortKind::UNINTERPRETED: {
+    case UNINTERPRETED: {
       SortVec params = s->get_uninterpreted_param_sorts();
       Sort declared = params.empty() ? s : s->get_uninterpreted_constructor();
       SortVec & named = sorts[declared->get_uninterpreted_name()];
@@ -126,7 +127,7 @@ void collect_declared_sorts(const Sort & s,
       }
       break;
     }
-    case SortKind::DATATYPE: {
+    case DATATYPE: {
       auto [found, added] = datatypes.emplace(s->get_datatype()->get_name(), s);
       // a datatype found before may be the sort of its own selectors
       if (!added)
@@ -152,15 +153,15 @@ void collect_declared_sorts(const Sort & s,
     }
     // nothing to declare, and the datatypes of constructors, selectors
     // and testers are met through their arguments and results
-    case SortKind::BOOL:
-    case SortKind::BV:
-    case SortKind::INT:
-    case SortKind::REAL:
-    case SortKind::STRING:
-    case SortKind::UNINTERPRETED_CONS:
-    case SortKind::CONSTRUCTOR:
-    case SortKind::SELECTOR:
-    case SortKind::TESTER: break;
+    case BOOL:
+    case BV:
+    case INT:
+    case REAL:
+    case STRING:
+    case UNINTERPRETED_CONS:
+    case CONSTRUCTOR:
+    case SELECTOR:
+    case TESTER: break;
   }
 }
 

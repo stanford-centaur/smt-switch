@@ -70,30 +70,31 @@ namespace {
  */
 BoolectorNode * unary_op(Btor * btor, const Op & op, BoolectorNode * a)
 {
+  using enum Op::Kind;
   switch (op.kind())
   {
-    case Op::Not: return boolector_not(btor, a);
-    case Op::Extract:
+    case Not: return boolector_not(btor, a);
+    case Extract:
       return boolector_slice(btor,
                              a,
                              backend::narrow_index(op, op.indices[0]),
                              backend::narrow_index(op, op.indices[1]));
-    case Op::BVNot: return boolector_not(btor, a);
-    case Op::BVNeg: return boolector_neg(btor, a);
-    case Op::Zero_Extend:
+    case BVNot: return boolector_not(btor, a);
+    case BVNeg: return boolector_neg(btor, a);
+    case Zero_Extend:
       return boolector_uext(btor, a, backend::narrow_index(op, op.indices[0]));
-    case Op::Sign_Extend:
+    case Sign_Extend:
       return boolector_sext(btor, a, backend::narrow_index(op, op.indices[0]));
-    case Op::Repeat:
+    case Repeat:
       if (op.indices[0] < 1)
       {
         throw IncorrectUsageException("Can't create repeat with index < 1");
       }
       return boolector_repeat(
           btor, a, backend::narrow_index(op, op.indices[0]));
-    case Op::Rotate_Left:
+    case Rotate_Left:
       return boolector_roli(btor, a, backend::narrow_index(op, op.indices[0]));
-    case Op::Rotate_Right:
+    case Rotate_Right:
       return boolector_rori(btor, a, backend::narrow_index(op, op.indices[0]));
     default: throw_unsupported(op, 1);
   }
@@ -107,42 +108,43 @@ BoolectorNode * binary_op(Btor * btor,
                           BoolectorNode * a,
                           BoolectorNode * b)
 {
+  using enum Op::Kind;
   switch (op.kind())
   {
-    case Op::And: return boolector_and(btor, a, b);
-    case Op::Or: return boolector_or(btor, a, b);
-    case Op::Xor: return boolector_xor(btor, a, b);
-    case Op::Implies: return boolector_implies(btor, a, b);
-    case Op::Equal: return boolector_eq(btor, a, b);
-    case Op::Distinct: return boolector_ne(btor, a, b);
-    case Op::Concat: return boolector_concat(btor, a, b);
-    case Op::BVAnd: return boolector_and(btor, a, b);
-    case Op::BVOr: return boolector_or(btor, a, b);
-    case Op::BVXor: return boolector_xor(btor, a, b);
-    case Op::BVNand: return boolector_nand(btor, a, b);
-    case Op::BVNor: return boolector_nor(btor, a, b);
-    case Op::BVXnor: return boolector_xnor(btor, a, b);
-    case Op::BVAdd: return boolector_add(btor, a, b);
-    case Op::BVSub: return boolector_sub(btor, a, b);
-    case Op::BVMul: return boolector_mul(btor, a, b);
-    case Op::BVUdiv: return boolector_udiv(btor, a, b);
-    case Op::BVSdiv: return boolector_sdiv(btor, a, b);
-    case Op::BVUrem: return boolector_urem(btor, a, b);
-    case Op::BVSrem: return boolector_srem(btor, a, b);
-    case Op::BVSmod: return boolector_smod(btor, a, b);
-    case Op::BVShl: return boolector_sll(btor, a, b);
-    case Op::BVAshr: return boolector_sra(btor, a, b);
-    case Op::BVLshr: return boolector_srl(btor, a, b);
-    case Op::BVComp: return boolector_eq(btor, a, b);
-    case Op::BVUlt: return boolector_ult(btor, a, b);
-    case Op::BVUle: return boolector_ulte(btor, a, b);
-    case Op::BVUgt: return boolector_ugt(btor, a, b);
-    case Op::BVUge: return boolector_ugte(btor, a, b);
-    case Op::BVSlt: return boolector_slt(btor, a, b);
-    case Op::BVSle: return boolector_slte(btor, a, b);
-    case Op::BVSgt: return boolector_sgt(btor, a, b);
-    case Op::BVSge: return boolector_sgte(btor, a, b);
-    case Op::Select: return boolector_read(btor, a, b);
+    case And: return boolector_and(btor, a, b);
+    case Or: return boolector_or(btor, a, b);
+    case Xor: return boolector_xor(btor, a, b);
+    case Implies: return boolector_implies(btor, a, b);
+    case Equal: return boolector_eq(btor, a, b);
+    case Distinct: return boolector_ne(btor, a, b);
+    case Concat: return boolector_concat(btor, a, b);
+    case BVAnd: return boolector_and(btor, a, b);
+    case BVOr: return boolector_or(btor, a, b);
+    case BVXor: return boolector_xor(btor, a, b);
+    case BVNand: return boolector_nand(btor, a, b);
+    case BVNor: return boolector_nor(btor, a, b);
+    case BVXnor: return boolector_xnor(btor, a, b);
+    case BVAdd: return boolector_add(btor, a, b);
+    case BVSub: return boolector_sub(btor, a, b);
+    case BVMul: return boolector_mul(btor, a, b);
+    case BVUdiv: return boolector_udiv(btor, a, b);
+    case BVSdiv: return boolector_sdiv(btor, a, b);
+    case BVUrem: return boolector_urem(btor, a, b);
+    case BVSrem: return boolector_srem(btor, a, b);
+    case BVSmod: return boolector_smod(btor, a, b);
+    case BVShl: return boolector_sll(btor, a, b);
+    case BVAshr: return boolector_sra(btor, a, b);
+    case BVLshr: return boolector_srl(btor, a, b);
+    case BVComp: return boolector_eq(btor, a, b);
+    case BVUlt: return boolector_ult(btor, a, b);
+    case BVUle: return boolector_ulte(btor, a, b);
+    case BVUgt: return boolector_ugt(btor, a, b);
+    case BVUge: return boolector_ugte(btor, a, b);
+    case BVSlt: return boolector_slt(btor, a, b);
+    case BVSle: return boolector_slte(btor, a, b);
+    case BVSgt: return boolector_sgt(btor, a, b);
+    case BVSge: return boolector_sgte(btor, a, b);
+    case Select: return boolector_read(btor, a, b);
     default: throw_unsupported(op, 2);
   }
 }
