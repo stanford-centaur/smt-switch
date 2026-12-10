@@ -634,34 +634,17 @@ Term SmtLibReader::register_arg(const std::string & name, const Sort & sort)
   }
   // find the right id for this argument
   // can't associate with same variable as another argument for this define-fun
-  std::size_t id = 0;
-  std::unordered_map<Sort, std::size_t> & current_scope_sort_ids =
-      sort_arg_ids_.back();
-  auto it = current_scope_sort_ids.find(sort);
-  if (it != current_scope_sort_ids.end())
+  std::size_t & id = sort_arg_ids_.back()[sort];
+  TermVec & args = tmp_args_[sort];
+
+  if (id >= args.size())
   {
-    id = it->second;
-  }
-  else
-  {
-    current_scope_sort_ids[sort] = 0;
+    args.push_back(solver_->make_symbol(
+        std::format("{}{}{}", def_arg_prefix_, sort->to_string(), id), sort));
   }
 
-  Term tmpvar;
-  if (id >= tmp_args_[sort].size())
-  {
-    tmpvar = solver_->make_symbol(
-        std::format("{}{}{}", def_arg_prefix_, sort->to_string(), id), sort);
-    tmp_args_[sort].push_back(tmpvar);
-  }
-  else
-  {
-    tmpvar = tmp_args_[sort].at(id);
-  }
-
-  arg_param_map_.add_mapping(name, tmpvar);
-  current_scope_sort_ids[sort]++;
-  return tmpvar;
+  arg_param_map_.add_mapping(name, args.at(id));
+  return args.at(id++);
 }
 
 void SmtLibReader::define_sort(const std::string & name, const Sort & sort)
