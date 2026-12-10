@@ -13,7 +13,6 @@
 #include <iterator>
 #include <memory>
 #include <string>
-#include <unordered_map>
 #include <utility>
 #include <vector>
 
@@ -193,15 +192,14 @@ Term AbsTermBuilder::substitute(const Term & term,
   {
     t = to_visit.back();
     to_visit.pop_back();
-    if (cache.find(t) != cache.end())
+    if (cache.contains(t))
     {
       continue;
     }
     // a key is replaced whole, whatever it is made of
-    auto it = substitution_map.find(t);
-    if (it != substitution_map.end())
+    if (substitution_map.contains(t))
     {
-      cache[t] = it->second;
+      cache[t] = substitution_map.at(t);
       continue;
     }
     if (visited.insert(t).second)

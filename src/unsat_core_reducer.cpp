@@ -40,7 +40,7 @@ void append_removed(const TermVec & assump,
   }
   for (const Term & a : assump)
   {
-    if (kept.find(a) == kept.end())
+    if (!kept.contains(a))
     {
       out_rem.push_back(a);
     }
@@ -152,7 +152,7 @@ bool UnsatCoreReducer::reduce_assump_unsatcore(const Term & formula,
     for (const auto & a : cand_res)
     {
       Term l = label(a);
-      if (core_set.find(l) != core_set.end())
+      if (core_set.contains(l))
       {
         local_assump.push_back(a);
         bool_assump.push_back(l);
@@ -278,7 +278,7 @@ bool UnsatCoreReducer::linear_reduce_assump_unsatcore(const Term & formula,
         new_bool_assump.reserve(core_set.size());
         for (const auto & l : bool_assump)
         {
-          if (core_set.find(l) != core_set.end()) new_bool_assump.push_back(l);
+          if (core_set.contains(l)) new_bool_assump.push_back(l);
         }
         bool_assump.swap(
             new_bool_assump);  // do "bool_assump = new_bool_assump" w.o. copy

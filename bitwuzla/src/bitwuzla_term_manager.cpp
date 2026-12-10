@@ -72,7 +72,7 @@ bitwuzla::Sort BzlaTermManager::add_instance(
 
 bool BzlaTermManager::is_instance(const bitwuzla::Sort & sort) const
 {
-  return uninterp_sort_info.count(sort.id()) != 0;
+  return uninterp_sort_info.contains(sort.id());
 }
 
 std::uint64_t BzlaTermManager::get_instance_constructor(

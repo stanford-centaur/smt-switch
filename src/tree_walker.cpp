@@ -186,7 +186,7 @@ VisitResult TreeWalker::visit_term(Term & formula,
 
 bool TreeWalker::in_cache(const Term & key) const
 {
-  return cache_->find(key) != cache_->end();
+  return cache_->contains(key);
 }
 
 bool TreeWalker::query_cache(const Term & key,

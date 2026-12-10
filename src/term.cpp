@@ -267,7 +267,7 @@ class TermsWithOpsVisitor : public TermVisitor<UnorderedTermSet>
   VisitResult visit_term(const Term & term, UnorderedTermSet & out) override
   {
     Op op = term->get_op();
-    if (!op.is_null() && ops_.find(op.kind()) != ops_.end())
+    if (!op.is_null() && ops_.contains(op.kind()))
     {
       out.insert(term);
     }

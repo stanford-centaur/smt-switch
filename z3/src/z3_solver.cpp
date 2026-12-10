@@ -1051,7 +1051,7 @@ Sort Z3Solver::make_sort(SortKind sk, const SortVec & sorts) const
 
 Term Z3Solver::make_symbol(const std::string & name, const Sort & sort) const
 {
-  if (symbol_table.find(name) != symbol_table.end())
+  if (symbol_table.contains(name))
   {
     throw IncorrectUsageException("Symbol " + name + " has already been used");
   }

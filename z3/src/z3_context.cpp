@@ -42,7 +42,7 @@ z3::expr Z3Context::add_param(const std::string & name, const z3::sort & sort)
 
 bool Z3Context::is_param(const z3::expr & term) const
 {
-  return param_info.count(term.id()) != 0;
+  return param_info.contains(term.id());
 }
 
 std::string Z3Context::get_param_name(const z3::expr & term) const
@@ -85,7 +85,7 @@ z3::sort Z3Context::add_instance(const std::string & name,
 
 bool Z3Context::is_instance(const z3::sort & sort) const
 {
-  return uninterp_sort_info.count(sort.id()) != 0;
+  return uninterp_sort_info.contains(sort.id());
 }
 
 std::string Z3Context::get_instance_name(const z3::sort & sort) const
@@ -116,7 +116,7 @@ void Z3Context::add_datatype_name(const std::string & name)
 
 bool Z3Context::has_datatype_name(const std::string & name) const
 {
-  return datatype_names.count(name) != 0;
+  return datatype_names.contains(name);
 }
 
 z3::expr Z3Context::make_int_power(const z3::expr & base,

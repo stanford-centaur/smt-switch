@@ -115,7 +115,7 @@ void to_dimacs(const Term & cnf, std::ostringstream & y)
       }
       else if (uu->is_symbolic_const())
       {  // A positive literal
-        if (ma.find(uu) == ma.end())
+        if (!ma.contains(uu))
         {  // Checking if symbol is absent in the mapping done till now
           ptr++;
           ma[uu] = ptr;
@@ -124,7 +124,7 @@ void to_dimacs(const Term & cnf, std::ostringstream & y)
       else
       {  // A negative literal
         Term t = (*(uu->begin()));
-        if (ma.find(t) == ma.end())
+        if (!ma.contains(t))
         {
           ptr++;
           ma[t] = ptr;

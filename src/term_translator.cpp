@@ -246,7 +246,7 @@ Sort TermTranslator::uninterpreted_sort(const std::string & name,
 
 Term TermTranslator::transfer_term(const Term & term)
 {
-  if (cache.find(term) != cache.end())
+  if (cache.contains(term))
   {
     return cache.at(term);
   }
@@ -266,14 +266,14 @@ Term TermTranslator::transfer_term(const Term & term)
     t = to_visit.back();
     to_visit.pop_back();
 
-    if (cache.find(t) != cache.end())
+    if (cache.contains(t))
     {
       // cache hit
       // it's already been processed
       continue;
     }
 
-    if (visited.find(t) == visited.end())
+    if (!visited.contains(t))
     {
       // doesn't get updated yet, just marking as visited
       visited.insert(t);
@@ -594,7 +594,7 @@ Term TermTranslator::value_from_smt2(const std::string & val,
   }
   else if ((sk == SortKind::INT) || (sk == SortKind::REAL))
   {
-    if (val.substr(0, 2) == "(-")
+    if (val.starts_with("(-"))
     {
       std::string posval = val.substr(3, val.length() - 4);
       posval = infixize_rational(posval);
@@ -604,7 +604,7 @@ Term TermTranslator::value_from_smt2(const std::string & val,
     else
     {
       std::string mval = infixize_rational(val);
-      if (mval.substr(0, 2) == "- ")
+      if (mval.starts_with("- "))
       {
         std::string posval = mval.substr(2, mval.length() - 2);
         Term posterm = term_builder->make_term(posval, sort);

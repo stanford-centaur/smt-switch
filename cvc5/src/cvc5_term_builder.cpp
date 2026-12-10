@@ -342,7 +342,7 @@ Term Cvc5TermBuilder::make_symbol(const std::string & name,
 {
   // check that name is available
   // to make cvc5 behave the same as other solvers
-  if (symbol_table.find(name) != symbol_table.end())
+  if (symbol_table.contains(name))
   {
     throw IncorrectUsageException("Symbol " + name + " has already been used");
   }
@@ -626,7 +626,7 @@ Term Cvc5TermBuilder::make_term(Op op, const TermVec & terms) const
     // cvc5 solves a power only for a constant nonnegative exponent
     if (op.kind() == Op::Pow && cterms.size() == 2
         && (!cterms[1].isIntegerValue()
-            || cterms[1].getIntegerValue().front() == '-'))
+            || cterms[1].getIntegerValue().starts_with('-')))
     {
       throw NotImplementedException(
           "cvc5 can only raise to a constant non-negative integer exponent");

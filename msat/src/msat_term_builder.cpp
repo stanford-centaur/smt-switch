@@ -697,7 +697,7 @@ Term MsatTermBuilder::make_symbol(const std::string & name,
     throw NotImplementedException(
         "MathSAT does not support empty symbol names");
   }
-  if (name[0] == '@')
+  if (name.starts_with('@'))
   {
     throw NotImplementedException(
         "MathSAT names its abstract values with @, so a symbol name cannot "
@@ -986,7 +986,7 @@ void MsatTermBuilder::EnvWrapper::set_logic(const std::string & logic_name)
   // datatypes or strings. In an SMT-LIB name, HO_, FP, DT and S appear only
   // for those.
   if (logic_name != "ALL"
-      && (logic_name.compare(0, 3, "QF_") != 0
+      && (!logic_name.starts_with("QF_")
           || logic_name.find("HO_") != std::string::npos
           || logic_name.find("FP") != std::string::npos
           || logic_name.find("DT") != std::string::npos

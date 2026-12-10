@@ -345,9 +345,9 @@ std::string const_array(const std::string & sort, const std::string & value)
 
 std::string arith_value(SortKind sk, const std::string & value)
 {
-  bool negative = value.find('-') == 0;
+  bool negative = value.starts_with('-');
   std::string magnitude =
-      negative || value.find('+') == 0 ? value.substr(1) : value;
+      negative || value.starts_with('+') ? value.substr(1) : value;
   // SMT-LIB numerals have no leading zeros, a decimal has digits on both
   // sides of its point, and a REAL value needs a decimal point for solvers
   // that do not convert an integer literal
@@ -461,8 +461,8 @@ void benchmark(std::ostream & out,
       do
       {
         fresh = name + "_" + std::to_string(++k);
-      } while (sorts.count(fresh) || datatypes.count(fresh)
-               || declared.count(fresh));
+      } while (sorts.contains(fresh) || datatypes.contains(fresh)
+               || declared.contains(fresh));
       renamed.emplace(named[i], fresh);
       declared.emplace(fresh, named[i]);
     }
@@ -522,11 +522,11 @@ bool is_logic(const std::string & name)
   {
     return false;
   }
-  if (rest.substr(0, 2) == "AX")
+  if (rest.starts_with("AX"))
   {
     rest.remove_prefix(2);
   }
-  else if (rest.substr(0, 1) == "A")
+  else if (rest.starts_with('A'))
   {
     rest.remove_prefix(1);
   }

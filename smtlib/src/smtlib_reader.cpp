@@ -188,7 +188,7 @@ void SmtLibReader::set_logic(const std::string & logic)
   }
 
   std::string_view rest = logic;
-  if (rest.substr(0, 3) == "QF_")
+  if (rest.starts_with("QF_"))
   {
     // parser doesn't distinguish -- let solver complain
     // if using quantifiers in quantifier-free logic
@@ -198,14 +198,11 @@ void SmtLibReader::set_logic(const std::string & logic)
   // The arithmetic comes last, as I, R or IR followed by A for arithmetic
   // or DL for difference logic, and QF_AX ends in the X of extensionality.
   // These suffixes declare no symbols.
-  if (rest.size() >= 2 && rest.substr(rest.size() - 2) == "DL")
+  if (rest.ends_with("DL"))
   {
     rest.remove_suffix(2);
   }
-  else if (rest.size() >= 2
-           && (rest.substr(rest.size() - 2) == "IA"
-               || rest.substr(rest.size() - 2) == "RA"
-               || rest.substr(rest.size() - 2) == "AX"))
+  else if (rest.ends_with("IA") || rest.ends_with("RA") || rest.ends_with("AX"))
   {
     rest.remove_suffix(1);
   }
@@ -669,12 +666,12 @@ Term SmtLibReader::register_arg(const std::string & name, const Sort & sort)
 
 void SmtLibReader::define_sort(const std::string & name, const Sort & sort)
 {
-  if (sortkinds_.find(name) != sortkinds_.end())
+  if (sortkinds_.contains(name))
   {
     throw IncorrectUsageException("Cannot define sort " + name + " in logic "
                                   + logic_);
   }
-  else if (defined_sorts_.find(name) != defined_sorts_.end())
+  else if (defined_sorts_.contains(name))
   {
     throw IncorrectUsageException("Cannot re-define sort with name " + name);
   }
@@ -729,7 +726,7 @@ Sort SmtLibReader::make_sort(const std::string & name,
 Term SmtLibReader::make_bv_literal(const std::string & name,
                                    std::uint64_t width) const
 {
-  if (name.size() < 3 || name.compare(0, 2, "bv") != 0
+  if (name.size() < 3 || !name.starts_with("bv")
       || name.find_first_not_of("0123456789", 2) != std::string::npos)
   {
     return Term();

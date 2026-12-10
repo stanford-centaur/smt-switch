@@ -275,7 +275,7 @@ Term BzlaTermBuilder::make_symbol(const std::string & name,
                                   const Sort & sort) const
 try
 {
-  if (symbol_table.find(name) != symbol_table.end())
+  if (symbol_table.contains(name))
   {
     throw IncorrectUsageException("Symbol " + name + " has already been used");
   }

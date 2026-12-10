@@ -22,12 +22,12 @@ DisjointSet::DisjointSet(bool (*c)(const Term & a, const Term & b)) : comp(c) {}
 
 void DisjointSet::add(const Term & a, const Term & b)
 {
-  if (leader_.find(a) != leader_.end())
+  if (leader_.contains(a))
   {
     Term leadera = leader_.at(a);
     UnorderedTermSet & groupa = group_.at(leadera);
 
-    if (leader_.find(b) != leader_.end())
+    if (leader_.contains(b))
     {
       Term leaderb = leader_.at(b);
 
@@ -66,7 +66,7 @@ void DisjointSet::add(const Term & a, const Term & b)
       leader_[b] = leadera;
     }
   }
-  else if (leader_.find(b) != leader_.end())
+  else if (leader_.contains(b))
   {
     Term leaderb = leader_.at(b);
     group_[leaderb].insert(a);

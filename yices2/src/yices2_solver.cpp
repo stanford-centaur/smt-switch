@@ -54,7 +54,7 @@ std::string get_yices2_error()
   yices_free_string(reason);
   yices_clear_error();
   // Yices2 ends a few of its error messages with a newline.
-  if (!msg.empty() && msg.back() == '\n')
+  if (msg.ends_with('\n'))
   {
     msg.pop_back();
   }
