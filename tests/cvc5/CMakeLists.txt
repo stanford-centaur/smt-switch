@@ -1,6 +1,6 @@
 # These use the cvc5 API, of which test-solvers holds only the part
 # smt-switch uses, so they link the backend directly.
-set(cvc5_direct_tests cvc5-interpolants-api cvc5-ownership)
+set(cvc5_direct_tests cvc5-classes cvc5-interpolants-api cvc5-ownership)
 
 macro(switch_add_cvc5_test name)
   add_executable(${name} "${PROJECT_SOURCE_DIR}/tests/cvc5/${name}.cpp")
@@ -14,6 +14,7 @@ macro(switch_add_cvc5_test name)
   add_test(NAME ${name} COMMAND ${name})
 endmacro()
 
+switch_add_cvc5_test(cvc5-classes)
 switch_add_cvc5_test(cvc5-interpolants-api)
 switch_add_cvc5_test(cvc5-ownership)
 switch_add_cvc5_test(cvc5-printing)

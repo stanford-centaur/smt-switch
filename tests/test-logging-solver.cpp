@@ -16,6 +16,8 @@
 #include "available_solvers.h"
 #include "smt-switch/exceptions.h"
 #include "smt-switch/logging_solver.h"
+#include "smt-switch/logging_sort.h"
+#include "smt-switch/logging_term.h"
 #include "smt-switch/ops.h"
 #include "smt-switch/result.h"
 #include "smt-switch/smt_defs.h"
@@ -55,6 +57,17 @@ class Logging : public testing::Test,
   Sort bvsort4, bvsort8, arraysort, funsort;
   Term x, y, zero, one;
 };
+
+TEST_P(Logging, MakesLoggingClasses)
+{
+  EXPECT_NE(std::dynamic_pointer_cast<BVLoggingSort>(bvsort4), nullptr);
+  EXPECT_NE(std::dynamic_pointer_cast<ArrayLoggingSort>(arraysort), nullptr);
+  EXPECT_NE(std::dynamic_pointer_cast<FunctionLoggingSort>(funsort), nullptr);
+  EXPECT_NE(std::dynamic_pointer_cast<LoggingTerm>(x), nullptr);
+  EXPECT_NE(
+      std::dynamic_pointer_cast<LoggingTerm>(s->make_term(Op::BVAdd, x, one)),
+      nullptr);
+}
 
 TEST_P(Logging, Children)
 {
