@@ -8,6 +8,7 @@
  */
 #include <gtest/gtest.h>
 
+#include <functional>
 #include <string>
 #include <vector>
 

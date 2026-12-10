@@ -18,7 +18,10 @@
 
 namespace smt {
 
-DisjointSet::DisjointSet(bool (*c)(const Term & a, const Term & b)) : comp(c) {}
+DisjointSet::DisjointSet(std::function<bool(const Term &, const Term &)> c)
+    : comp(std::move(c))
+{
+}
 
 void DisjointSet::add(const Term & a, const Term & b)
 {

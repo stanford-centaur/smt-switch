@@ -15,6 +15,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <iterator>
 #include <memory>
 #include <string>
@@ -148,8 +149,9 @@ class AbsTerm : public internal::SharedBase<AbsTerm>
    */
   void disjunctive_partition(TermVec & out, bool include_bvor = false);
 
-  void get_matching_terms(UnorderedTermSet & out,
-                          bool (*matching_fun)(const Term & term));
+  void get_matching_terms(
+      UnorderedTermSet & out,
+      const std::function<bool(const Term &)> & matching_fun);
 
   void get_free_symbolic_consts(UnorderedTermSet & out);
 
