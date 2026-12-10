@@ -37,17 +37,13 @@ TreeWalker::TreeWalker(SmtSolver solver,
 
 std::pair<Term, std::vector<int>> TreeWalker::visit(Term & node)
 {
-  // iterates over children, for tracking which child of it's parent node
-  int child_no;
   // path for parts of the formula
   std::vector<int> tree_path;
 
   // out is meant to store the result of querying the query cache
   // by default, out gives topmost node's occurrence with which to query cache
   // before continuing
-  std::pair<Term, std::vector<int>> out;
-  out.first = node;
-  out.second = tree_path;
+  std::pair<Term, std::vector<int>> out{ node, tree_path };
   if (query_cache(node, out))
   {
     // cache hit
@@ -76,39 +72,23 @@ std::pair<Term, std::vector<int>> TreeWalker::visit(Term & node)
    * node marked with a -1, indicating the traversal is finished.
    * */
   TermPairVec to_visit;
-  std::pair<Term, int> p1(node, -1);
   // push_back topmost node flagged with a -1
-  to_visit.push_back(p1);
-  // initialize child_no before starting the loop
-  child_no = 0;
+  to_visit.emplace_back(node, -1);
   // push_back all of topmost node's children to prepare for the loop
   if (res == VisitResult::Continue)
   {
-    for (auto ttt : node)
+    int i = 0;
+    for (const Term & c : node)
     {
-      p1.first = ttt;
-      p1.second = child_no;
-      to_visit.push_back(p1);
-      child_no++;
+      to_visit.emplace_back(c, i++);
     }
   }
 
-  // current_pair the term and int/flag we are looking at in the current
-  // iteration, last entry in to_visit
-  std::pair<Term, int> current_pair;
-  // current_term the term we are visiting in the current iteration, first
-  // element of the pair popped off of to_visit
-  Term current_term;
-  // pairs of term and child number or "-1 flag" that get pushed back to
-  // to_visit to visit in subsequent iterations
-  std::pair<Term, int> pn;
-  while (to_visit.size())
+  while (!to_visit.empty())
   {
-    // get last pair on to_visit, which we visit in this iteration
-    current_pair = to_visit.back();
-    current_term = current_pair.first;
-    child_no = current_pair.second;
-    // pop off current pair, as we visit it in this iteration
+    // the term we visit in this iteration and its child number or "-1 flag",
+    // popped off to_visit
+    auto [current_term, child_no] = to_visit.back();
     to_visit.pop_back();
 
     if (child_no != -1)
@@ -125,22 +105,16 @@ std::pair<Term, std::vector<int>> TreeWalker::visit(Term & node)
       }
       // push back new pair with the flag -1 to indicate that it has already
       // been visited
-      pn.first = current_term;
-      pn.second = -1;
-      to_visit.push_back(pn);
+      to_visit.emplace_back(current_term, -1);
       // push back all children of current_term along with their respective
-      // child numbers onto to_visit to visit in subsequent iterations
-      child_no = 0;
-      // push back all children of current_term we will need to visit before
-      // popping all the way back to the current, parent term with the -1 flag
+      // child numbers onto to_visit, to visit before popping all the way back
+      // to the current, parent term with the -1 flag
       if (res == VisitResult::Continue)
       {
-        for (auto tt : current_term)
+        int i = 0;
+        for (const Term & c : current_term)
         {
-          pn.first = tt;
-          pn.second = child_no;
-          to_visit.push_back(pn);
-          child_no++;
+          to_visit.emplace_back(c, i++);
         }
       }
     }
