@@ -263,11 +263,9 @@ Term TermTranslator::transfer_term(const Term & term)
   UnorderedTermSet visited;
   TermVec children;
   TermVec cached_children;
-  Term t;
-  Sort s;
-  while (to_visit.size())
+  while (!to_visit.empty())
   {
-    t = to_visit.back();
+    Term t = to_visit.back();
     to_visit.pop_back();
 
     if (cache.contains(t))
@@ -277,21 +275,16 @@ Term TermTranslator::transfer_term(const Term & term)
       continue;
     }
 
-    if (!visited.contains(t))
+    // doesn't get updated yet, just marking as visited
+    if (visited.insert(t).second)
     {
-      // doesn't get updated yet, just marking as visited
-      visited.insert(t);
       // need to visit it again
       to_visit.push_back(t);
 
       // insert in reverse order
       // helps symbols be declared in same order
-      children.clear();
-      children.insert(children.end(), t->begin(), t->end());
-      for (auto it = children.rbegin(); it != children.rend(); it++)
-      {
-        to_visit.push_back(*it);
-      }
+      children.assign(t->begin(), t->end());
+      to_visit.insert(to_visit.end(), children.rbegin(), children.rend());
     }
     else
     {
@@ -304,12 +297,12 @@ Term TermTranslator::transfer_term(const Term & term)
       // a param is a symbol too, but has a param name, not a symbol name
       else if (t->is_param())
       {
-        s = transfer_sort(t->get_sort());
+        Sort s = transfer_sort(t->get_sort());
         cache[t] = term_builder->make_param(t->get_param_name(), s);
       }
       else if (t->is_symbol())
       {
-        s = transfer_sort(t->get_sort());
+        Sort s = transfer_sort(t->get_sort());
         std::string name = t->get_symbol_name();
         Term sym;
         try
@@ -363,7 +356,7 @@ Term TermTranslator::transfer_term(const Term & term)
       else if (t->is_value() && sk != SortKind::DATATYPE
                && t->get_op().kind() != Op::Store)
       {
-        s = transfer_sort(t->get_sort());
+        Sort s = transfer_sort(t->get_sort());
         if (s->get_kind() == SortKind::ARRAY)
         {
           // special case for const-array
@@ -409,7 +402,7 @@ Term TermTranslator::transfer_term(const Term & term)
         }
 
         cached_children.clear();
-        for (auto c : t)
+        for (const Term & c : t)
         {
           cached_children.push_back(cache.at(c));
         }

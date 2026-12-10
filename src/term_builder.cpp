@@ -189,10 +189,9 @@ Term AbsTermBuilder::substitute(const Term & term,
   UnorderedTermSet visited;
   TermVec to_visit{ term };
   TermVec cached_children;
-  Term t;
-  while (to_visit.size())
+  while (!to_visit.empty())
   {
-    t = to_visit.back();
+    Term t = to_visit.back();
     to_visit.pop_back();
     if (cache.contains(t))
     {
@@ -207,14 +206,14 @@ Term AbsTermBuilder::substitute(const Term & term,
     if (visited.insert(t).second)
     {
       to_visit.push_back(t);
-      for (auto c : t)
+      for (const Term & c : t)
       {
         to_visit.push_back(c);
       }
       continue;
     }
     cached_children.clear();
-    for (auto c : t)
+    for (const Term & c : t)
     {
       cached_children.push_back(cache.at(c));
     }

@@ -52,11 +52,9 @@ Term IdentityWalker::visit(Term & term)
   //       visit it again (e.g. in post-order traversal)
   UnorderedTermSet visited;
 
-  Term t;
-  VisitResult res;
-  while (to_visit.size())
+  while (!to_visit.empty())
   {
-    t = to_visit.back();
+    Term t = to_visit.back();
     to_visit.pop_back();
 
     if (in_cache(t))
@@ -66,11 +64,8 @@ Term IdentityWalker::visit(Term & term)
     }
 
     // in preorder if it has not been seen before
-    preorder_ = !visited.contains(t);
-    // add to visited after determining whether we're in the pre-
-    // or post-order
-    visited.insert(t);
-    res = visit_term(t);
+    preorder_ = visited.insert(t).second;
+    VisitResult res = visit_term(t);
 
     if (res == VisitResult::Abort)
     {
@@ -83,9 +78,9 @@ Term IdentityWalker::visit(Term & term)
       if (res == VisitResult::Continue)
       {
         to_visit.push_back(t);
-        for (auto tt : t)
+        for (const Term & c : t)
         {
-          to_visit.push_back(tt);
+          to_visit.push_back(c);
         }
       }
     }
@@ -106,11 +101,10 @@ VisitResult IdentityWalker::visit_term(Term & term)
     if (!op.is_null())
     {
       TermVec cached_children;
-      Term c;
-      for (auto t : term)
+      for (const Term & t : term)
       {
         // TODO: see if we can pass the same term as both arguments
-        c = t;
+        Term c = t;
         query_cache(t, c);
         cached_children.push_back(c);
       }
