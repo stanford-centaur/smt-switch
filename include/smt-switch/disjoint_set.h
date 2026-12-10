@@ -8,6 +8,7 @@
 #ifndef SMT_SWITCH_DISJOINT_SET_H
 #define SMT_SWITCH_DISJOINT_SET_H
 
+#include <functional>
 #include <unordered_map>
 
 #include "smt-switch/smt_defs.h"
@@ -20,7 +21,7 @@ namespace smt {
 class DisjointSet
 {
  public:
-  explicit DisjointSet(bool (*c)(const Term & a, const Term & b));
+  explicit DisjointSet(std::function<bool(const Term &, const Term &)> c);
 
   /** Add two terms a and b in the same set.
    * @param a the first term to add
@@ -41,7 +42,7 @@ class DisjointSet
 
  private:
   // Compare function for ranking
-  bool (*comp)(const Term & a, const Term & b);
+  std::function<bool(const Term &, const Term &)> comp;
 
   // member to group's leader
   UnorderedTermMap leader_ = {};

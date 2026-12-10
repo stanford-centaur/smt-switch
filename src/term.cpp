@@ -11,6 +11,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <ostream>
 #include <string>
@@ -216,8 +217,8 @@ class OpPartitionVisitor : public TermVisitor<TermVec>
 class MatchingTermsVisitor : public TermVisitor<UnorderedTermSet>
 {
  public:
-  explicit MatchingTermsVisitor(bool (*matches)(const Term & term))
-      : matches_(matches)
+  explicit MatchingTermsVisitor(std::function<bool(const Term &)> matches)
+      : matches_(std::move(matches))
   {
   }
 
@@ -233,7 +234,7 @@ class MatchingTermsVisitor : public TermVisitor<UnorderedTermSet>
   }
 
  private:
-  bool (*matches_)(const Term & term);
+  std::function<bool(const Term &)> matches_;
 };
 
 // Collects the operators of the applications in a term
@@ -337,22 +338,21 @@ void AbsTerm::disjunctive_partition(TermVec & out, bool include_bvor)
   }
 }
 
-void AbsTerm::get_matching_terms(UnorderedTermSet & out,
-                                 bool (*matching_fun)(const Term & term))
+void AbsTerm::get_matching_terms(
+    UnorderedTermSet & out,
+    const std::function<bool(const Term &)> & matching_fun)
 {
   MatchingTermsVisitor(matching_fun).visit(shared_from_this(), out);
 }
 
 void AbsTerm::get_free_symbolic_consts(UnorderedTermSet & out)
 {
-  auto f = [](const Term & t) { return t->is_symbolic_const(); };
-  get_matching_terms(out, f);
+  get_matching_terms(out, &AbsTerm::is_symbolic_const);
 }
 
 void AbsTerm::get_free_symbols(UnorderedTermSet & out)
 {
-  auto f = [](const Term & t) { return t->is_symbol(); };
-  get_matching_terms(out, f);
+  get_matching_terms(out, &AbsTerm::is_symbol);
 }
 
 void AbsTerm::get_ops(std::unordered_set<Op> & out)
