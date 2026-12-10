@@ -247,7 +247,7 @@ std::array<std::uint64_t, 2>::const_iterator Op::Indices::end() const
 
 bool Op::Indices::operator==(const Indices & other) const
 {
-  return std::equal(begin(), end(), other.begin(), other.end());
+  return std::ranges::equal(*this, other);
 }
 
 bool Op::Indices::operator!=(const Indices & other) const

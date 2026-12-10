@@ -77,8 +77,8 @@ bool check_quantifier_sorts(const SortVec & sorts)
  */
 bool equal_sorts(const SortVec & sorts)
 {
-  return (adjacent_find(sorts.begin(), sorts.end(), std::not_equal_to<Sort>())
-          == sorts.end());
+  return std::ranges::adjacent_find(sorts, std::ranges::not_equal_to{})
+         == sorts.end();
 }
 
 /** Checks that Ite arguments are well-sorted

@@ -292,17 +292,10 @@ Term AbsTermBuilder::cast_op(const Op & op, const TermVec & terms) const
   // operators, the most common scenario is turning bitvector ops to
   // boolean
 
-  const auto * bool_bv_begin = std::begin(bool_bv_ops);
-  const auto * bool_bv_end = std::end(bool_bv_ops);
-  auto bool_is_po = [op_kind](const auto & ops) {
-    return ops.first == op_kind;
-  };
-  auto bv_is_po = [op_kind](const auto & ops) { return ops.second == op_kind; };
-  const auto * as_bool = std::find_if(bool_bv_begin, bool_bv_end, bv_is_po);
-  const auto * as_bv = std::find_if(bool_bv_begin, bool_bv_end, bool_is_po);
-
   // case 1 -- bitvector to boolean op
-  if (as_bool != bool_bv_end)
+  if (const auto * as_bool = std::ranges::find(
+          bool_bv_ops, op_kind, &std::pair<Op::Kind, Op::Kind>::second);
+      as_bool != std::end(bool_bv_ops))
   {
     TermVec casted_children;
     casted_children.reserve(terms.size());
@@ -314,7 +307,9 @@ Term AbsTermBuilder::cast_op(const Op & op, const TermVec & terms) const
     return make_term(as_bool->first, casted_children);
   }
   // case 2 -- boolean to bitvector op
-  else if (as_bv != bool_bv_end)
+  else if (const auto * as_bv = std::ranges::find(
+               bool_bv_ops, op_kind, &std::pair<Op::Kind, Op::Kind>::first);
+           as_bv != std::end(bool_bv_ops))
   {
     TermVec casted_children;
     casted_children.reserve(terms.size());

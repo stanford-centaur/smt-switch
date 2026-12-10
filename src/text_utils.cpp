@@ -115,7 +115,7 @@ void collect_declared_sorts(const Sort & s,
       SortVec params = s->get_uninterpreted_param_sorts();
       Sort declared = params.empty() ? s : s->get_uninterpreted_constructor();
       SortVec & named = sorts[declared->get_uninterpreted_name()];
-      if (std::find(named.begin(), named.end(), declared) == named.end())
+      if (std::ranges::find(named, declared) == named.end())
       {
         named.push_back(declared);
       }

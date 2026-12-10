@@ -23,6 +23,10 @@
 - include: [<z3_spacer.h>, private, <z3++.h>, public]
 # gmock for some reason defaults to the spelling with quotes
 - include: ['"gmock/gmock.h"', public, <gmock/gmock.h>, public]
+# libstdc++'s <bits/ranges_util.h> names only <ranges> in its @headername,
+# but also defines algorithms the standard declares in <algorithm>, such
+# as std::ranges::find and find_if
+- include: [<bits/ranges_util.h>, private, <algorithm>, public]
 # POSIX macros that glibc also defines in <stdlib.h>
 - symbol: [WIFSIGNALED, private, <sys/wait.h>, public]
 - symbol: [WTERMSIG, private, <sys/wait.h>, public]

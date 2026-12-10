@@ -654,7 +654,7 @@ Term TermTranslator::value_from_smt2(const std::string & val,
 
 void TermTranslator::widen_ints(TermVec & terms) const
 {
-  if (std::any_of(terms.begin(), terms.end(), [](const Term & t) {
+  if (std::ranges::any_of(terms, [](const Term & t) {
         return t->get_sort()->get_kind() == SortKind::REAL;
       }))
   {

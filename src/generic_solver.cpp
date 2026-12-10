@@ -21,10 +21,10 @@
 #include <sys/prctl.h>
 #endif
 
-#include <algorithm>
 #include <cerrno>
 #include <chrono>
 #include <compare>
+#include <concepts>
 #include <csignal>
 #include <cstdint>
 #include <cstdlib>
@@ -37,7 +37,6 @@
 #include <optional>
 #include <string>
 #include <string_view>
-#include <type_traits>
 #include <unordered_map>
 #include <unordered_set>
 #include <utility>
@@ -75,14 +74,12 @@ constexpr std::string_view start_only_options[] = {
 
 /** An SMT-LIB command, e.g. (push 1)
  * @param name the command's name
- * @param args its arguments, each written after a space
+ * @param args its arguments, each written after a space; text only, as
+ *        std::string's += takes a char and would append an integer as one
  */
-template <class... Args>
+template <std::convertible_to<std::string_view>... Args>
 std::string smtlib_command(std::string_view name, const Args &... args)
 {
-  // std::string's += takes a char, so an integer would be appended as one
-  static_assert((std::is_convertible_v<const Args &, std::string_view> && ...),
-                "each argument must be text");
   std::string command = "(";
   command += name;
   ((command += ' ', command += args), ...);
@@ -1584,7 +1581,7 @@ Term GenericSolver::make_value(const std::string & val,
     std::string decimal = arith_value_to_decimal(sk, val, base);
     // no binary reads a number with spaces in it
     std::string number = decimal;
-    number.erase(std::remove(number.begin(), number.end(), ' '), number.end());
+    std::erase(number, ' ');
     // a division by zero is a legal term, but not a number
     std::string::size_type slash = number.find('/');
     if (slash != std::string::npos
