@@ -55,7 +55,7 @@ std::string Result::to_string() const
     case Kind::Sat: return "sat";
     case Kind::Unsat: return "unsat";
     case Kind::Unknown: return "unknown";
-    case Kind::Null: break;
+    case Kind::Null: return "null";
   }
   throw InternalException(
       std::format("Result::to_string got a Result with no name: {}",

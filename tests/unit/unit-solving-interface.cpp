@@ -245,6 +245,8 @@ TEST(Result, ComparesByKindAlone)
   EXPECT_NE(Result::unknown(), Result());
 }
 
+TEST(Result, NullPrintsNull) { EXPECT_EQ(Result().to_string(), "null"); }
+
 }  // namespace
 
 }  // namespace smt::tests
