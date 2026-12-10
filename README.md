@@ -116,7 +116,8 @@ int main()
 - CMake >= 3.16
 - GNU Make or Ninja
 - C compiler
-- C++ compiler supporting C++17
+- C++ compiler supporting C++20; code that includes the installed headers needs
+  only C++17
 
 ## Operating Systems
 

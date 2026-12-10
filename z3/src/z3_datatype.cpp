@@ -8,6 +8,7 @@
  */
 #include "smt-switch/z3_datatype.h"
 
+#include <compare>
 #include <cstddef>
 #include <functional>
 #include <memory>

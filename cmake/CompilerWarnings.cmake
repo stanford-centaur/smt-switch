@@ -30,10 +30,11 @@ Omissions
 A flag is also left out when:
 
 - it reports what an older standard would reject or read differently: the
-  ``-Wc++NN-compat`` and ``-Wpre-c++NN-compat`` families and the
-  ``-Wc++NN-extensions`` flags for NN up to 17 (c++0x, c++1y and c++1z
+  ``-Wpre-c++NN-compat`` family for NN up to 20, the ``-Wc++NN-compat`` family
+  and the ``-Wc++NN-extensions`` flags for NN up to 17 (c++0x, c++1y and c++1z
   included), and any other flag that fires only under an older standard, such
-  as ``-Wlong-long``;
+  as ``-Wlong-long``; the ``-Wc++20-`` flags stay for the tests, which are
+  built as C++17 to model how external users' code includes the headers;
 - it cannot fire in this tree: warnings for other languages (C, Objective-C,
   OpenMP, OpenACC, CUDA, HIP, OpenCL, SYCL), other targets, MSVC compatibility,
   clang modules, nullability attributes and precompiled headers; GCC's
@@ -225,7 +226,6 @@ set(
   -Wperf-constraint-implies-noexcept # function with 'X' attribute should be declared noexcept
   -Wplacement-new=2 # placement new expressions with undefined behavior
   -Wpragmas # misuses of pragmas
-  -Wpre-c++20-compat-pedantic # the same, for constructs older standards merely warned about
   -Wprofile-instr-missing # profile data may be incomplete: of X functions, Y have no data
   -Wredundant-decls # multiple declarations of the same object
   -Wredundant-parens # redundant parentheses surrounding declarator

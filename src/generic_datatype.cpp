@@ -8,6 +8,7 @@
 #include "smt-switch/generic_datatype.h"
 
 #include <algorithm>
+#include <compare>
 #include <cstddef>
 #include <memory>
 #include <string>

@@ -24,6 +24,7 @@
 #include <algorithm>
 #include <cerrno>
 #include <chrono>
+#include <compare>
 #include <csignal>
 #include <cstdint>
 #include <cstdlib>

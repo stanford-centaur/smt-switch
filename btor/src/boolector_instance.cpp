@@ -10,6 +10,7 @@
 #include <boolector.h>
 
 #include <chrono>
+#include <compare>
 #include <cstdint>
 #include <memory>
 #include <string>

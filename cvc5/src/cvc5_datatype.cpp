@@ -8,6 +8,7 @@
  */
 #include "smt-switch/cvc5_datatype.h"
 
+#include <compare>
 #include <cstddef>
 #include <memory>
 #include <string>

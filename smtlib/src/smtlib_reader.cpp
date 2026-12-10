@@ -559,11 +559,11 @@ Term SmtLibReader::apply_symbol(const std::string & name, TermVec args)
   {
     return apply_op(kind, std::move(args));
   }
-  Term uf = lookup_symbol(name);
-  if (uf)
+  if (Term uf = lookup_symbol(name))
   {
-    args.insert(args.begin(), uf);
-    return solver_->make_term(Op::Apply, args);
+    TermVec children{ std::move(uf) };
+    children.insert(children.end(), args.begin(), args.end());
+    return solver_->make_term(Op::Apply, children);
   }
   return apply_define_fun(name, args);
 }
