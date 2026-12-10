@@ -8,6 +8,7 @@
  */
 #include "smt-switch/sort.h"
 
+#include <compare>
 #include <cstddef>
 #include <memory>
 #include <ostream>

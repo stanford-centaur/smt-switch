@@ -167,7 +167,8 @@ void collect_declared_sorts(const Sort & s,
 class SortRenamer
 {
  public:
-  explicit SortRenamer(std::unordered_map<Sort, std::string> sort_names)
+  explicit SortRenamer(
+      std::unordered_map<Sort, std::string> sort_names) noexcept
       : renamed(std::move(sort_names))
   {
   }

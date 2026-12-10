@@ -1,5 +1,9 @@
 enable_testing()
 
+# The tests are C++17, the standard external users may build with while
+# smt-switch itself is C++20, so that the headers they include are held to it.
+set(CMAKE_CXX_STANDARD 17)
+
 # Which solvers were built, and where. Read only by the tests, so
 # defined only for them rather than for the whole project.
 add_compile_definitions(${SOLVER_COMPILE_DEFINITIONS})

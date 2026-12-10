@@ -40,7 +40,7 @@ class PrintingDatatypeConstructorDecl : public AbsDatatypeConstructorDecl
 {
  public:
   PrintingDatatypeConstructorDecl(DatatypeConstructorDecl wrapped,
-                                  std::string n);
+                                  std::string n) noexcept;
   std::string get_name() const override;
   std::size_t hash() const override;
   bool compare(const DatatypeConstructorDecl & d) const override;
@@ -54,7 +54,7 @@ class PrintingDatatypeConstructorDecl : public AbsDatatypeConstructorDecl
 class PrintingDatatypeDecl : public AbsDatatypeDecl
 {
  public:
-  PrintingDatatypeDecl(DatatypeDecl wrapped, std::string n);
+  PrintingDatatypeDecl(DatatypeDecl wrapped, std::string n) noexcept;
   std::string get_name() const override;
 
   DatatypeDecl wrapped_decl;
@@ -62,7 +62,7 @@ class PrintingDatatypeDecl : public AbsDatatypeDecl
 };
 
 PrintingDatatypeConstructorDecl::PrintingDatatypeConstructorDecl(
-    DatatypeConstructorDecl wrapped, std::string n)
+    DatatypeConstructorDecl wrapped, std::string n) noexcept
     : wrapped_decl(std::move(wrapped)), name(std::move(n))
 {
 }
@@ -90,7 +90,8 @@ bool PrintingDatatypeConstructorDecl::less(
                ->wrapped_decl;
 }
 
-PrintingDatatypeDecl::PrintingDatatypeDecl(DatatypeDecl wrapped, std::string n)
+PrintingDatatypeDecl::PrintingDatatypeDecl(DatatypeDecl wrapped,
+                                           std::string n) noexcept
     : wrapped_decl(std::move(wrapped)), name(std::move(n))
 {
 }

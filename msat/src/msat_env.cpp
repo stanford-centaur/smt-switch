@@ -10,6 +10,7 @@
 #include <mathsat.h>
 
 #include <chrono>
+#include <compare>
 #include <cstddef>
 #include <string>
 #include <utility>

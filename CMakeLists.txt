@@ -12,12 +12,13 @@ endif()
 
 project(smt-switch)
 
-# C++17 unless -DCMAKE_CXX_STANDARD= asks for more, older is refused.
-set(cxx_standards_too_old 98 11 14)
+# C++20 unless -DCMAKE_CXX_STANDARD= asks for more, older is refused. The
+# installed headers stay C++17, which smt-switch requires of external users.
+set(cxx_standards_too_old 98 11 14 17)
 if(NOT DEFINED CMAKE_CXX_STANDARD)
-  set(CMAKE_CXX_STANDARD 17)
+  set(CMAKE_CXX_STANDARD 20)
 elseif(CMAKE_CXX_STANDARD IN_LIST cxx_standards_too_old)
-  message(FATAL_ERROR "smt-switch is C++17; CMAKE_CXX_STANDARD is ${CMAKE_CXX_STANDARD}")
+  message(FATAL_ERROR "smt-switch is C++20; CMAKE_CXX_STANDARD is ${CMAKE_CXX_STANDARD}")
 endif()
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -179,7 +180,8 @@ target_include_directories(
   smt-switch
   PUBLIC "$<BUILD_INTERFACE:${INCLUDE_DIRS}>" $<INSTALL_INTERFACE:include>
 )
-# States the floor for the targets in this tree that consume these headers
+# States the floor for everything that includes these headers. Unlike
+# CMAKE_CXX_STANDARD, it reaches external users through the exported target.
 target_compile_features(smt-switch PUBLIC cxx_std_17)
 
 set(THREADS_PREFER_PTHREAD_FLAG True)
