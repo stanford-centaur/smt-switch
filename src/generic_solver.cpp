@@ -895,12 +895,13 @@ bool GenericSolver::uses_held_back_sort(const Sort & sort) const
   {
     return false;
   }
+  using enum SortKind;
   switch (sort->get_kind())
   {
-    case SortKind::ARRAY:
+    case ARRAY:
       return uses_held_back_sort(sort->get_indexsort())
              || uses_held_back_sort(sort->get_elemsort());
-    case SortKind::FUNCTION:
+    case FUNCTION:
       for (const Sort & d : sort->get_domain_sorts())
       {
         if (uses_held_back_sort(d))
@@ -909,8 +910,8 @@ bool GenericSolver::uses_held_back_sort(const Sort & sort) const
         }
       }
       return uses_held_back_sort(sort->get_codomain_sort());
-    case SortKind::UNINTERPRETED:
-    case SortKind::UNINTERPRETED_CONS:
+    case UNINTERPRETED:
+    case UNINTERPRETED_CONS:
       // an applied constructor keeps the constructor's name
       if (pending_sort_names_.contains(sort->get_uninterpreted_name()))
       {
@@ -924,20 +925,20 @@ bool GenericSolver::uses_held_back_sort(const Sort & sort) const
         }
       }
       return false;
-    case SortKind::DATATYPE:
+    case DATATYPE:
       // a datatype whose selectors use a held-back sort is declared after
       // it, so is held back itself
       return pending_sort_names_.contains(sort->to_string());
     // an application of a datatype component has the datatype's sort, or
     // takes a term of it, so the term or its child is what is caught
-    case SortKind::CONSTRUCTOR:
-    case SortKind::SELECTOR:
-    case SortKind::TESTER:
-    case SortKind::BOOL:
-    case SortKind::BV:
-    case SortKind::INT:
-    case SortKind::REAL:
-    case SortKind::STRING: return false;
+    case CONSTRUCTOR:
+    case SELECTOR:
+    case TESTER:
+    case BOOL:
+    case BV:
+    case INT:
+    case REAL:
+    case STRING: return false;
   }
   return false;
 }

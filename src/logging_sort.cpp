@@ -40,22 +40,23 @@ bool LoggingSort::compare(const Sort & s) const
     return false;
   }
 
+  using enum SortKind;
   switch (sk)
   {
-    case SortKind::BOOL:
-    case SortKind::INT:
-    case SortKind::REAL:
-    case SortKind::STRING: {
+    case BOOL:
+    case INT:
+    case REAL:
+    case STRING: {
       return true;
     }
-    case SortKind::BV: {
+    case BV: {
       return get_width() == s->get_width();
     }
-    case SortKind::ARRAY: {
+    case ARRAY: {
       return (get_indexsort() == s->get_indexsort())
              && (get_elemsort() == s->get_elemsort());
     }
-    case SortKind::FUNCTION: {
+    case FUNCTION: {
       SortVec domain_sorts = get_domain_sorts();
       SortVec other_domain_sorts = s->get_domain_sorts();
       Sort return_sort = get_codomain_sort();
@@ -77,12 +78,12 @@ bool LoggingSort::compare(const Sort & s) const
 
       return true;
     }
-    case SortKind::UNINTERPRETED:
-    case SortKind::UNINTERPRETED_CONS:
-    case SortKind::DATATYPE:
-    case SortKind::CONSTRUCTOR:
-    case SortKind::SELECTOR:
-    case SortKind::TESTER: {
+    case UNINTERPRETED:
+    case UNINTERPRETED_CONS:
+    case DATATYPE:
+    case CONSTRUCTOR:
+    case SELECTOR:
+    case TESTER: {
       // the name does not identify the sort: every application of a
       // constructor shares it, and a solver may declare a name twice. The
       // wrapped sort does, for these and for datatypes and their components

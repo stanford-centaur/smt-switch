@@ -25,21 +25,22 @@ namespace smt {
 
 std::string to_string(SortKind sk)
 {
+  using enum SortKind;
   switch (sk)
   {
-    case SortKind::ARRAY: return "Array";
-    case SortKind::BOOL: return "Bool";
-    case SortKind::BV: return "BitVec";
-    case SortKind::INT: return "Int";
-    case SortKind::REAL: return "Real";
-    case SortKind::STRING: return "String";
-    case SortKind::FUNCTION: return "Function";
-    case SortKind::UNINTERPRETED: return "Uninterpreted";
-    case SortKind::UNINTERPRETED_CONS: return "UninterpretedSortConstructor";
-    case SortKind::DATATYPE: return "Datatype";
-    case SortKind::CONSTRUCTOR: return "Constructor";
-    case SortKind::SELECTOR: return "Selector";
-    case SortKind::TESTER: return "Tester";
+    case ARRAY: return "Array";
+    case BOOL: return "Bool";
+    case BV: return "BitVec";
+    case INT: return "Int";
+    case REAL: return "Real";
+    case STRING: return "String";
+    case FUNCTION: return "Function";
+    case UNINTERPRETED: return "Uninterpreted";
+    case UNINTERPRETED_CONS: return "UninterpretedSortConstructor";
+    case DATATYPE: return "Datatype";
+    case CONSTRUCTOR: return "Constructor";
+    case SELECTOR: return "Selector";
+    case TESTER: return "Tester";
   }
   throw InternalException(std::format(
       "to_string got an out-of-range SortKind {}", static_cast<int>(sk)));

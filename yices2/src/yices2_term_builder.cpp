@@ -158,12 +158,13 @@ std::uint32_t pow_exponent(term_t term)
  */
 term_t unary_term(const Op & op, term_t a)
 {
+  using enum Op::Kind;
   switch (op.kind())
   {
-    case Op::Not: return yices_not(a);
-    case Op::Negate: return yices_neg(a);
-    case Op::Abs: return yices_abs(a);
-    case Op::To_Real:
+    case Not: return yices_not(a);
+    case Negate: return yices_neg(a);
+    case Abs: return yices_abs(a);
+    case To_Real:
       if (!yices_term_is_arithmetic(a))
       {
         throw IncorrectUsageException(
@@ -171,33 +172,33 @@ term_t unary_term(const Op & op, term_t a)
       }
       // Int is a subtype of Real in Yices2, which has no conversion
       return a;
-    case Op::To_Int: return yices_floor(a);
-    case Op::Is_Int: return yices_is_int_atom(a);
-    case Op::Divisible:
+    case To_Int: return yices_floor(a);
+    case Is_Int: return yices_is_int_atom(a);
+    case Divisible:
       if (op.indices[0] < 1)
       {
         throw IncorrectUsageException("Can't create divisible with index < 1");
       }
       return yices_divides_atom(
           yices_parse_rational(std::to_string(op.indices[0]).c_str()), a);
-    case Op::Extract:
+    case Extract:
       return yices_bvextract(a,
                              backend::narrow_index(op, op.indices[1]),
                              backend::narrow_index(op, op.indices[0]));
-    case Op::BVNot: return yices_bvnot(a);
-    case Op::BVNeg: return yices_bvneg(a);
-    case Op::Zero_Extend:
+    case BVNot: return yices_bvnot(a);
+    case BVNeg: return yices_bvneg(a);
+    case Zero_Extend:
       return yices_zero_extend(a, backend::narrow_index(op, op.indices[0]));
-    case Op::Sign_Extend:
+    case Sign_Extend:
       return yices_sign_extend(a, backend::narrow_index(op, op.indices[0]));
-    case Op::Repeat:
+    case Repeat:
       if (op.indices[0] < 1)
       {
         throw IncorrectUsageException("Can't create repeat with index < 1");
       }
       return yices_bvrepeat(a, backend::narrow_index(op, op.indices[0]));
-    case Op::Rotate_Left:
-    case Op::Rotate_Right: {
+    case Rotate_Left:
+    case Rotate_Right: {
       if (!yices_term_is_bitvector(a))
       {
         throw IncorrectUsageException("Can't apply " + op.to_string()
@@ -206,11 +207,11 @@ term_t unary_term(const Op & op, term_t a)
       // Yices2 rotates by at most the width, SMT-LIB by any amount
       std::uint32_t n =
           backend::narrow_index(op, op.indices[0] % yices_term_bitsize(a));
-      return op.kind() == Op::Rotate_Left ? yices_rotate_left(a, n)
-                                          : yices_rotate_right(a, n);
+      return op.kind() == Rotate_Left ? yices_rotate_left(a, n)
+                                      : yices_rotate_right(a, n);
     }
-    case Op::UBV_To_Int:
-    case Op::SBV_To_Int:
+    case UBV_To_Int:
+    case SBV_To_Int:
       if (!yices_term_is_bitvector(a))
       {
         throw IncorrectUsageException("Can't apply " + op.to_string()
@@ -223,8 +224,8 @@ term_t unary_term(const Op & op, term_t a)
                                       + ", so it can only apply it to a "
                                         "bit-vector value");
       }
-      return bv_value_to_int(a, op.kind() == Op::SBV_To_Int);
-    case Op::Int_To_BV: {
+      return bv_value_to_int(a, op.kind() == SBV_To_Int);
+    case Int_To_BV: {
       if (!yices_term_is_int(a))
       {
         throw IncorrectUsageException(
@@ -255,54 +256,55 @@ term_t unary_term(const Op & op, term_t a)
  */
 term_t binary_term(const Op & op, term_t a, term_t b)
 {
+  using enum Op::Kind;
   switch (op.kind())
   {
-    case Op::And: return yices_and2(a, b);
-    case Op::Or: return yices_or2(a, b);
-    case Op::Xor: return yices_xor2(a, b);
-    case Op::Implies: return yices_implies(a, b);
-    case Op::Equal: return yices_eq(a, b);
-    case Op::Distinct:
+    case And: return yices_and2(a, b);
+    case Or: return yices_or2(a, b);
+    case Xor: return yices_xor2(a, b);
+    case Implies: return yices_implies(a, b);
+    case Equal: return yices_eq(a, b);
+    case Distinct:
       return yices_distinct(2, std::array<term_t, 2>{ { a, b } }.data());
-    case Op::Plus: return yices_add(a, b);
-    case Op::Minus: return yices_sub(a, b);
-    case Op::Mult: return yices_mul(a, b);
-    case Op::Div: return yices_division(a, b);
-    case Op::Lt: return yices_arith_lt_atom(a, b);
-    case Op::Le: return yices_arith_leq_atom(a, b);
-    case Op::Gt: return yices_arith_gt_atom(a, b);
-    case Op::Ge: return yices_arith_geq_atom(a, b);
-    case Op::Mod: return yices_imod(a, b);
-    case Op::Pow: return yices_power(a, pow_exponent(b));
-    case Op::IntDiv: return yices_idiv(a, b);
-    case Op::Concat: return yices_bvconcat2(a, b);
-    case Op::BVAnd: return yices_bvand2(a, b);
-    case Op::BVOr: return yices_bvor2(a, b);
-    case Op::BVXor: return yices_bvxor2(a, b);
-    case Op::BVNand: return yices_bvnand(a, b);
-    case Op::BVNor: return yices_bvnor(a, b);
-    case Op::BVXnor: return yices_bvxnor(a, b);
-    case Op::BVAdd: return yices_bvadd(a, b);
-    case Op::BVSub: return yices_bvsub(a, b);
-    case Op::BVMul: return yices_bvmul(a, b);
-    case Op::BVUdiv: return yices_bvdiv(a, b);
-    case Op::BVSdiv: return yices_bvsdiv(a, b);
-    case Op::BVUrem: return yices_bvrem(a, b);
-    case Op::BVSrem: return yices_bvsrem(a, b);
-    case Op::BVSmod: return yices_bvsmod(a, b);
-    case Op::BVShl: return yices_bvshl(a, b);
-    case Op::BVAshr: return yices_bvashr(a, b);
-    case Op::BVLshr: return yices_bvlshr(a, b);
-    case Op::BVComp: return ext_yices_bvcomp(a, b);
-    case Op::BVUlt: return yices_bvlt_atom(a, b);
-    case Op::BVUle: return yices_bvle_atom(a, b);
-    case Op::BVUgt: return yices_bvgt_atom(a, b);
-    case Op::BVUge: return yices_bvge_atom(a, b);
-    case Op::BVSlt: return yices_bvslt_atom(a, b);
-    case Op::BVSle: return yices_bvsle_atom(a, b);
-    case Op::BVSgt: return yices_bvsgt_atom(a, b);
-    case Op::BVSge: return yices_bvsge_atom(a, b);
-    case Op::Select: return ext_yices_select(a, b);
+    case Plus: return yices_add(a, b);
+    case Minus: return yices_sub(a, b);
+    case Mult: return yices_mul(a, b);
+    case Div: return yices_division(a, b);
+    case Lt: return yices_arith_lt_atom(a, b);
+    case Le: return yices_arith_leq_atom(a, b);
+    case Gt: return yices_arith_gt_atom(a, b);
+    case Ge: return yices_arith_geq_atom(a, b);
+    case Mod: return yices_imod(a, b);
+    case Pow: return yices_power(a, pow_exponent(b));
+    case IntDiv: return yices_idiv(a, b);
+    case Concat: return yices_bvconcat2(a, b);
+    case BVAnd: return yices_bvand2(a, b);
+    case BVOr: return yices_bvor2(a, b);
+    case BVXor: return yices_bvxor2(a, b);
+    case BVNand: return yices_bvnand(a, b);
+    case BVNor: return yices_bvnor(a, b);
+    case BVXnor: return yices_bvxnor(a, b);
+    case BVAdd: return yices_bvadd(a, b);
+    case BVSub: return yices_bvsub(a, b);
+    case BVMul: return yices_bvmul(a, b);
+    case BVUdiv: return yices_bvdiv(a, b);
+    case BVSdiv: return yices_bvsdiv(a, b);
+    case BVUrem: return yices_bvrem(a, b);
+    case BVSrem: return yices_bvsrem(a, b);
+    case BVSmod: return yices_bvsmod(a, b);
+    case BVShl: return yices_bvshl(a, b);
+    case BVAshr: return yices_bvashr(a, b);
+    case BVLshr: return yices_bvlshr(a, b);
+    case BVComp: return ext_yices_bvcomp(a, b);
+    case BVUlt: return yices_bvlt_atom(a, b);
+    case BVUle: return yices_bvle_atom(a, b);
+    case BVUgt: return yices_bvgt_atom(a, b);
+    case BVUge: return yices_bvge_atom(a, b);
+    case BVSlt: return yices_bvslt_atom(a, b);
+    case BVSle: return yices_bvsle_atom(a, b);
+    case BVSgt: return yices_bvsgt_atom(a, b);
+    case BVSge: return yices_bvsge_atom(a, b);
+    case Select: return ext_yices_select(a, b);
     default: throw_unsupported(op, 2);
   }
 }
@@ -317,33 +319,34 @@ Term variadic_term(const Op & op, std::vector<term_t> & args)
   const std::uint32_t n = backend::narrow_num_args(args.size());
   term_t * a = args.data();
   term_t res;
+  using enum Op::Kind;
   switch (op.kind())
   {
-    case Op::And:
+    case And:
       res = n == 3 ? yices_and3(args[0], args[1], args[2]) : yices_and(n, a);
       break;
-    case Op::Or:
+    case Or:
       res = n == 3 ? yices_or3(args[0], args[1], args[2]) : yices_or(n, a);
       break;
-    case Op::Xor:
+    case Xor:
       res = n == 3 ? yices_xor3(args[0], args[1], args[2]) : yices_xor(n, a);
       break;
-    case Op::Distinct: res = yices_distinct(n, a); break;
-    case Op::Plus: res = yices_sum(n, a); break;
-    case Op::Mult: res = yices_product(n, a); break;
-    case Op::BVAnd:
+    case Distinct: res = yices_distinct(n, a); break;
+    case Plus: res = yices_sum(n, a); break;
+    case Mult: res = yices_product(n, a); break;
+    case BVAnd:
       res =
           n == 3 ? yices_bvand3(args[0], args[1], args[2]) : yices_bvand(n, a);
       break;
-    case Op::BVOr:
+    case BVOr:
       res = n == 3 ? yices_bvor3(args[0], args[1], args[2]) : yices_bvor(n, a);
       break;
-    case Op::BVXor:
+    case BVXor:
       res = n == 3 ? ext_yices_bvxor3(args[0], args[1], args[2])
                    : yices_bvxor(n, a);
       break;
-    case Op::BVAdd: res = yices_bvsum(n, a); break;
-    case Op::BVMul: res = yices_bvproduct(n, a); break;
+    case BVAdd: res = yices_bvsum(n, a); break;
+    case BVMul: res = yices_bvproduct(n, a); break;
     default: return nullptr;
   }
   return checked_term(res);

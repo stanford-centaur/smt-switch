@@ -695,27 +695,28 @@ const KindSortInfo & sort_info(Op::Kind kind, const char * caller)
 
 bool check_sorts(SortCheck check, const SortVec & sorts)
 {
+  using enum SortCheck;
   switch (check)
   {
-    case SortCheck::BOOL: return bool_sorts(sorts);
-    case SortCheck::ITE: return check_ite_sorts(sorts);
-    case SortCheck::ARITH_EQUAL: return arith_equal_sorts(sorts);
-    case SortCheck::APPLY: return check_apply_sorts(sorts);
-    case SortCheck::ARITHMETIC: return arithmetic_sorts(sorts);
-    case SortCheck::INT: return int_sorts(sorts);
-    case SortCheck::REAL: return real_sorts(sorts);
-    case SortCheck::BV: return bv_sorts(sorts);
-    case SortCheck::EQ_BV: return eq_bv_sorts(sorts);
-    case SortCheck::STRING: return string_sorts(sorts);
-    case SortCheck::SUBSTR: return check_substr_sorts(sorts);
-    case SortCheck::CHARAT: return check_charat_sorts(sorts);
-    case SortCheck::INDEXOF: return check_indexof_sorts(sorts);
-    case SortCheck::SELECT: return check_select_sorts(sorts);
-    case SortCheck::STORE: return check_store_sorts(sorts);
-    case SortCheck::QUANTIFIER: return check_quantifier_sorts(sorts);
-    case SortCheck::SELECTOR: return check_selector_sorts(sorts);
-    case SortCheck::TESTER: return check_tester_sorts(sorts);
-    case SortCheck::CONSTRUCTOR: return check_constructor_sorts(sorts);
+    case BOOL: return bool_sorts(sorts);
+    case ITE: return check_ite_sorts(sorts);
+    case ARITH_EQUAL: return arith_equal_sorts(sorts);
+    case APPLY: return check_apply_sorts(sorts);
+    case ARITHMETIC: return arithmetic_sorts(sorts);
+    case INT: return int_sorts(sorts);
+    case REAL: return real_sorts(sorts);
+    case BV: return bv_sorts(sorts);
+    case EQ_BV: return eq_bv_sorts(sorts);
+    case STRING: return string_sorts(sorts);
+    case SUBSTR: return check_substr_sorts(sorts);
+    case CHARAT: return check_charat_sorts(sorts);
+    case INDEXOF: return check_indexof_sorts(sorts);
+    case SELECT: return check_select_sorts(sorts);
+    case STORE: return check_store_sorts(sorts);
+    case QUANTIFIER: return check_quantifier_sorts(sorts);
+    case SELECTOR: return check_selector_sorts(sorts);
+    case TESTER: return check_tester_sorts(sorts);
+    case CONSTRUCTOR: return check_constructor_sorts(sorts);
   }
   throw InternalException("check_sortedness got an out-of-range SortCheck");
 }
@@ -725,27 +726,27 @@ Sort compute(SortComputation computation,
              const SolverPtr & solver,
              const SortVec & sorts)
 {
+  using enum SortComputation;
   switch (computation)
   {
-    case SortComputation::BOOL: return bool_sort(op, solver, sorts);
-    case SortComputation::ITE: return ite_sort(op, solver, sorts);
-    case SortComputation::APPLY: return apply_sort(op, solver, sorts);
-    case SortComputation::ARITHMETIC: return arithmetic_sort(op, solver, sorts);
-    case SortComputation::SAME: return same_sort(op, solver, sorts);
-    case SortComputation::REAL: return real_sort(op, solver, sorts);
-    case SortComputation::INT: return int_sort(op, solver, sorts);
-    case SortComputation::CONCAT: return concat_sort(op, solver, sorts);
-    case SortComputation::EXTRACT: return extract_sort(op, solver, sorts);
-    case SortComputation::SINGLE_BIT: return single_bit_sort(op, solver, sorts);
-    case SortComputation::EXTEND: return extend_sort(op, solver, sorts);
-    case SortComputation::REPEAT: return repeat_sort(op, solver, sorts);
-    case SortComputation::INT_TO_BV: return int_to_bv_sort(op, solver, sorts);
-    case SortComputation::STRING: return string_sort(op, solver, sorts);
-    case SortComputation::SELECT: return select_sort(op, solver, sorts);
-    case SortComputation::STORE: return store_sort(op, solver, sorts);
-    case SortComputation::SELECTOR: return selector_sort(op, solver, sorts);
-    case SortComputation::CONSTRUCTOR:
-      return constructor_sort(op, solver, sorts);
+    case BOOL: return bool_sort(op, solver, sorts);
+    case ITE: return ite_sort(op, solver, sorts);
+    case APPLY: return apply_sort(op, solver, sorts);
+    case ARITHMETIC: return arithmetic_sort(op, solver, sorts);
+    case SAME: return same_sort(op, solver, sorts);
+    case REAL: return real_sort(op, solver, sorts);
+    case INT: return int_sort(op, solver, sorts);
+    case CONCAT: return concat_sort(op, solver, sorts);
+    case EXTRACT: return extract_sort(op, solver, sorts);
+    case SINGLE_BIT: return single_bit_sort(op, solver, sorts);
+    case EXTEND: return extend_sort(op, solver, sorts);
+    case REPEAT: return repeat_sort(op, solver, sorts);
+    case INT_TO_BV: return int_to_bv_sort(op, solver, sorts);
+    case STRING: return string_sort(op, solver, sorts);
+    case SELECT: return select_sort(op, solver, sorts);
+    case STORE: return store_sort(op, solver, sorts);
+    case SELECTOR: return selector_sort(op, solver, sorts);
+    case CONSTRUCTOR: return constructor_sort(op, solver, sorts);
   }
   throw InternalException("compute_sort got an out-of-range SortComputation");
 }

@@ -135,22 +135,23 @@ bool GenericSort::compare(const Sort & s) const
     return false;
   }
 
+  using enum SortKind;
   switch (sk)
   {
-    case SortKind::BOOL:
-    case SortKind::INT:
-    case SortKind::REAL:
-    case SortKind::STRING: {
+    case BOOL:
+    case INT:
+    case REAL:
+    case STRING: {
       return true;
     }
-    case SortKind::BV: {
+    case BV: {
       return get_width() == s->get_width();
     }
-    case SortKind::ARRAY: {
+    case ARRAY: {
       return (get_indexsort() == s->get_indexsort())
              && (get_elemsort() == s->get_elemsort());
     }
-    case SortKind::FUNCTION: {
+    case FUNCTION: {
       SortVec domain_sorts = get_domain_sorts();
       SortVec other_domain_sorts = s->get_domain_sorts();
       Sort return_sort = get_codomain_sort();
@@ -172,7 +173,7 @@ bool GenericSort::compare(const Sort & s) const
 
       return true;
     }
-    case SortKind::UNINTERPRETED: {
+    case UNINTERPRETED: {
       // every application of a constructor shares its name, so the
       // parameters tell them apart
       SortVec param_sorts = get_uninterpreted_param_sorts();
@@ -191,20 +192,20 @@ bool GenericSort::compare(const Sort & s) const
       }
       return true;
     }
-    case SortKind::UNINTERPRETED_CONS: {
+    case UNINTERPRETED_CONS: {
       return get_uninterpreted_name() == s->get_uninterpreted_name()
              && get_arity() == s->get_arity();
     }
-    case SortKind::DATATYPE: {
+    case DATATYPE: {
       std::shared_ptr<GenericDatatypeSort> other_type_cast =
           std::dynamic_pointer_cast<GenericDatatypeSort>(s);
       return other_type_cast
              && get_generic_datatype()->get_name()
                     == other_type_cast->to_string();
     }
-    case SortKind::CONSTRUCTOR:
-    case SortKind::SELECTOR:
-    case SortKind::TESTER: {
+    case CONSTRUCTOR:
+    case SELECTOR:
+    case TESTER: {
       // the solver makes these only as DatatypeComponentSort, which
       // compares them itself
       return false;
