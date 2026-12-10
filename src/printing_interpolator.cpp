@@ -9,6 +9,7 @@
 #include "smt-switch/printing_interpolator.h"
 
 #include <cstddef>
+#include <format>
 #include <functional>
 #include <memory>
 #include <ostream>
@@ -136,8 +137,8 @@ Result PrintingInterpolator::print_query(const TermVec & formulae,
         // a MathSAT interpolation group per level; Bitwuzla names every
         // formula, since one asserted last may be reused as a partition
         std::string name =
-            msat ? "g" + std::to_string(k + 1)
-                 : name_prefix + std::to_string(record.num_names++);
+            msat ? std::format("g{}", k + 1)
+                 : std::format("{}{}", name_prefix, record.num_names++);
         out_stream.get() << "(" << smtlib::PUSH_STR << " 1)" << std::endl;
         out_stream.get() << "(" << smtlib::ASSERT_STR << " (! " << formulae[k]
                          << " :"

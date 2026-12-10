@@ -14,6 +14,7 @@
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <format>
 #include <fstream>
 #include <limits>
 #include <memory>
@@ -134,9 +135,11 @@ Z3_ast ext_Z3_mk_real_div(Z3_context c, Z3_ast t1, Z3_ast t2)
   const auto arity = op.arity();
   if (num_args < arity.first || num_args > arity.second)
   {
-    throw IncorrectUsageException("Can't apply " + op.to_string() + " to "
-                                  + std::to_string(num_args)
-                                  + (num_args == 1 ? " term" : " terms"));
+    throw IncorrectUsageException(
+        std::format("Can't apply {} to {} {}",
+                    op.to_string(),
+                    num_args,
+                    num_args == 1 ? "term" : "terms"));
   }
   throw NotImplementedException("Z3 does not support the operator "
                                 + op.to_string());
@@ -623,11 +626,8 @@ Term Z3Solver::make_term(std::int64_t i, const Sort & sort) const
   }
   else
   {
-    std::string msg("Can't create value ");
-    msg += std::to_string(i);
-    msg += " with sort ";
-    msg += sort->to_string();
-    throw IncorrectUsageException(msg);
+    throw IncorrectUsageException(std::format(
+        "Can't create value {} with sort {}", i, sort->to_string()));
   }
 
   return std::make_shared<Z3Term>(ctx, z_term);
@@ -945,8 +945,10 @@ Sort Z3Solver::make_sort(const Sort & sort_con, const SortVec & sorts) const
   if (sorts.size() != arity)
   {
     throw IncorrectUsageException(
-        "Expected " + std::to_string(arity) + " sort arguments to "
-        + sort_con->to_string() + " but got " + std::to_string(sorts.size()));
+        std::format("Expected {} sort arguments to {} but got {}",
+                    arity,
+                    sort_con->to_string(),
+                    sorts.size()));
   }
   std::string text = "(" + smtlib::quote_symbol(zcon->get_uninterpreted_name());
   std::vector<z3::sort> params;
@@ -1043,9 +1045,8 @@ Sort Z3Solver::make_sort(SortKind sk, const SortVec & sorts) const
   }
   else
   {
-    throw IncorrectUsageException("Can't make a sort of kind " + to_string(sk)
-                                  + " from " + std::to_string(sorts.size())
-                                  + " sorts");
+    throw IncorrectUsageException(std::format(
+        "Can't make a sort of kind {} from {} sorts", sk, sorts.size()));
   }
 }
 

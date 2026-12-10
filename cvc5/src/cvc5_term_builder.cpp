@@ -12,6 +12,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <format>
 #include <memory>
 #include <string>
 #include <utility>
@@ -289,9 +290,8 @@ try
   }
   else
   {
-    throw IncorrectUsageException("Can't make a sort of kind " + to_string(sk)
-                                  + " from " + std::to_string(sorts.size())
-                                  + " sorts");
+    throw IncorrectUsageException(std::format(
+        "Can't make a sort of kind {} from {} sorts", sk, sorts.size()));
   }
 }
 catch (cvc5::CVC5ApiException & e)
@@ -313,9 +313,11 @@ Sort Cvc5TermBuilder::make_sort(const Sort & sort_con,
   std::size_t arity = csort_con.getUninterpretedSortConstructorArity();
   if (numsorts != arity)
   {
-    throw IncorrectUsageException("Expected " + std::to_string(arity)
-                                  + " sort arguments to " + csort_con.toString()
-                                  + " but got " + std::to_string(numsorts));
+    throw IncorrectUsageException(
+        std::format("Expected {} sort arguments to {} but got {}",
+                    arity,
+                    csort_con.toString(),
+                    numsorts));
   }
 
   std::vector<cvc5::Sort> csorts;

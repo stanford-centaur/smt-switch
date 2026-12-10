@@ -13,6 +13,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <format>
 #include <limits>
 #include <memory>
 #include <string>
@@ -300,9 +301,11 @@ msat_term make_bv_value(msat_env e,
   const auto arity = op.arity();
   if (num_args < arity.first || num_args > arity.second)
   {
-    throw IncorrectUsageException("Can't apply " + op.to_string() + " to "
-                                  + std::to_string(num_args)
-                                  + (num_args == 1 ? " term" : " terms"));
+    throw IncorrectUsageException(
+        std::format("Can't apply {} to {} {}",
+                    op.to_string(),
+                    num_args,
+                    num_args == 1 ? "term" : "terms"));
   }
   throw NotImplementedException("MathSAT does not support the operator "
                                 + op.to_string());
@@ -352,8 +355,8 @@ msat_term unary_term(msat_env e, const Op & op, msat_term a)
       constexpr std::uint64_t max = std::numeric_limits<std::uint64_t>::max();
       if (count > max / width)
       {
-        throw IncorrectUsageException(op.to_string() + " would be wider than "
-                                      + std::to_string(max) + " bits");
+        throw IncorrectUsageException(
+            std::format("{} would be wider than {} bits", op.to_string(), max));
       }
       // MathSAT has no repeat, so double the copies for each bit of count
       // after the highest and add one more where the bit is set.
@@ -472,8 +475,10 @@ Sort MsatTermBuilder::make_sort(const Sort & sort_con,
   if (sorts.size() != arity)
   {
     throw IncorrectUsageException(
-        "Expected " + std::to_string(arity) + " sort arguments to "
-        + sort_con->to_string() + " but got " + std::to_string(sorts.size()));
+        std::format("Expected {} sort arguments to {} but got {}",
+                    arity,
+                    sort_con->to_string(),
+                    sorts.size()));
   }
   std::vector<msat_type> params;
   params.reserve(sorts.size());
@@ -565,9 +570,8 @@ Sort MsatTermBuilder::make_sort(SortKind sk, const SortVec & sorts) const
   }
   else
   {
-    throw IncorrectUsageException("Can't make a sort of kind " + to_string(sk)
-                                  + " from " + std::to_string(sorts.size())
-                                  + " sorts");
+    throw IncorrectUsageException(std::format(
+        "Can't make a sort of kind {} from {} sorts", sk, sorts.size()));
   }
 }
 
@@ -620,11 +624,8 @@ Term MsatTermBuilder::make_term(std::int64_t i, const Sort & sort) const
   }
   catch (IncorrectUsageException &)
   {
-    std::string msg("Can't create value ");
-    msg += std::to_string(i);
-    msg += " with sort ";
-    msg += sort->to_string();
-    throw IncorrectUsageException(msg);
+    throw IncorrectUsageException(std::format(
+        "Can't create value {} with sort {}", i, sort->to_string()));
   }
 }
 

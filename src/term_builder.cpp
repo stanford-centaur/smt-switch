@@ -10,6 +10,7 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <format>
 #include <iterator>
 #include <memory>
 #include <string>
@@ -152,9 +153,10 @@ Sort AbsTermBuilder::make_datatype_sort(const DatatypeDecl & decl) const
   SortVec datatype_sorts = make_datatype_sorts({ decl });
   if (datatype_sorts.size() != 1)
   {
-    throw SolverException("make_datatype_sorts gave "
-                          + std::to_string(datatype_sorts.size())
-                          + " sorts for one datatype declaration");
+    throw SolverException(
+        std::format("make_datatype_sorts gave {} sorts for one datatype "
+                    "declaration",
+                    datatype_sorts.size()));
   }
   return datatype_sorts[0];
 }
@@ -413,10 +415,11 @@ Term AbsTermBuilder::cast_op(const Op & op, const TermVec & terms) const
     SortVec domain_sorts = funsort->get_domain_sorts();
     if (terms.size() != domain_sorts.size() + 1)
     {
-      throw IncorrectUsageException("Can't apply " + terms[0]->to_string()
-                                    + " of sort " + funsort->to_string()
-                                    + " to " + std::to_string(terms.size() - 1)
-                                    + " arguments");
+      throw IncorrectUsageException(
+          std::format("Can't apply {} of sort {} to {} arguments",
+                      terms[0]->to_string(),
+                      funsort->to_string(),
+                      terms.size() - 1));
     }
     for (std::size_t i = 1; i < terms.size(); ++i)
     {
@@ -452,8 +455,8 @@ Term AbsTermBuilder::make_nary_term(const Op & op, const TermVec & terms) const
   std::size_t size = terms.size();
   if (size < 2)
   {
-    throw IncorrectUsageException("Can't apply " + op.to_string() + " to "
-                                  + std::to_string(size) + " terms.");
+    throw IncorrectUsageException(
+        std::format("Can't apply {} to {} terms.", op.to_string(), size));
   }
   Term res;
   if (op.is_left_assoc())
@@ -494,8 +497,8 @@ Term AbsTermBuilder::make_nary_term(const Op & op, const TermVec & terms) const
     }
     else
     {
-      throw IncorrectUsageException("Can't apply " + op.to_string() + " to "
-                                    + std::to_string(size) + " terms.");
+      throw IncorrectUsageException(
+          std::format("Can't apply {} to {} terms.", op.to_string(), size));
     }
     res = conjuncts.size() == 1 ? conjuncts[0] : make_term(Op::And, conjuncts);
   }

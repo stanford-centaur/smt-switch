@@ -10,6 +10,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <format>
 #include <memory>
 #include <string>
 #include <utility>
@@ -90,8 +91,8 @@ bool LoggingSort::compare(const Sort & s) const
       return other && wrapped_sort == other->wrapped_sort;
     }
   }
-  throw InternalException("LoggingSort comparison got an out-of-range SortKind "
-                          + std::to_string(static_cast<int>(sk)));
+  throw InternalException(std::format(
+      "LoggingSort comparison got an out-of-range SortKind {}", sk));
 }
 
 // dispatched to underlying sort

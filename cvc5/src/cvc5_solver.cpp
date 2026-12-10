@@ -13,7 +13,6 @@
 #include <exception>
 #include <fstream>
 #include <memory>
-#include <sstream>
 #include <string>
 #include <utility>
 #include <vector>
@@ -152,9 +151,7 @@ Result Cvc5Solver::to_result(const cvc5::Result & r)
   }
   else if (r.isUnknown())
   {
-    std::stringstream ss;
-    ss << r.getUnknownExplanation();
-    return Result::unknown(ss.str());
+    return Result::unknown(std::to_string(r.getUnknownExplanation()));
   }
   else
   {

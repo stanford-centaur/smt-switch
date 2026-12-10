@@ -14,6 +14,7 @@
 #include <climits>
 #include <cstddef>
 #include <cstdint>
+#include <format>
 #include <iterator>
 #include <string>
 #include <string_view>
@@ -174,9 +175,10 @@ const KindInfo & info(Op::Kind kind, const char * caller)
   const auto i = static_cast<std::size_t>(kind);
   if (kind == Op::NONE || i >= Op::num_kinds)
   {
-    throw IncorrectUsageException(std::string(caller)
-                                  + " got a kind that is not an operator: "
-                                  + std::to_string(static_cast<int>(kind)));
+    throw IncorrectUsageException(
+        std::format("{} got a kind that is not an operator: {}",
+                    caller,
+                    static_cast<int>(kind)));
   }
   return kind_info[i - 1];
 }
@@ -190,10 +192,12 @@ void check_num_indices(Op::Kind kind, std::uint64_t given)
       (kind == Op::NONE && given == 0) ? 0 : info(kind, "Op").num_indices;
   if (given != expected)
   {
-    throw IncorrectUsageException(to_string(kind) + " takes "
-                                  + std::to_string(expected)
-                                  + (expected == 1 ? " index" : " indices")
-                                  + ", not " + std::to_string(given));
+    throw IncorrectUsageException(
+        std::format("{} takes {} {}, not {}",
+                    kind,
+                    expected,
+                    expected == 1 ? "index" : "indices",
+                    given));
   }
 }
 
@@ -230,7 +234,7 @@ std::uint64_t Op::Indices::operator[](std::size_t i) const
 {
   if (i >= count)
   {
-    throw IncorrectUsageException("Op has no index " + std::to_string(i));
+    throw IncorrectUsageException(std::format("Op has no index {}", i));
   }
   return values[i];
 }
@@ -319,7 +323,7 @@ std::string Op::to_string() const
     res = "(_ " + res;
     for (const auto index : indices)
     {
-      res += " " + std::to_string(index);
+      res += std::format(" {}", index);
     }
     res += ")";
   }

@@ -15,6 +15,7 @@
 #include <cstdint>
 #include <cstring>
 #include <filesystem>
+#include <format>
 #include <fstream>
 #include <iostream>
 #include <memory>
@@ -650,7 +651,7 @@ Term SmtLibReader::register_arg(const std::string & name, const Sort & sort)
   if (id >= tmp_args_[sort].size())
   {
     tmpvar = solver_->make_symbol(
-        def_arg_prefix_ + sort->to_string() + std::to_string(id), sort);
+        std::format("{}{}{}", def_arg_prefix_, sort->to_string(), id), sort);
     tmp_args_[sort].push_back(tmpvar);
   }
   else
@@ -766,7 +767,7 @@ Term SmtLibReader::create_param(const std::string & name, const Sort & sort)
   {
     try
     {
-      param = solver_->make_param(name + "__param_" + std::to_string(id), sort);
+      param = solver_->make_param(std::format("{}__param_{}", name, id), sort);
     }
     // a name already taken is what a fresh one cures; if none does, the
     // solver's own reason is reported

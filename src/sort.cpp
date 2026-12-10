@@ -10,6 +10,7 @@
 
 #include <compare>
 #include <cstddef>
+#include <format>
 #include <memory>
 #include <ostream>
 #include <string>
@@ -40,8 +41,8 @@ std::string to_string(SortKind sk)
     case SortKind::SELECTOR: return "Selector";
     case SortKind::TESTER: return "Tester";
   }
-  throw InternalException("to_string got an out-of-range SortKind "
-                          + std::to_string(static_cast<int>(sk)));
+  throw InternalException(std::format(
+      "to_string got an out-of-range SortKind {}", static_cast<int>(sk)));
 }
 
 std::ostream & operator<<(std::ostream & output, SortKind sk)
@@ -147,7 +148,7 @@ std::string AbsSort::to_string() const
   }
   else if (sk == SortKind::BV)
   {
-    return "(_ BitVec " + std::to_string(get_width()) + ")";
+    return std::format("(_ BitVec {})", get_width());
   }
   else if (sk == SortKind::ARRAY)
   {

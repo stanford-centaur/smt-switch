@@ -15,6 +15,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <format>
 #include <memory>
 #include <string>
 #include <utility>
@@ -125,9 +126,9 @@ std::uint32_t pow_exponent(term_t term)
   }
   if (!fits)
   {
-    throw NotImplementedException(
-        "Yices2 can only raise to a constant integer exponent from 0 to "
-        + std::to_string(UINT32_MAX));
+    throw NotImplementedException(std::format(
+        "Yices2 can only raise to a constant integer exponent from 0 to {}",
+        UINT32_MAX));
   }
   return res;
 }
@@ -142,9 +143,11 @@ std::uint32_t pow_exponent(term_t term)
   const auto arity = op.arity();
   if (num_args < arity.first || num_args > arity.second)
   {
-    throw IncorrectUsageException("Can't apply " + op.to_string() + " to "
-                                  + std::to_string(num_args)
-                                  + (num_args == 1 ? " term" : " terms"));
+    throw IncorrectUsageException(
+        std::format("Can't apply {} to {} {}",
+                    op.to_string(),
+                    num_args,
+                    num_args == 1 ? "term" : "terms"));
   }
   throw NotImplementedException("Yices2 does not support the operator "
                                 + op.to_string());
@@ -379,11 +382,8 @@ Term Yices2TermBuilder::make_term(std::int64_t i, const Sort & sort) const
   }
   else
   {
-    std::string msg("Can't create value ");
-    msg += std::to_string(i);
-    msg += " with sort ";
-    msg += sort->to_string();
-    throw IncorrectUsageException(msg);
+    throw IncorrectUsageException(std::format(
+        "Can't create value {} with sort {}", i, sort->to_string()));
   }
 
   return checked_term(y_term);
@@ -512,8 +512,10 @@ Sort Yices2TermBuilder::make_sort(const Sort & sort_con,
   if (sorts.size() != arity)
   {
     throw IncorrectUsageException(
-        "Expected " + std::to_string(arity) + " sort arguments to "
-        + sort_con->to_string() + " but got " + std::to_string(sorts.size()));
+        std::format("Expected {} sort arguments to {} but got {}",
+                    arity,
+                    sort_con->to_string(),
+                    sorts.size()));
   }
   std::vector<type_t> params;
   for (const Sort & s : sorts)
@@ -623,9 +625,8 @@ Sort Yices2TermBuilder::make_sort(SortKind sk, const SortVec & sorts) const
   }
   else
   {
-    throw IncorrectUsageException("Can't make a sort of kind " + to_string(sk)
-                                  + " from " + std::to_string(sorts.size())
-                                  + " sorts");
+    throw IncorrectUsageException(std::format(
+        "Can't make a sort of kind {} from {} sorts", sk, sorts.size()));
   }
 
   if (yices_error_code() != 0)

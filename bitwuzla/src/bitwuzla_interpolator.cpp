@@ -11,6 +11,7 @@
 
 #include <cstddef>
 #include <exception>
+#include <format>
 #include <fstream>
 #include <iostream>
 #include <memory>
@@ -135,7 +136,7 @@ Result BzlaInterpolator::compute_seq_interpolants(
   {
     // Note: the dumped query will only include the current assertions
     auto filename =
-        dump_queries_prefix + "." + std::to_string(itp_query_count) + ".smt2";
+        std::format("{}.{}.smt2", dump_queries_prefix, itp_query_count);
     std::ofstream out(filename);
     if (!out)
     {

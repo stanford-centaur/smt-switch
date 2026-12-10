@@ -9,6 +9,7 @@
 #include "smt-switch/unsat_core_reducer.h"
 
 #include <cstddef>
+#include <format>
 #include <memory>
 #include <string>
 #include <unordered_map>
@@ -317,9 +318,8 @@ Term UnsatCoreReducer::label(const Term & t)
     {
       try
       {
-        l = reducer_->make_symbol(
-            "assump_" + std::to_string(t->hash()) + "_" + std::to_string(i),
-            reducer_->make_sort(SortKind::BOOL));
+        l = reducer_->make_symbol(std::format("assump_{}_{}", t->hash(), i),
+                                  reducer_->make_sort(SortKind::BOOL));
         break;
       }
       catch (IncorrectUsageException &)

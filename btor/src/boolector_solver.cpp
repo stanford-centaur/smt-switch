@@ -19,6 +19,7 @@ extern "C" {
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
+#include <format>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -54,9 +55,11 @@ namespace {
   const auto arity = op.arity();
   if (num_args < arity.first || num_args > arity.second)
   {
-    throw IncorrectUsageException("Can't apply " + op.to_string() + " to "
-                                  + std::to_string(num_args)
-                                  + (num_args == 1 ? " term" : " terms"));
+    throw IncorrectUsageException(
+        std::format("Can't apply {} to {} {}",
+                    op.to_string(),
+                    num_args,
+                    num_args == 1 ? "term" : "terms"));
   }
   throw NotImplementedException("Boolector does not support the operator "
                                 + op.to_string());
@@ -696,9 +699,8 @@ Sort BoolectorSolver::make_sort(SortKind sk, const SortVec & sorts) const
   }
   else
   {
-    throw IncorrectUsageException("Can't make a sort of kind " + to_string(sk)
-                                  + " from " + std::to_string(sorts.size())
-                                  + " sorts");
+    throw IncorrectUsageException(std::format(
+        "Can't make a sort of kind {} from {} sorts", sk, sorts.size()));
   }
 }
 

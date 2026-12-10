@@ -13,6 +13,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <format>
 #include <memory>
 #include <string>
 #include <utility>
@@ -234,7 +235,8 @@ Op::Kind to_op_kind(cvc5::Kind kind)
       || op_kind_table.op_kinds[static_cast<std::size_t>(i)] == Op::NONE)
   {
     throw NotImplementedException(
-        "smt-switch has no operator for the cvc5 Kind " + std::to_string(kind));
+        std::format("smt-switch has no operator for the cvc5 Kind {}",
+                    std::to_string(kind)));
   }
   return op_kind_table.op_kinds[static_cast<std::size_t>(i)];
 }
@@ -246,8 +248,8 @@ cvc5::Kind to_cvc5_kind(Op::Kind k)
 {
   if (k == Op::NONE || k >= Op::num_kinds)
   {
-    throw IncorrectUsageException("cvc5 has no kind for the operator kind "
-                                  + std::to_string(static_cast<int>(k)));
+    throw IncorrectUsageException(
+        std::format("cvc5 has no kind for the operator kind {}", k));
   }
   return kind_pairs[static_cast<std::size_t>(k) - 1].second;
 }
@@ -349,10 +351,11 @@ Op Cvc5Term::get_op() const
   catch (const IncorrectUsageException &)
   {
   }
-  throw NotImplementedException("smt-switch has no operator for the cvc5 Kind "
-                                + std::to_string(cvc5_kind) + " with "
-                                + std::to_string(num_indices)
-                                + (num_indices == 1 ? " index" : " indices"));
+  throw NotImplementedException(
+      std::format("smt-switch has no operator for the cvc5 Kind {} with {} {}",
+                  std::to_string(cvc5_kind),
+                  num_indices,
+                  num_indices == 1 ? "index" : "indices"));
 }
 
 Sort Cvc5Term::get_sort() const
