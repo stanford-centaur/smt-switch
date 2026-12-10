@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <compare>
 #include <cstddef>
+#include <functional>
 #include <memory>
 #include <string>
 #include <tuple>
@@ -26,14 +27,9 @@ namespace {
 // A selector of a declaration compares by its name and sort. A self
 // selector's sort is null there, as make_sort gives the datatype's sort only
 // to the copy the datatype sort keeps, so it never changes once added.
-bool selector_equal(const SelectorComponents & a, const SelectorComponents & b)
+auto selector_key(const SelectorComponents & s)
 {
-  return std::tie(a.name, a.sort) == std::tie(b.name, b.sort);
-}
-
-bool selector_less(const SelectorComponents & a, const SelectorComponents & b)
-{
-  return std::tie(a.name, a.sort) < std::tie(b.name, b.sort);
+  return std::tie(s.name, s.sort);
 }
 
 }  // namespace
@@ -73,11 +69,11 @@ bool GenericDatatypeConstructorDecl::compare(
 {
   auto other = std::dynamic_pointer_cast<GenericDatatypeConstructorDecl>(d);
   return other && cons_name == other->cons_name
-         && std::equal(selector_vector.begin(),
-                       selector_vector.end(),
-                       other->selector_vector.begin(),
-                       other->selector_vector.end(),
-                       selector_equal);
+         && std::ranges::equal(selector_vector,
+                               other->selector_vector,
+                               {},
+                               selector_key,
+                               selector_key);
 }
 
 bool GenericDatatypeConstructorDecl::less(
@@ -88,11 +84,8 @@ bool GenericDatatypeConstructorDecl::less(
   {
     return cons_name < other->cons_name;
   }
-  return std::lexicographical_compare(selector_vector.begin(),
-                                      selector_vector.end(),
-                                      other->selector_vector.begin(),
-                                      other->selector_vector.end(),
-                                      selector_less);
+  return std::ranges::lexicographical_compare(
+      selector_vector, other->selector_vector, {}, selector_key, selector_key);
 }
 
 void GenericDatatypeConstructorDecl::add_new_selector(
@@ -230,11 +223,10 @@ void GenericDatatype::add_constructor(
 {
   // Constructor names are unique within a datatype, and two declarations of
   // one name can differ in their selectors, so the names are compared.
-  if (std::any_of(cons_decl_vector.begin(),
-                  cons_decl_vector.end(),
-                  [&dt_cons_decl](const DatatypeConstructorDecl & c) {
-                    return c->get_name() == dt_cons_decl->get_name();
-                  }))
+  if (std::ranges::find(cons_decl_vector,
+                        dt_cons_decl->get_name(),
+                        &AbsDatatypeConstructorDecl::get_name)
+      != cons_decl_vector.end())
   {
     throw SolverException("Can't add constructor. It already has been added!");
   }

@@ -535,8 +535,7 @@ Term SmtLibReader::apply_op(const Op & op, TermVec args) const
           || (!strict_
               && (op.kind() == Op::Equal || op.kind() == Op::Distinct)))
       && (op.kind() == Op::Div
-          || std::any_of(
-              args.begin(), args.end(), has_sort_kind(SortKind::REAL))))
+          || std::ranges::any_of(args, has_sort_kind(SortKind::REAL))))
   {
     for (Term & arg : args)
     {

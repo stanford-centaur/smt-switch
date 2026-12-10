@@ -386,7 +386,7 @@ std::vector<std::uint32_t> value_words(const std::string & val,
 /* Whether s is a non-empty string of decimal digits */
 bool is_decimal_numeral(const std::string & s)
 {
-  return !s.empty() && std::all_of(s.begin(), s.end(), is_decimal_digit);
+  return !s.empty() && std::ranges::all_of(s, is_decimal_digit);
 }
 
 /* Whether val is a number a value of sort kind sk, INT or REAL, can be
