@@ -463,10 +463,13 @@ Term Yices2Solver::get_value(const Term & t) const
     if (value == NULL_TERM)
     {
       // the model declines some terms, one containing a lambda among them,
-      // and a term built from NULL_TERM only fails later and further away
-      throw NotImplementedException("Yices2 cannot evaluate "
-                                    + yterm->to_string()
-                                    + " in a model: " + get_yices2_error());
+      // and a term built from NULL_TERM only fails later and further away;
+      // the error is read before printing the term, which calls Yices too
+      const std::string error = get_yices2_error();
+      throw NotImplementedException(
+          std::format("Yices2 cannot evaluate {} in a model: {}",
+                      yterm->to_string(),
+                      error));
     }
     res = std::make_shared<Yices2Term>(value);
   }
