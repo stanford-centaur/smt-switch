@@ -15,6 +15,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <format>
 #include <functional>
 #include <memory>
 #include <optional>
@@ -136,8 +137,8 @@ Op::Kind to_op_kind(bitwuzla::Kind kind)
   if (i >= num_kinds || kind_tables.op_kinds[i] == Op::NONE)
   {
     throw NotImplementedException(
-        "smt-switch has no operator for the Bitwuzla kind "
-        + std::to_string(kind));
+        std::format("smt-switch has no operator for the Bitwuzla kind {}",
+                    std::to_string(kind)));
   }
   return kind_tables.op_kinds[i];
 }
@@ -150,8 +151,8 @@ bitwuzla::Kind to_bitwuzla_kind(Op::Kind k)
 {
   if (k == Op::NONE || k >= Op::num_kinds)
   {
-    throw IncorrectUsageException("Can't make a term with the operator kind "
-                                  + std::to_string(static_cast<int>(k)));
+    throw IncorrectUsageException(
+        std::format("Can't make a term with the operator kind {}", k));
   }
   if (!kind_tables.supported[k])
   {
@@ -226,10 +227,11 @@ Op BzlaTerm::get_op() const
   catch (const IncorrectUsageException &)
   {
   }
-  throw NotImplementedException(
-      "smt-switch has no operator for the Bitwuzla kind "
-      + std::to_string(bkind) + " with " + std::to_string(indices.size())
-      + (indices.size() == 1 ? " index" : " indices"));
+  throw NotImplementedException(std::format(
+      "smt-switch has no operator for the Bitwuzla kind {} with {} {}",
+      std::to_string(bkind),
+      indices.size(),
+      indices.size() == 1 ? "index" : "indices"));
 }
 
 Sort BzlaTerm::get_sort() const

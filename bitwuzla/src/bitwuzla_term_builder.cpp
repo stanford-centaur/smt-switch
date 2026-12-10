@@ -13,6 +13,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <format>
 #include <memory>
 #include <string>
 #include <unordered_map>
@@ -91,8 +92,10 @@ Sort BzlaTermBuilder::make_sort(const Sort & sort_con,
   if (sorts.size() != arity)
   {
     throw IncorrectUsageException(
-        "Expected " + std::to_string(arity) + " sort arguments to "
-        + sort_con->to_string() + " but got " + std::to_string(sorts.size()));
+        std::format("Expected {} sort arguments to {} but got {}",
+                    arity,
+                    sort_con->to_string(),
+                    sorts.size()));
   }
   // Bitwuzla prints a sort's symbol as is, so it is the applied sort's
   // SMT-LIB text
@@ -177,9 +180,8 @@ Sort BzlaTermBuilder::make_sort(SortKind sk, const SortVec & sorts) const
   }
   else
   {
-    throw IncorrectUsageException("Can't make a sort of kind " + to_string(sk)
-                                  + " from " + std::to_string(sorts.size())
-                                  + " sorts");
+    throw IncorrectUsageException(std::format(
+        "Can't make a sort of kind {} from {} sorts", sk, sorts.size()));
   }
 }
 
@@ -206,8 +208,8 @@ try
   }
   if (sk != SortKind::BV)
   {
-    throw IncorrectUsageException("Can't create value " + std::to_string(i)
-                                  + " with sort " + sort->to_string());
+    throw IncorrectUsageException(std::format(
+        "Can't create value {} with sort {}", i, sort->to_string()));
   }
 
   return std::make_shared<BzlaTerm>(tm,

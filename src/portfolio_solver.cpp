@@ -18,6 +18,7 @@
 #include <cstdio>
 #include <cstring>
 #include <exception>
+#include <format>
 #include <iostream>
 #include <memory>
 #include <string>
@@ -147,8 +148,9 @@ std::string failure(const Worker & worker)
   // Not const: macOS's wait macros read the status through an int *.
   else if (int status = worker.process.status(); WIFSIGNALED(status))
   {
-    reason = "terminated by signal " + std::to_string(WTERMSIG(status)) + " ("
-             + strsignal(WTERMSIG(status)) + ")";
+    reason = std::format("terminated by signal {} ({})",
+                         WTERMSIG(status),
+                         strsignal(WTERMSIG(status)));
   }
   else
   {

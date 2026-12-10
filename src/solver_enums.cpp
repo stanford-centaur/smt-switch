@@ -7,6 +7,7 @@
  */
 #include "smt-switch/solver_enums.h"
 
+#include <format>
 #include <sstream>
 #include <string>
 
@@ -28,7 +29,8 @@ std::ostream & operator<<(std::ostream & o, Kind kind)
     case YICES2: return o << "YICES2";
     case Z3: return o << "Z3";
   }
-  throw InternalException("Unknown solver kind: " + std::to_string(kind));
+  throw InternalException(
+      std::format("Unknown solver kind: {}", static_cast<int>(kind)));
 }
 
 std::string to_string(Kind kind)
@@ -51,7 +53,8 @@ solvers::Kind solver_kind(Kind kind)
     case MSAT: return solvers::MSAT;
     case YICES2: return solvers::YICES2;
   }
-  throw InternalException("Unknown interpolator kind: " + std::to_string(kind));
+  throw InternalException(
+      std::format("Unknown interpolator kind: {}", static_cast<int>(kind)));
 }
 
 std::ostream & operator<<(std::ostream & o, Kind kind)

@@ -19,6 +19,7 @@
 #include <csignal>
 #include <cstddef>
 #include <cstdint>
+#include <format>
 #include <fstream>
 #include <memory>
 #include <ratio>
@@ -139,9 +140,8 @@ Term term_from_yval(const Yices2Solver & solver,
       }
       if (den != 1)
       {
-        throw NotImplementedException(
-            "Yices2 gave the non-integer array model value "
-            + std::to_string(num) + "/" + std::to_string(den));
+        throw NotImplementedException(std::format(
+            "Yices2 gave the non-integer array model value {}/{}", num, den));
       }
       return solver.make_term(std::to_string(num), sort, 10);
     }
@@ -154,8 +154,9 @@ Term term_from_yval(const Yices2Solver & solver,
     case YVAL_MAPPING: break;
   }
   throw NotImplementedException(
-      "Yices2 gave an array model node of tag " + std::to_string(node.node_tag)
-      + ", which this backend cannot turn back into a term");
+      std::format("Yices2 gave an array model node of tag {}, which this "
+                  "backend cannot turn back into a term",
+                  static_cast<int>(node.node_tag)));
 }
 
 }  // namespace

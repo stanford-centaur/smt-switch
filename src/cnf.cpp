@@ -8,6 +8,7 @@
 #include "smt-switch/cnf.h"
 
 #include <cstddef>
+#include <format>
 #include <map>
 #include <memory>
 #include <string>
@@ -234,7 +235,7 @@ class TseitinTraversal : public IdentityWalker
       {
         try
         {
-          return solver_->make_symbol("tseitin_to_cnf_" + std::to_string(pt),
+          return solver_->make_symbol(std::format("tseitin_to_cnf_{}", pt),
                                       boolsort_);
         }
         catch (IncorrectUsageException &)

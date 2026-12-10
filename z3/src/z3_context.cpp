@@ -11,6 +11,7 @@
 #include <z3_version.h>
 
 #include <cstddef>
+#include <format>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -230,8 +231,10 @@ void Z3Context::rethrow(const z3::exception & e) const
     case Z3_FILE_ACCESS_ERROR: throw SystemException(e.msg());
     case Z3_DEC_REF_ERROR: throw InternalException(e.msg());
   }
-  throw InternalException("Z3 reported an unknown error code "
-                          + std::to_string(code) + ": " + e.msg());
+  throw InternalException(
+      std::format("Z3 reported an unknown error code {}: {}",
+                  static_cast<int>(code),
+                  e.msg()));
 }
 
 }  // namespace smt

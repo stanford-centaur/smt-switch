@@ -9,6 +9,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <format>
 #include <memory>
 #include <string>
 #include <utility>
@@ -54,7 +55,7 @@ std::string GenericSort::compute_string() const
   }
   else if (get_kind() == SortKind::BV)
   {
-    return "(_ BitVec " + std::to_string(get_width()) + ")";
+    return std::format("(_ BitVec {})", get_width());
   }
   else if (get_kind() == SortKind::INT)
   {
@@ -209,8 +210,8 @@ bool GenericSort::compare(const Sort & s) const
       return false;
     }
   }
-  throw InternalException("GenericSort comparison got an out-of-range SortKind "
-                          + std::to_string(static_cast<int>(sk)));
+  throw InternalException(std::format(
+      "GenericSort comparison got an out-of-range SortKind {}", sk));
 }
 
 std::uint64_t GenericSort::get_width() const
@@ -338,10 +339,11 @@ UninterpretedGenericSort::UninterpretedGenericSort(Sort sort_cons,
   // would hide both the name and the parameters.
   if (sort_cons->get_arity() != sorts.size())
   {
-    throw IncorrectUsageException("Sort constructor " + name + " has arity "
-                                  + std::to_string(sort_cons->get_arity())
-                                  + " but was applied to "
-                                  + std::to_string(sorts.size()) + " sorts");
+    throw IncorrectUsageException(std::format(
+        "Sort constructor {} has arity {} but was applied to {} sorts",
+        name,
+        sort_cons->get_arity(),
+        sorts.size()));
   }
 }
 

@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <format>
 #include <functional>
 #include <locale>
 #include <map>
@@ -460,7 +461,7 @@ void benchmark(std::ostream & out,
       std::string fresh;
       do
       {
-        fresh = name + "_" + std::to_string(++k);
+        fresh = std::format("{}_{}", name, ++k);
       } while (sorts.contains(fresh) || datatypes.contains(fresh)
                || declared.contains(fresh));
       renamed.emplace(named[i], fresh);

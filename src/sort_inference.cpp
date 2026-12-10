@@ -13,6 +13,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <format>
 #include <functional>
 #include <iterator>
 #include <limits>
@@ -414,9 +415,10 @@ Sort extract_sort(Op op, const SolverPtr & solver, const SortVec & sorts)
   std::uint64_t width = sorts[0]->get_width();
   if (lower > upper || upper >= width)
   {
-    throw IncorrectUsageException(
-        op.to_string() + " needs width > upper >= lower, but its argument has "
-        + "width " + std::to_string(width));
+    throw IncorrectUsageException(std::format(
+        "{} needs width > upper >= lower, but its argument has width {}",
+        op.to_string(),
+        width));
   }
   return solver->make_sort(SortKind::BV, upper - lower + 1);
 }
@@ -428,8 +430,8 @@ Sort concat_sort(Op op, const SolverPtr & solver, const SortVec & sorts)
   std::uint64_t width1 = sorts[1]->get_width();
   if (width1 > max - width0)
   {
-    throw IncorrectUsageException(op.to_string() + " would be wider than "
-                                  + std::to_string(max) + " bits");
+    throw IncorrectUsageException(
+        std::format("{} would be wider than {} bits", op.to_string(), max));
   }
   return solver->make_sort(SortKind::BV, width0 + width1);
 }
@@ -440,8 +442,8 @@ Sort extend_sort(Op op, const SolverPtr & solver, const SortVec & sorts)
   std::uint64_t width = sorts[0]->get_width();
   if (op.indices[0] > max - width)
   {
-    throw IncorrectUsageException(op.to_string() + " would be wider than "
-                                  + std::to_string(max) + " bits");
+    throw IncorrectUsageException(
+        std::format("{} would be wider than {} bits", op.to_string(), max));
   }
   return solver->make_sort(SortKind::BV, op.indices[0] + width);
 }
@@ -452,8 +454,8 @@ Sort repeat_sort(Op op, const SolverPtr & solver, const SortVec & sorts)
   std::uint64_t width = sorts[0]->get_width();
   if (width != 0 && op.indices[0] > max / width)
   {
-    throw IncorrectUsageException(op.to_string() + " would be wider than "
-                                  + std::to_string(max) + " bits");
+    throw IncorrectUsageException(
+        std::format("{} would be wider than {} bits", op.to_string(), max));
   }
   return solver->make_sort(SortKind::BV, op.indices[0] * width);
 }
@@ -683,9 +685,10 @@ const KindSortInfo & sort_info(Op::Kind kind, const char * caller)
   auto i = static_cast<std::size_t>(kind);
   if (kind == Op::NONE || i >= Op::num_kinds)
   {
-    throw IncorrectUsageException(std::string(caller)
-                                  + " got a kind that is not an operator: "
-                                  + std::to_string(static_cast<int>(kind)));
+    throw IncorrectUsageException(
+        std::format("{} got a kind that is not an operator: {}",
+                    caller,
+                    static_cast<int>(kind)));
   }
   return kind_sort_info[i - 1];
 }
@@ -801,8 +804,10 @@ Sort Op::compute_sort(const std::shared_ptr<const AbsSmtSolver> & solver,
   if (sorts.size() < min_arity)
   {
     throw IncorrectUsageException(
-        to_string() + " takes at least " + std::to_string(min_arity)
-        + " arguments, but got " + std::to_string(sorts.size()));
+        std::format("{} takes at least {} arguments, but got {}",
+                    to_string(),
+                    min_arity,
+                    sorts.size()));
   }
   return compute(
       sort_info(kind_, "compute_sort").computation, *this, solver, sorts);

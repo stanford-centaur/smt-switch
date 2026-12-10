@@ -10,6 +10,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <format>
 #include <string>
 
 #include "smt-switch/datatype.h"
@@ -24,10 +25,11 @@ std::uint32_t narrow_index(const Op & op, std::uint64_t idx)
 {
   if (!fits_in<std::uint32_t>(idx))
   {
-    throw IncorrectUsageException("Index " + std::to_string(idx) + " of "
-                                  + op.to_string()
-                                  + " does not fit in the 32 bits this solver "
-                                    "accepts");
+    throw IncorrectUsageException(
+        std::format("Index {} of {} does not fit in the 32 bits this solver "
+                    "accepts",
+                    idx,
+                    op.to_string()));
   }
   return static_cast<std::uint32_t>(idx);
 }

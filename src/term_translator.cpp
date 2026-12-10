@@ -12,6 +12,7 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <format>
 #include <iterator>
 #include <memory>
 #include <sstream>
@@ -235,10 +236,11 @@ Sort TermTranslator::uninterpreted_sort(const std::string & name,
   }
   if (it->second->get_arity() != arity)
   {
-    throw IncorrectUsageException("Sort " + name
-                                  + " was transferred with arity "
-                                  + std::to_string(it->second->get_arity())
-                                  + ", not " + std::to_string(arity));
+    throw IncorrectUsageException(
+        std::format("Sort {} was transferred with arity {}, not {}",
+                    name,
+                    it->second->get_arity(),
+                    arity));
   }
   // cache hit
   return it->second;

@@ -20,6 +20,7 @@ extern "C" {
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
+#include <format>
 #include <functional>
 #include <memory>
 #include <string>
@@ -73,8 +74,8 @@ Op::Kind op_kind_of(BtorNodeKind k)
     case BTOR_PROXY_NODE:
     case BTOR_NUM_OPS_NODE: break;
   }
-  throw InternalException("Boolector gave a term of node kind "
-                          + std::to_string(k));
+  throw InternalException(std::format("Boolector gave a term of node kind {}",
+                                      static_cast<int>(k)));
 }
 
 /** Returns the bits of a constant, most significant first */

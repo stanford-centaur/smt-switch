@@ -12,6 +12,7 @@
 #include <yices.h>
 
 #include <cstdint>
+#include <format>
 #include <memory>
 #include <string>
 #include <vector>
@@ -286,9 +287,9 @@ Op Yices2Term::get_op() const
     // reported for a term that is not valid, which this one is
     case YICES_CONSTRUCTOR_ERROR: Yices2InstanceRef::throw_error();
   }
-  throw InternalException(
-      "smt-switch has no operator for the Yices2 term constructor "
-      + std::to_string(static_cast<int>(tc)));
+  throw InternalException(std::format(
+      "smt-switch has no operator for the Yices2 term constructor {}",
+      static_cast<int>(tc)));
 }
 
 Sort Yices2Term::get_sort() const

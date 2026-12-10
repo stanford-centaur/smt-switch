@@ -15,6 +15,7 @@
 #include <cctype>
 #include <cstddef>
 #include <cstdint>
+#include <format>
 #include <limits>
 #include <string>
 #include <vector>
@@ -177,8 +178,8 @@ std::int64_t low_64_bits_signed(const std::string & bits, const std::string & s)
 IncorrectUsageException not_a_numeral(const std::string & val,
                                       std::uint64_t base)
 {
-  return IncorrectUsageException("Value " + val + " is not a base-"
-                                 + std::to_string(base) + " numeral");
+  return IncorrectUsageException(
+      std::format("Value {} is not a base-{} numeral", val, base));
 }
 
 /* The value of c as a digit of a numeral in a base up to 36: 0 to 9,
@@ -237,8 +238,8 @@ std::vector<std::uint32_t> value_words(const std::string & val,
 {
   if (base < 2 || base > 36)
   {
-    throw IncorrectUsageException("Only accepted bases are 2 to 36, but got "
-                                  + std::to_string(base));
+    throw IncorrectUsageException(
+        std::format("Only accepted bases are 2 to 36, but got {}", base));
   }
   bool negative = val.starts_with('-');
   std::string::size_type first = negative || val.starts_with('+') ? 1 : 0;
@@ -359,8 +360,8 @@ std::vector<std::uint32_t> value_words(const std::string & val,
               || std::count(words.begin(), words.end() - 1, 0u)
                      != static_cast<std::ptrdiff_t>(words.size() - 1))))
   {
-    throw IncorrectUsageException("Value " + val + " does not fit in "
-                                  + std::to_string(width) + " bits");
+    throw IncorrectUsageException(
+        std::format("Value {} does not fit in {} bits", val, width));
   }
   // as many words as width bits take
   words.resize((width + 31) / 32, 0);
@@ -497,8 +498,8 @@ std::string AbsTermBuilder::arith_value_to_decimal(SortKind sk,
   }
   if (base < 2 || base > 36)
   {
-    throw IncorrectUsageException("Only accepted bases are 2 to 36, but got "
-                                  + std::to_string(base));
+    throw IncorrectUsageException(
+        std::format("Only accepted bases are 2 to 36, but got {}", base));
   }
   unsigned b = static_cast<unsigned>(base);
   std::string::size_type separator =
@@ -533,9 +534,8 @@ std::string AbsTermBuilder::arith_value_to_decimal(SortKind sk,
   }
   if (decimal.empty())
   {
-    throw IncorrectUsageException("Value " + val + " is not a base-"
-                                  + std::to_string(base) + " number of sort "
-                                  + to_string(sk));
+    throw IncorrectUsageException(std::format(
+        "Value {} is not a base-{} number of sort {}", val, base, sk));
   }
   return negative ? "-" + decimal : decimal;
 }

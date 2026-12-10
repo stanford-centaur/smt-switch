@@ -8,6 +8,7 @@
  */
 #include "smt-switch/result.h"
 
+#include <format>
 #include <string>
 #include <utility>
 
@@ -56,8 +57,9 @@ std::string Result::to_string() const
     case Kind::Unknown: return "unknown";
     case Kind::Null: break;
   }
-  throw InternalException("Result::to_string got a Result with no name: "
-                          + std::to_string(static_cast<int>(kind_)));
+  throw InternalException(
+      std::format("Result::to_string got a Result with no name: {}",
+                  static_cast<int>(kind_)));
 }
 
 std::ostream & operator<<(std::ostream & output, const Result & r)

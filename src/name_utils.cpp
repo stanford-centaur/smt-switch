@@ -8,6 +8,7 @@
 #include "smt-switch/name_utils.h"
 
 #include <cstdint>
+#include <format>
 #include <string>
 #include <string_view>
 
@@ -26,7 +27,7 @@ constexpr std::string_view INTERNAL_NAME_PREFIX = "smt_switch_internal_";
 
 std::string internal_name(const std::string & kind, std::uint64_t index)
 {
-  return std::string(INTERNAL_NAME_PREFIX) + kind + "_" + std::to_string(index);
+  return std::format("{}{}_{}", INTERNAL_NAME_PREFIX, kind, index);
 }
 
 void check_internal_name(const std::string & name)

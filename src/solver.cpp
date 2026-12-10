@@ -10,6 +10,7 @@
 #include "smt-switch/solver.h"
 
 #include <cstdint>
+#include <format>
 #include <list>
 #include <string>
 #include <unordered_map>
@@ -86,9 +87,8 @@ void AbsSmtSolver::pop(std::uint64_t num)
 {
   if (num > get_context_level())
   {
-    throw IncorrectUsageException("Can't pop " + std::to_string(num)
-                                  + " contexts at context level "
-                                  + std::to_string(get_context_level()));
+    throw IncorrectUsageException(std::format(
+        "Can't pop {} contexts at context level {}", num, get_context_level()));
   }
   do_pop(num);
   context_level -= num;

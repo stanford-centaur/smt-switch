@@ -30,6 +30,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <exception>
+#include <format>
 #include <fstream>
 #include <iterator>
 #include <limits>
@@ -542,10 +543,12 @@ void GenericSolver::await_response(
                       .count();
       if (left <= 0)
       {
-        throw SolverException("The solver binary at " + path
-                              + " did not respond within "
-                              + std::to_string(response_timeout.count())
-                              + " ms to the command: " + cmd);
+        throw SolverException(std::format(
+            "The solver binary at {} did not respond within {} ms to the "
+            "command: {}",
+            path,
+            response_timeout.count(),
+            cmd));
       }
       // poll() takes an int, so a distant deadline is waited out in slices
       timeout_ms = backend::fits_in<int>(left)
@@ -1141,8 +1144,8 @@ Sort GenericSolver::make_sort(const SortKind sk, std::uint64_t size) const
 {
   if (sk != SortKind::BV)
   {
-    throw IncorrectUsageException("Can't create sort from " + to_string(sk)
-                                  + " and " + std::to_string(size));
+    throw IncorrectUsageException(
+        std::format("Can't create sort from {} and {}", sk, size));
   }
   // create the sort
   Sort sort = std::make_shared<BVGenericSort>(size);
