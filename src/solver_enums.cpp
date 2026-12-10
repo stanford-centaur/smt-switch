@@ -69,3 +69,32 @@ std::string to_string(Kind kind)
 }  // namespace interpolators
 
 }  // namespace smt
+
+namespace std {
+
+string formatter<smt::solvers::Kind>::name_or_number(smt::solvers::Kind kind)
+{
+  try
+  {
+    return smt::solvers::to_string(kind);
+  }
+  catch (const smt::InternalException &)
+  {
+    return to_string(static_cast<int>(kind));
+  }
+}
+
+string formatter<smt::interpolators::Kind>::name_or_number(
+    smt::interpolators::Kind kind)
+{
+  try
+  {
+    return smt::interpolators::to_string(kind);
+  }
+  catch (const smt::InternalException &)
+  {
+    return to_string(static_cast<int>(kind));
+  }
+}
+
+}  // namespace std

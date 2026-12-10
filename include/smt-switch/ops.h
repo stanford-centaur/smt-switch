@@ -21,6 +21,14 @@
 #include <string>
 #include <utility>
 
+#if __has_include(<version>)
+#include <version>
+#ifdef __cpp_lib_format
+#include <format>
+#include <string_view>
+#endif
+#endif
+
 #include "smt-switch/smt_defs.h"
 
 namespace smt {
@@ -312,6 +320,22 @@ struct hash<smt::Op>
 {
   std::size_t operator()(smt::Op o) const;
 };
+
+#ifdef __cpp_lib_format
+/** Formats an operator kind as its name, or as its number if it has none */
+template <>
+struct formatter<smt::Op::Kind> : formatter<string_view>
+{
+  template <class FormatContext>
+  auto format(smt::Op::Kind kind, FormatContext & ctx) const
+  {
+    return formatter<string_view>::format(name_or_number(kind), ctx);
+  }
+
+ private:
+  static string name_or_number(smt::Op::Kind kind);
+};
+#endif
 }  // namespace std
 
 #endif  // SMT_SWITCH_OPS_H
