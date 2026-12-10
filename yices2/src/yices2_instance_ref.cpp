@@ -107,7 +107,7 @@ bool Yices2InstanceRef::is_function(term_t t)
 {
   State & s = state();
   std::lock_guard<std::mutex> lock(s.mutex);
-  return s.records.functions.count(t) != 0;
+  return s.records.functions.contains(t);
 }
 
 void Yices2InstanceRef::add_constructor(std::int32_t id,
@@ -180,7 +180,7 @@ void Yices2InstanceRef::throw_error()
   yices_free_string(reason);
   yices_clear_error();
   // Yices2 ends a few of its error messages with a newline.
-  if (!msg.empty() && msg.back() == '\n')
+  if (msg.ends_with('\n'))
   {
     msg.pop_back();
   }

@@ -22,8 +22,7 @@ void TermHashTable::insert(const Term & t) { table[t->hash()].insert(t); }
 bool TermHashTable::contains(const Term & t) const
 {
   std::size_t hashval = t->hash();
-  return (table.find(hashval) != table.end()
-          && table.at(hashval).find(t) != table.at(hashval).end());
+  return table.contains(hashval) && table.at(hashval).contains(t);
 }
 
 bool TermHashTable::lookup(Term & t) const
@@ -48,8 +47,7 @@ bool TermHashTable::lookup(Term & t) const
 void TermHashTable::erase(const Term & t)
 {
   std::size_t hashval = t->hash();
-  if (table.find(hashval) != table.end()
-      && table[hashval].find(t) != table[hashval].end())
+  if (table.contains(hashval) && table[hashval].contains(t))
   {
     table[hashval].erase(t);
   }

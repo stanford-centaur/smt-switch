@@ -592,7 +592,7 @@ void LoggingSolver::get_unsat_assumptions(UnorderedTermSet & out) const
   {
     // these are the terms that were used in check_sat_assuming, and
     // assumption_cache stored a mapping so we can recover the logging term
-    if (assumption_cache->find(c) == assumption_cache->end())
+    if (!assumption_cache->contains(c))
     {
       throw SolverException(
           "Got an element in the unsat core that was not cached from "

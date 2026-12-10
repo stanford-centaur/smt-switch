@@ -55,12 +55,12 @@ void parse_smtlib_int(const std::string & s,
 {
   std::string text = trim_spaces(s);
   negative = false;
-  if (text.size() > 2 && text.substr(0, 2) == "(-" && text.back() == ')')
+  if (text.size() > 2 && text.starts_with("(-") && text.ends_with(')'))
   {
     negative = true;
     text = trim_spaces(text.substr(2, text.size() - 3));
   }
-  else if (!text.empty() && text[0] == '-')
+  else if (text.starts_with('-'))
   {
     negative = true;
     text = text.substr(1);
@@ -240,8 +240,8 @@ std::vector<std::uint32_t> value_words(const std::string & val,
     throw IncorrectUsageException("Only accepted bases are 2 to 36, but got "
                                   + std::to_string(base));
   }
-  bool negative = val.find('-') == 0;
-  std::string::size_type first = negative || val.find('+') == 0 ? 1 : 0;
+  bool negative = val.starts_with('-');
+  std::string::size_type first = negative || val.starts_with('+') ? 1 : 0;
   if (first == val.size())
   {
     throw not_a_numeral(val, base);
@@ -396,7 +396,7 @@ bool is_decimal_numeral(const std::string & s)
  */
 bool is_arith_number(SortKind sk, const std::string & val)
 {
-  std::string magnitude = val.find('-') == 0 ? val.substr(1) : val;
+  std::string magnitude = val.starts_with('-') ? val.substr(1) : val;
   if (is_decimal_numeral(magnitude))
   {
     return true;
@@ -480,8 +480,9 @@ std::string AbsTermBuilder::arith_value_to_decimal(SortKind sk,
                                                    const std::string & val,
                                                    std::uint64_t base)
 {
-  bool negative = val.find('-') == 0;
-  std::string magnitude = negative || val.find('+') == 0 ? val.substr(1) : val;
+  bool negative = val.starts_with('-');
+  std::string magnitude =
+      negative || val.starts_with('+') ? val.substr(1) : val;
   if (base == 10)
   {
     // a second sign is left in, for the check to refuse
@@ -606,7 +607,7 @@ std::string bv_to_bits(const std::string & s)
   const std::string text = trim_spaces(s);
   std::string bits;
   // a binary or hexadecimal literal has at least one digit
-  if (text.size() > 2 && text.substr(0, 2) == "#b")
+  if (text.size() > 2 && text.starts_with("#b"))
   {
     bits = text.substr(2);
     if (bits.find_first_not_of("01") != std::string::npos)
@@ -614,7 +615,7 @@ std::string bv_to_bits(const std::string & s)
       throw not_a_bv_value(s);
     }
   }
-  else if (text.size() > 2 && text.substr(0, 2) == "#x")
+  else if (text.size() > 2 && text.starts_with("#x"))
   {
     for (char c : text.substr(2))
     {
@@ -629,7 +630,7 @@ std::string bv_to_bits(const std::string & s)
       }
     }
   }
-  else if (text.substr(0, 5) == "(_ bv" && text.back() == ')')
+  else if (text.starts_with("(_ bv") && text.ends_with(')'))
   {
     const std::string body = text.substr(5, text.size() - 6);
     const std::string::size_type space = body.find(' ');

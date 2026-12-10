@@ -96,7 +96,7 @@ msat_type MsatEnv::add_instance(const std::string & name,
 
 bool MsatEnv::is_instance(msat_type t) const
 {
-  return uninterp_sort_info.count(msat_type_id(t)) != 0;
+  return uninterp_sort_info.contains(msat_type_id(t));
 }
 
 std::string MsatEnv::get_instance_name(msat_type t) const

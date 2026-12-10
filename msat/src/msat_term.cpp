@@ -460,7 +460,7 @@ bool MsatTerm::is_value() const
     return false;
   }
   std::string name = decl_name(msat_term_get_decl(term));
-  return name[0] == '@';
+  return name.starts_with('@');
 }
 
 std::string MsatTerm::to_string() const

@@ -66,7 +66,7 @@ Term IdentityWalker::visit(Term & term)
     }
 
     // in preorder if it has not been seen before
-    preorder_ = (visited.find(t) == visited.end());
+    preorder_ = !visited.contains(t);
     // add to visited after determining whether we're in the pre-
     // or post-order
     visited.insert(t);
@@ -128,7 +128,7 @@ VisitResult IdentityWalker::visit_term(Term & term)
 
 bool IdentityWalker::in_cache(const Term & key) const
 {
-  return cache_->find(key) != cache_->end();
+  return cache_->contains(key);
 }
 
 bool IdentityWalker::query_cache(const Term & key, Term & out) const

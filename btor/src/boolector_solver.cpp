@@ -186,14 +186,14 @@ BoolectorSolver::BoolectorSolver()
     std::string text(msg);
     // Boolector ends every abort message with a newline, and its argument
     // checks with a second one.
-    while (!text.empty() && text.back() == '\n')
+    while (text.ends_with('\n'))
     {
       text.pop_back();
     }
     // An abort names the source file it comes from: the API's argument
     // checks are in boolector.c, Boolector's own failures, such as running
     // out of memory, elsewhere.
-    if (text.rfind("[boolector] ", 0) == 0)
+    if (text.starts_with("[boolector] "))
     {
       throw IncorrectUsageException(text);
     }
@@ -324,7 +324,7 @@ void BoolectorSolver::set_logic(const std::string & logic)
     return;
   }
   std::string_view rest = logic;
-  if (rest.substr(0, 3) == "QF_")
+  if (rest.starts_with("QF_"))
   {
     rest.remove_prefix(3);
     for (std::string_view theory : { "A", "UF" })
@@ -713,7 +713,7 @@ Term BoolectorSolver::make_symbol(const std::string & name,
                                   const Sort & sort) const
 {
   // check that name is available, which btor_node_set_symbol below does not
-  if (symbol_table.find(name) != symbol_table.end())
+  if (symbol_table.contains(name))
   {
     throw IncorrectUsageException("Symbol " + name + " has already been used");
   }

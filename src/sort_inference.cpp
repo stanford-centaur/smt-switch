@@ -117,7 +117,7 @@ bool check_one_of_sortkinds(const std::unordered_set<SortKind> & sks,
 {
   for (auto sort : sorts)
   {
-    if (sks.find(sort->get_kind()) == sks.end())
+    if (!sks.contains(sort->get_kind()))
     {
       return false;
     }

@@ -128,9 +128,8 @@ void BzlaSolver::set_bitwuzla_option(bitwuzla::Options & options,
       std::string detail = exception.what();
       // Bitwuzla's argument checks start with "invalid call to '<the
       // function>', ", which says nothing to the caller.
-      const std::string call_prefix = "invalid call to '";
       std::string::size_type call_end = detail.find("', ");
-      if (detail.compare(0, call_prefix.size(), call_prefix) == 0
+      if (detail.starts_with("invalid call to '")
           && call_end != std::string::npos)
       {
         detail.erase(0, call_end + 3);
@@ -156,7 +155,7 @@ void BzlaSolver::check_logic(const std::string & logic)
   // an optional QF_ followed by at least one of A, UF, BV and FPLRA or FP,
   // in that order, as the bitwuzla binary accepts
   std::string_view theories = logic;
-  if (theories.substr(0, 3) == "QF_")
+  if (theories.starts_with("QF_"))
   {
     theories.remove_prefix(3);
   }

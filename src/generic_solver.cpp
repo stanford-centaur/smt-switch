@@ -99,8 +99,7 @@ bool is_white_space(char c)
 // Whether a trimmed response is the binary reporting an error.
 bool is_error_response(const std::string & response)
 {
-  const std::string err_prefix("(error ");
-  return response.compare(0, err_prefix.size(), err_prefix) == 0;
+  return response.starts_with("(error ");
 }
 
 /** The offset just past the s-expression that starts at `i` in `buf`, where
@@ -913,8 +912,7 @@ bool GenericSolver::uses_held_back_sort(const Sort & sort) const
     case SortKind::UNINTERPRETED:
     case SortKind::UNINTERPRETED_CONS:
       // an applied constructor keeps the constructor's name
-      if (pending_sort_names_.find(sort->get_uninterpreted_name())
-          != pending_sort_names_.end())
+      if (pending_sort_names_.contains(sort->get_uninterpreted_name()))
       {
         return true;
       }
@@ -929,8 +927,7 @@ bool GenericSolver::uses_held_back_sort(const Sort & sort) const
     case SortKind::DATATYPE:
       // a datatype whose selectors use a held-back sort is declared after
       // it, so is held back itself
-      return pending_sort_names_.find(sort->to_string())
-             != pending_sort_names_.end();
+      return pending_sort_names_.contains(sort->to_string());
     // an application of a datatype component has the datatype's sort, or
     // takes a term of it, so the term or its child is what is caught
     case SortKind::CONSTRUCTOR:
@@ -965,7 +962,7 @@ std::string GenericSolver::query_text(const Term & term,
   {
     auto [t, children_done] = to_visit.back();
     to_visit.pop_back();
-    bool pending = pending_definitions_.find(t) != pending_definitions_.end();
+    bool pending = pending_definitions_.contains(t);
     if (children_done)
     {
       if (pending)
@@ -981,7 +978,7 @@ std::string GenericSolver::query_text(const Term & term,
     // The model was found before these were declared, so it has nothing
     // to say about them; the binary does not even know them yet.
     std::string unknown;
-    if (pending_symbols_.find(t) != pending_symbols_.end())
+    if (pending_symbols_.contains(t))
     {
       unknown = "the symbol " + t->to_string();
     }
@@ -1106,7 +1103,7 @@ Sort GenericSolver::make_sort(const std::string & name,
 {
   // when creating a new uninterpreted sort, the name
   // must be new.
-  if (name_sort_map.find(name) == name_sort_map.end())
+  if (!name_sort_map.contains(name))
   {
     // create the sort
     Sort sort = std::make_shared<UninterpretedGenericSort>(name, arity);
@@ -1217,8 +1214,7 @@ SortVec GenericSolver::make_datatype_sorts(
       backend::throw_bad_pointer(d);
     }
     auto name = gdt_decl->get_name();
-    if (name_sort_map.find(name) != name_sort_map.end()
-        || !seen_names.insert(name).second)
+    if (name_sort_map.contains(name) || !seen_names.insert(name).second)
     {
       throw IncorrectUsageException("sort name: " + name + " already taken");
     }
@@ -1321,7 +1317,7 @@ void GenericSolver::add_constructor(DatatypeDecl & dt,
   // a sort the datatype was used for holds this same datatype, and the
   // binary has its declaration already
   auto name = gdt_decl->get_name();
-  if (name_sort_map.find(name) != name_sort_map.end())
+  if (name_sort_map.contains(name))
   {
     throw IncorrectUsageException("Datatype " + name
                                   + " cannot change, since the sort name "
@@ -1631,7 +1627,7 @@ Term GenericSolver::make_symbol(const std::string & name,
   backend::check_internal_name(name);
   // Bars only where SMT-LIB needs them, as they do not change the symbol
   std::string quoted_name = smtlib::quote_symbol(name);
-  if (name_term_map.find(quoted_name) != name_term_map.end())
+  if (name_term_map.contains(quoted_name))
   {
     throw IncorrectUsageException("symbol name: " + name + " already taken");
   }

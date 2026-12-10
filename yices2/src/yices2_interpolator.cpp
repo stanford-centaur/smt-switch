@@ -48,7 +48,7 @@ TermVec shared_symbols(const Term & A, const Term & B)
   TermVec shared;
   for (const Term & symbol : symbols_a)
   {
-    if (!symbols_b.count(symbol))
+    if (!symbols_b.contains(symbol))
     {
       continue;
     }
