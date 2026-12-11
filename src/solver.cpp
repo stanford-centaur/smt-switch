@@ -40,8 +40,8 @@ void AbsSmtSolver::assert_formula(const Term & t)
   }
   if (t->get_sort() != make_sort(SortKind::BOOL))
   {
-    throw IncorrectUsageException("Expecting a Boolean assertion but got: "
-                                  + t->to_string());
+    throw IncorrectUsageException(
+        std::format("Expecting a Boolean assertion but got: {}", t));
   }
   do_assert(t);
 }
@@ -58,8 +58,8 @@ Result AbsSmtSolver::check_sat_assuming(const TermVec & assumptions)
     }
     if (!a->get_sort()->is_boolean())
     {
-      throw IncorrectUsageException("Expecting Boolean assumptions but got: "
-                                    + a->to_string());
+      throw IncorrectUsageException(
+          std::format("Expecting Boolean assumptions but got: {}", a));
     }
   }
   return do_check_sat_assuming(assumptions);
@@ -112,8 +112,8 @@ void AbsSmtSolver::reset_assertions()
 
 void AbsSmtSolver::dump_smt2(std::string /* filename */) const
 {
-  throw NotImplementedException("Dumping to a file is not supported by "
-                                + to_string(backend_kind));
+  throw NotImplementedException(
+      std::format("Dumping to a file is not supported by {}", backend_kind));
 }
 
 UnorderedTermMap AbsSmtSolver::store_chain_values(

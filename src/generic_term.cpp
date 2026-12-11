@@ -37,8 +37,9 @@ SortKind int_convertible_sort_kind(const GenericTerm & term,
       || (sk != SortKind::BV && sk != SortKind::INT && sk != SortKind::REAL))
   {
     throw IncorrectUsageException(
-        "Can't convert " + repr
-        + " to an integer: it is not a bit-vector or arithmetic value");
+        std::format("Can't convert {} to an integer: it is not a bit-vector "
+                    "or arithmetic value",
+                    repr));
   }
   return sk;
 }

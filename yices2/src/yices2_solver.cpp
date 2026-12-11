@@ -258,8 +258,8 @@ std::string Yices2Solver::yices_logic(const std::string & logic)
     {
       return yices_logic("QF_NIA");
     }
-    throw NotImplementedException("Yices2 cannot use logic " + logic + ": "
-                                  + get_yices2_error());
+    throw NotImplementedException(std::format(
+        "Yices2 cannot use logic {}: {}", logic, get_yices2_error()));
   }
   yices_free_context(scratch_ctx);
   return logic;
@@ -618,7 +618,7 @@ void Yices2Solver::dump_smt2(std::string filename) const
   std::ofstream out(filename);
   if (!out)
   {
-    throw SystemException("Cannot open " + filename + " for writing");
+    throw SystemException(std::format("Cannot open {} for writing", filename));
   }
   smtlib::benchmark(out, logic_, assertions);
   out.close();

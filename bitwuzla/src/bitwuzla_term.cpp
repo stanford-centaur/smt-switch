@@ -156,8 +156,8 @@ bitwuzla::Kind to_bitwuzla_kind(Op::Kind k)
   }
   if (!kind_tables.supported[k])
   {
-    throw NotImplementedException("Bitwuzla does not support the operator "
-                                  + smt::to_string(k));
+    throw NotImplementedException(
+        std::format("Bitwuzla does not support the operator {}", k));
   }
   return kind_tables.bitwuzla_kinds[k];
 }

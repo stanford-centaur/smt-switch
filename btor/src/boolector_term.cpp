@@ -461,8 +461,9 @@ bool BoolectorTerm::to_bool() const
       || !boolector_is_bitvec_sort(btor->get(), s)
       || boolector_get_width(btor->get(), node.get()) != 1)
   {
-    throw IncorrectUsageException("Can't convert " + to_string()
-                                  + " to a Boolean: it is not a Boolean value");
+    throw IncorrectUsageException(
+        std::format("Can't convert {} to a Boolean: it is not a Boolean value",
+                    to_string()));
   }
   return const_to_bits(btor->get(), simplified) == "1";
 }

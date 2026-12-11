@@ -145,12 +145,12 @@ std::uint32_t pow_exponent(term_t term)
   {
     throw IncorrectUsageException(
         std::format("Can't apply {} to {} {}",
-                    op.to_string(),
+                    op,
                     num_args,
                     num_args == 1 ? "term" : "terms"));
   }
-  throw NotImplementedException("Yices2 does not support the operator "
-                                + op.to_string());
+  throw NotImplementedException(
+      std::format("Yices2 does not support the operator {}", op));
 }
 
 /** The term of op applied to one argument
@@ -201,8 +201,8 @@ term_t unary_term(const Op & op, term_t a)
     case Rotate_Right: {
       if (!yices_term_is_bitvector(a))
       {
-        throw IncorrectUsageException("Can't apply " + op.to_string()
-                                      + " to a non-bit-vector term");
+        throw IncorrectUsageException(
+            std::format("Can't apply {} to a non-bit-vector term", op));
       }
       // Yices2 rotates by at most the width, SMT-LIB by any amount
       std::uint32_t n =
@@ -214,15 +214,16 @@ term_t unary_term(const Op & op, term_t a)
     case SBV_To_Int:
       if (!yices_term_is_bitvector(a))
       {
-        throw IncorrectUsageException("Can't apply " + op.to_string()
-                                      + " to a non-bit-vector term");
+        throw IncorrectUsageException(
+            std::format("Can't apply {} to a non-bit-vector term", op));
       }
       // Yices2 has no conversion, so only a value can be folded into one
       if (yices_term_constructor(a) != YICES_BV_CONSTANT)
       {
-        throw NotImplementedException("Yices2 has no " + op.to_string()
-                                      + ", so it can only apply it to a "
-                                        "bit-vector value");
+        throw NotImplementedException(
+            std::format("Yices2 has no {}, so it can only apply it to a "
+                        "bit-vector value",
+                        op));
       }
       return bv_value_to_int(a, op.kind() == SBV_To_Int);
     case Int_To_BV: {
@@ -385,8 +386,8 @@ Term Yices2TermBuilder::make_term(std::int64_t i, const Sort & sort) const
   }
   else
   {
-    throw IncorrectUsageException(std::format(
-        "Can't create value {} with sort {}", i, sort->to_string()));
+    throw IncorrectUsageException(
+        std::format("Can't create value {} with sort {}", i, sort));
   }
 
   return checked_term(y_term);
@@ -410,8 +411,6 @@ Term Yices2TermBuilder::make_term(const std::string & val,
   else if (sk == SortKind::REAL)
   {
     std::string decimal = arith_value_to_decimal(sk, val, base);
-    std::string msg =
-        "Can't create value " + val + " with sort " + sort->to_string();
     // yices_parse_float reads only a leading number, so "1/2" as 1, while
     // yices_parse_rational reads no decimals
     y_term = decimal.find('/') == std::string::npos
@@ -421,30 +420,27 @@ Term Yices2TermBuilder::make_term(const std::string & val,
     {
       // such as division by zero
       yices_clear_error();
-      throw IncorrectUsageException(msg);
+      throw IncorrectUsageException(
+          std::format("Can't create value {} with sort {}", val, sort));
     }
   }
   else if (sk == SortKind::INT)
   {
     std::string decimal = arith_value_to_decimal(sk, val, base);
-    std::string msg =
-        "Can't create value " + val + " with sort " + sort->to_string();
     // yices_parse_rational reads "+-5"
     // reads an integer of any size
     y_term = yices_parse_rational(decimal.c_str());
     if (y_term == NULL_TERM)
     {
       yices_clear_error();
-      throw IncorrectUsageException(msg);
+      throw IncorrectUsageException(
+          std::format("Can't create value {} with sort {}", val, sort));
     }
   }
   else
   {
-    std::string msg("Can't create value ");
-    msg += val;
-    msg += " with sort ";
-    msg += sort->to_string();
-    throw IncorrectUsageException(msg);
+    throw IncorrectUsageException(
+        std::format("Can't create value {} with sort {}", val, sort));
   }
 
   return checked_term(y_term);
@@ -458,9 +454,9 @@ Term Yices2TermBuilder::make_term(const Term & val, const Sort & sort) const
   // model cannot evaluate the array itself; get_array_values says so.
   if (sort->get_kind() != SortKind::ARRAY)
   {
-    throw IncorrectUsageException("Can't make a constant array of sort "
-                                  + sort->to_string()
-                                  + ", which is not an array sort");
+    throw IncorrectUsageException(std::format(
+        "Can't make a constant array of sort {}, which is not an array sort",
+        sort));
   }
   std::shared_ptr<Yices2Sort> ysort = backend::pointer_cast<Yices2Sort>(sort);
   std::shared_ptr<Yices2Term> yval = backend::pointer_cast<Yices2Term>(val);
@@ -508,8 +504,8 @@ Sort Yices2TermBuilder::make_sort(const Sort & sort_con,
       backend::pointer_cast<Yices2Sort>(sort_con);
   if (ycon->get_kind() != SortKind::UNINTERPRETED_CONS)
   {
-    throw IncorrectUsageException("Sort " + sort_con->to_string()
-                                  + " is not a sort constructor");
+    throw IncorrectUsageException(
+        std::format("Sort {} is not a sort constructor", sort_con));
   }
   std::size_t arity = ycon->get_arity();
   if (sorts.size() != arity)
@@ -517,7 +513,7 @@ Sort Yices2TermBuilder::make_sort(const Sort & sort_con,
     throw IncorrectUsageException(
         std::format("Expected {} sort arguments to {} but got {}",
                     arity,
-                    sort_con->to_string(),
+                    sort_con,
                     sorts.size()));
   }
   std::vector<type_t> params;
@@ -554,8 +550,8 @@ Sort Yices2TermBuilder::make_sort(SortKind sk) const
   }
   else
   {
-    throw IncorrectUsageException("Can't make a sort of kind " + to_string(sk)
-                                  + " without arguments");
+    throw IncorrectUsageException(
+        std::format("Can't make a sort of kind {} without arguments", sk));
   }
 
   if (yices_error_code() != 0)
@@ -576,8 +572,8 @@ Sort Yices2TermBuilder::make_sort(SortKind sk, std::uint64_t size) const
   }
   else
   {
-    throw IncorrectUsageException("Can't make a sort of kind " + to_string(sk)
-                                  + " from an integer");
+    throw IncorrectUsageException(
+        std::format("Can't make a sort of kind {} from an integer", sk));
   }
 
   if (yices_error_code() != 0)
@@ -645,7 +641,8 @@ Term Yices2TermBuilder::make_symbol(const std::string & name,
 {
   if (symbol_table.contains(name))
   {
-    throw IncorrectUsageException("Symbol " + name + " has already been used");
+    throw IncorrectUsageException(
+        std::format("Symbol {} has already been used", name));
   }
 
   std::shared_ptr<Yices2Sort> ysort = backend::pointer_cast<Yices2Sort>(sort);
@@ -666,7 +663,8 @@ Term Yices2TermBuilder::get_symbol(const std::string & name) const
   auto it = symbol_table.find(name);
   if (it == symbol_table.end())
   {
-    throw IncorrectUsageException("Symbol named " + name + " does not exist");
+    throw IncorrectUsageException(
+        std::format("Symbol named {} does not exist", name));
   }
   return it->second;
 }
@@ -687,8 +685,8 @@ Term Yices2TermBuilder::make_term(Op op, const TermVec & terms) const
   std::size_t size = terms.size();
   if (!size)
   {
-    throw IncorrectUsageException("Can't apply " + op.to_string()
-                                  + " to zero terms");
+    throw IncorrectUsageException(
+        std::format("Can't apply {} to zero terms", op));
   }
 
   std::vector<term_t> yterms;
@@ -706,17 +704,17 @@ Term Yices2TermBuilder::make_term(Op op, const TermVec & terms) const
   else if (op.kind() == Op::Forall || op.kind() == Op::Exists)
   {
     // Yices2 has quantifiers, but this backend does not build them yet
-    throw NotImplementedException(to_string(op.kind())
-                                  + " is not implemented for Yices2");
+    throw NotImplementedException(
+        std::format("{} is not implemented for Yices2", op.kind()));
   }
   else if (op.kind() == Op::Apply)
   {
     if (!yices_term_is_function(yterms[0]))
     {
-      std::string msg(
-          "Expecting an uninterpreted function to be used with Apply but got ");
-      msg += terms[0]->to_string();
-      throw IncorrectUsageException(msg);
+      throw IncorrectUsageException(
+          std::format("Expecting an uninterpreted function to be used with "
+                      "Apply but got {}",
+                      terms[0]));
     }
     // the first term is the function, applied to the rest
     res = yices_application(
@@ -762,9 +760,8 @@ Term Yices2TermBuilder::substitute(
     term_constructor_t tc = yices_term_constructor(tmp_key->term);
     if (tc != YICES_VARIABLE && tc != YICES_UNINTERPRETED_TERM)
     {
-      throw NotImplementedException(
-          "Yices2 can only substitute symbols and params, not "
-          + elem.first->to_string());
+      throw NotImplementedException(std::format(
+          "Yices2 can only substitute symbols and params, not {}", elem.first));
     }
 
     to_subst.push_back(tmp_key->term);

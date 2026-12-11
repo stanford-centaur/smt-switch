@@ -137,12 +137,12 @@ Z3_ast ext_Z3_mk_real_div(Z3_context c, Z3_ast t1, Z3_ast t2)
   {
     throw IncorrectUsageException(
         std::format("Can't apply {} to {} {}",
-                    op.to_string(),
+                    op,
                     num_args,
                     num_args == 1 ? "term" : "terms"));
   }
-  throw NotImplementedException("Z3 does not support the operator "
-                                + op.to_string());
+  throw NotImplementedException(
+      std::format("Z3 does not support the operator {}", op));
 }
 
 /** The term of op applied to one argument
@@ -431,13 +431,13 @@ try
   // as SMT-LIB declares a datatype once
   if (cd->used)
   {
-    throw IncorrectUsageException("Datatype declaration " + cd->name
-                                  + " was used for a sort already");
+    throw IncorrectUsageException(std::format(
+        "Datatype declaration {} was used for a sort already", cd->name));
   }
   if (ctx->has_datatype_name(cd->name))
   {
-    throw IncorrectUsageException("Datatype " + cd->name
-                                  + " was declared already");
+    throw IncorrectUsageException(
+        std::format("Datatype {} was declared already", cd->name));
   }
   auto dtsort = ctx->datatype_sort(ctx->str_symbol(cd->name.c_str()));
   z3::constructors cs{ *ctx };
@@ -473,13 +473,13 @@ SortVec Z3Solver::make_datatype_sorts(
     // as SMT-LIB declares a datatype once
     if (decl->used)
     {
-      throw IncorrectUsageException("Datatype declaration " + decl->name
-                                    + " was used for a sort already");
+      throw IncorrectUsageException(std::format(
+          "Datatype declaration {} was used for a sort already", decl->name));
     }
     if (ctx->has_datatype_name(decl->name) || !names.insert(decl->name).second)
     {
-      throw IncorrectUsageException("Datatype " + decl->name
-                                    + " was declared already");
+      throw IncorrectUsageException(
+          std::format("Datatype {} was declared already", decl->name));
     }
     z3_decls.push_back(decl);
     auto dt_symbol = ctx->str_symbol(decl->name.c_str());
@@ -574,7 +574,7 @@ try
     z3::func_decl cons{ *ctx, cons_raw };
     if (cons.name().str() == name) return std::make_shared<Z3Term>(ctx, cons);
   }
-  throw IncorrectUsageException("Constructor " + name + " not found");
+  throw IncorrectUsageException(std::format("Constructor {} not found", name));
 }
 catch (const z3::exception & e)
 {
@@ -594,7 +594,7 @@ Term Z3Solver::get_tester(const Sort & s, std::string name) const
           ctx,
           z3::func_decl{ *ctx, Z3_get_datatype_sort_recognizer(*ctx, dt, i) });
   }
-  throw IncorrectUsageException("Tester " + name + " not found");
+  throw IncorrectUsageException(std::format("Tester {} not found", name));
 }
 
 Term Z3Solver::get_selector(const Sort & s,
@@ -607,7 +607,7 @@ Term Z3Solver::get_selector(const Sort & s,
   {
     if (field.name().str() == name) return std::make_shared<Z3Term>(ctx, field);
   }
-  throw IncorrectUsageException("Selector " + name + " not found");
+  throw IncorrectUsageException(std::format("Selector {} not found", name));
 }
 
 Term Z3Solver::make_term(std::int64_t i, const Sort & sort) const
@@ -628,8 +628,8 @@ Term Z3Solver::make_term(std::int64_t i, const Sort & sort) const
   }
   else
   {
-    throw IncorrectUsageException(std::format(
-        "Can't create value {} with sort {}", i, sort->to_string()));
+    throw IncorrectUsageException(
+        std::format("Can't create value {} with sort {}", i, sort));
   }
 
   return std::make_shared<Z3Term>(ctx, z_term);
@@ -666,7 +666,7 @@ Term Z3Solver::make_term(const std::string & val,
   {
     std::string decimal = arith_value_to_decimal(sk, val, base);
     std::string msg =
-        "Can't create value " + val + " with sort " + sort->to_string();
+        std::format("Can't create value {} with sort {}", val, sort);
     try
     {
       z_term = sk == SortKind::REAL ? ctx->real_val(decimal.c_str())
@@ -675,16 +675,13 @@ Term Z3Solver::make_term(const std::string & val,
     catch (z3::exception & e)
     {
       // such as division by zero
-      throw IncorrectUsageException(msg + ": " + e.msg());
+      throw IncorrectUsageException(std::format("{}: {}", msg, e.msg()));
     }
   }
   else
   {
-    std::string msg("Can't create value ");
-    msg += val;
-    msg += " with sort ";
-    msg += sort->to_string();
-    throw IncorrectUsageException(msg);
+    throw IncorrectUsageException(
+        std::format("Can't create value {} with sort {}", val, sort));
   }
 
   return std::make_shared<Z3Term>(ctx, z_term);
@@ -704,15 +701,17 @@ Term Z3Solver::make_term(const Term & val, const Sort & sort) const
   z3::sort arrtype = zsort->get_z3_type();
   if (!arrtype.is_array())
   {
-    throw IncorrectUsageException("Can't make a constant array of sort "
-                                  + sort->to_string()
-                                  + ", which is not an array sort");
+    throw IncorrectUsageException(std::format(
+        "Can't make a constant array of sort {}, which is not an array sort",
+        sort));
   }
   if (!z3::eq(zterm->term.get_sort(), arrtype.array_range()))
   {
     throw IncorrectUsageException(
-        "Can't make a constant array of sort " + sort->to_string() + " from "
-        + val->to_string() + " of sort " + val->get_sort()->to_string());
+        std::format("Can't make a constant array of sort {} from {} of sort {}",
+                    sort,
+                    val,
+                    val->get_sort()));
   }
 
   Z3_ast c_array = Z3_mk_const_array(*ctx, arrtype.array_domain(), zterm->term);
@@ -886,9 +885,10 @@ try
   {
     // Nothing else is expected under the stores. Say which head turned up
     // rather than return a map that quietly omits it.
-    throw NotImplementedException("Z3 gave an array model headed by "
-                                  + zval.to_string()
-                                  + ", which has no constant base");
+    throw NotImplementedException(
+        std::format("Z3 gave an array model headed by {}, which has no "
+                    "constant base",
+                    zval.to_string()));
   }
 
   return store_chain_values(stores);
@@ -940,8 +940,8 @@ Sort Z3Solver::make_sort(const Sort & sort_con, const SortVec & sorts) const
   std::shared_ptr<Z3Sort> zcon = get_z3_sort(sort_con);
   if (zcon->get_kind() != SortKind::UNINTERPRETED_CONS)
   {
-    throw IncorrectUsageException("Sort " + sort_con->to_string()
-                                  + " is not a sort constructor");
+    throw IncorrectUsageException(
+        std::format("Sort {} is not a sort constructor", sort_con));
   }
   std::size_t arity = zcon->get_arity();
   if (sorts.size() != arity)
@@ -949,7 +949,7 @@ Sort Z3Solver::make_sort(const Sort & sort_con, const SortVec & sorts) const
     throw IncorrectUsageException(
         std::format("Expected {} sort arguments to {} but got {}",
                     arity,
-                    sort_con->to_string(),
+                    sort_con,
                     sorts.size()));
   }
   std::string text = "(" + smtlib::quote_symbol(zcon->get_uninterpreted_name());
@@ -983,8 +983,8 @@ Sort Z3Solver::make_sort(SortKind sk) const
   }
   else
   {
-    throw IncorrectUsageException("Can't make a sort of kind " + to_string(sk)
-                                  + " without arguments");
+    throw IncorrectUsageException(
+        std::format("Can't make a sort of kind {} without arguments", sk));
   }
 
   Sort final_sort = std::make_shared<Z3Sort>(ctx, z_sort);
@@ -1001,8 +1001,8 @@ try
   }
   else
   {
-    throw IncorrectUsageException("Can't make a sort of kind " + to_string(sk)
-                                  + " from an integer");
+    throw IncorrectUsageException(
+        std::format("Can't make a sort of kind {} from an integer", sk));
   }
 }
 catch (const z3::exception & e)
@@ -1056,7 +1056,8 @@ Term Z3Solver::make_symbol(const std::string & name, const Sort & sort) const
 {
   if (symbol_table.contains(name))
   {
-    throw IncorrectUsageException("Symbol " + name + " has already been used");
+    throw IncorrectUsageException(
+        std::format("Symbol {} has already been used", name));
   }
   // print_term writes an instance's internal name as the applied sort, so a
   // symbol of that name would print as the sort
@@ -1093,7 +1094,8 @@ Term Z3Solver::get_symbol(const std::string & name) const
   auto it = symbol_table.find(name);
   if (it == symbol_table.end())
   {
-    throw IncorrectUsageException("Symbol named " + name + " does not exist");
+    throw IncorrectUsageException(
+        std::format("Symbol named {} does not exist", name));
   }
   return it->second;
 }
@@ -1119,8 +1121,8 @@ try
 
   if (!size)
   {
-    throw IncorrectUsageException("Can't apply " + op.to_string()
-                                  + " to zero terms");
+    throw IncorrectUsageException(
+        std::format("Can't apply {} to zero terms", op));
   }
   else if (op.kind() == Op::Forall || op.kind() == Op::Exists)
   {
@@ -1135,8 +1137,8 @@ try
     {
       if (op.kind() != Op::Apply_Constructor)
       {
-        throw IncorrectUsageException("Can't apply " + op.to_string()
-                                      + " to a function");
+        throw IncorrectUsageException(
+            std::format("Can't apply {} to a function", op));
       }
       res = Z3_mk_app(*ctx, zterm->get_z3_func_decl(), 0, nullptr);
     }
@@ -1165,8 +1167,8 @@ try
     std::shared_ptr<Z3Term> zterm = get_z3_term(terms[i]);
     if (zterm->is_function)
     {
-      throw IncorrectUsageException("Can't use a function as an argument to "
-                                    + op.to_string());
+      throw IncorrectUsageException(
+          std::format("Can't use a function as an argument to {}", op));
     }
     zargs.push_back(zterm->term);
   }
@@ -1176,10 +1178,10 @@ try
     std::shared_ptr<Z3Term> zfun = get_z3_term(terms[0]);
     if (!zfun->is_function)
     {
-      std::string msg(
-          "Expecting an uninterpreted function to be used with Apply but got ");
-      msg += terms[0]->to_string();
-      throw IncorrectUsageException(msg);
+      throw IncorrectUsageException(
+          std::format("Expecting an uninterpreted function to be used with "
+                      "Apply but got {}",
+                      terms[0]));
     }
     res = Z3_mk_app(
         *ctx, zfun->z_func, backend::narrow_num_args(size - 1), zargs.data());
@@ -1304,7 +1306,7 @@ void Z3Solver::dump_smt2(std::string filename) const
   std::ofstream out(filename);
   if (!out)
   {
-    throw SystemException("Cannot open " + filename + " for writing");
+    throw SystemException(std::format("Cannot open {} for writing", filename));
   }
   out << Z3_benchmark_to_smtlib_string(
       *ctx,

@@ -74,8 +74,8 @@ void parse_smtlib_int(const std::string & s,
     if (fraction.empty()
         || fraction.find_first_not_of('0') != std::string::npos)
     {
-      throw IncorrectUsageException(
-          "Can't convert " + s + " to an integer: it is not an integer value");
+      throw IncorrectUsageException(std::format(
+          "Can't convert {} to an integer: it is not an integer value", s));
     }
     text = text.substr(0, point);
   }
@@ -85,12 +85,11 @@ void parse_smtlib_int(const std::string & s,
     if (!text.empty()
         && text.find_first_not_of("0123456789") == std::string::npos)
     {
-      throw IncorrectUsageException("Can't convert " + s
-                                    + " to an integer: it does not fit in 64 "
-                                      "bits");
+      throw IncorrectUsageException(std::format(
+          "Can't convert {} to an integer: it does not fit in 64 bits", s));
     }
-    throw IncorrectUsageException(
-        "Can't convert " + s + " to an integer: it is not an integer value");
+    throw IncorrectUsageException(std::format(
+        "Can't convert {} to an integer: it is not an integer value", s));
   }
 }
 
@@ -122,15 +121,15 @@ void check_bit_string(const std::string & bits)
 {
   if (bits.find_first_not_of("01") != std::string::npos)
   {
-    throw IncorrectUsageException("Can't convert " + bits
-                                  + " to an integer: it is not a bit string");
+    throw IncorrectUsageException(std::format(
+        "Can't convert {} to an integer: it is not a bit string", bits));
   }
 }
 
 IncorrectUsageException not_a_bv_value(const std::string & s)
 {
-  return IncorrectUsageException("Can't convert " + s
-                                 + " to bits: it is not a bit-vector value");
+  return IncorrectUsageException(
+      std::format("Can't convert {} to bits: it is not a bit-vector value", s));
 }
 
 /** The unsigned value of the bit-vector `bits`, a non-empty string of 0s and
@@ -142,9 +141,9 @@ std::uint64_t low_64_bits(const std::string & bits, const std::string & s)
   const std::string::size_type high = bits.size() > 64 ? bits.size() - 64 : 0;
   if (bits.find('1') < high)
   {
-    throw IncorrectUsageException(
-        "Can't convert " + s
-        + " to an unsigned integer: it does not fit in 64 bits");
+    throw IncorrectUsageException(std::format(
+        "Can't convert {} to an unsigned integer: it does not fit in 64 bits",
+        s));
   }
   std::uint64_t value = 0;
   for (std::string::size_type i = high; i < bits.size(); ++i)
@@ -162,9 +161,8 @@ std::int64_t low_64_bits_signed(const std::string & bits, const std::string & s)
   const std::string::size_type high = bits.size() > 64 ? bits.size() - 64 : 0;
   if (bits.find_first_not_of(bits[high]) < high)
   {
-    throw IncorrectUsageException(
-        "Can't convert " + s
-        + " to a signed integer: it does not fit in 64 bits");
+    throw IncorrectUsageException(std::format(
+        "Can't convert {} to a signed integer: it does not fit in 64 bits", s));
   }
   std::uint64_t value = 0;
   for (std::string::size_type i = high; i < bits.size(); ++i)
@@ -491,8 +489,8 @@ std::string AbsTermBuilder::arith_value_to_decimal(SortKind sk,
         negative || magnitude.find_first_of("+-") == 0 ? val : magnitude;
     if (!is_arith_number(sk, decimal))
     {
-      throw IncorrectUsageException("Value " + val + " is not a number of sort "
-                                    + to_string(sk));
+      throw IncorrectUsageException(
+          std::format("Value {} is not a number of sort {}", val, sk));
     }
     return decimal;
   }
@@ -546,8 +544,8 @@ std::string AbsTermBuilder::bv_value_to_bits(const std::string & val,
 {
   if (sort->get_kind() != SortKind::BV)
   {
-    throw IncorrectUsageException("Sort " + sort->to_string()
-                                  + " is not a bit-vector sort");
+    throw IncorrectUsageException(
+        std::format("Sort {} is not a bit-vector sort", sort));
   }
   std::uint64_t width = sort->get_width();
   std::vector<std::uint32_t> words = bv_value_to_words(val, base, width);
@@ -572,8 +570,8 @@ std::uint64_t int_to_uint64(const std::string & s)
   parse_smtlib_int(s, negative, magnitude);
   if (negative && magnitude != 0)
   {
-    throw IncorrectUsageException("Can't convert " + s
-                                  + " to an unsigned integer: it is negative");
+    throw IncorrectUsageException(std::format(
+        "Can't convert {} to an unsigned integer: it is negative", s));
   }
   return magnitude;
 }
@@ -597,9 +595,8 @@ std::int64_t int_to_int64(const std::string & s)
   {
     return std::numeric_limits<std::int64_t>::min();
   }
-  throw IncorrectUsageException(
-      "Can't convert " + s
-      + " to a signed integer: it does not fit in 64 bits");
+  throw IncorrectUsageException(std::format(
+      "Can't convert {} to a signed integer: it does not fit in 64 bits", s));
 }
 
 std::string bv_to_bits(const std::string & s)

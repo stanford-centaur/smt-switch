@@ -113,17 +113,18 @@ void SmtLibReader::parse(const std::string & f)
     if (!input_file)
     {
       int open_errno = errno;
-      throw SystemException("Cannot open " + file + ": "
-                            + std::strerror(open_errno));
+      throw SystemException(
+          std::format("Cannot open {}: {}", file, std::strerror(open_errno)));
     }
     // A directory opens, but libc++ reports the failed read as the end of
     // the input.
     std::error_code error;
     if (std::filesystem::is_directory(file, error))
     {
-      throw SystemException(
-          "Cannot read " + file + ": "
-          + std::make_error_code(std::errc::is_a_directory).message());
+      throw SystemException(std::format(
+          "Cannot read {}: {}",
+          file,
+          std::make_error_code(std::errc::is_a_directory).message()));
     }
   }
 
@@ -486,9 +487,10 @@ void SmtLibReader::new_symbol(const std::string & name, const Sort & sort)
   {
     if (it->second->get_sort() != sort)
     {
-      throw NotImplementedException(
-          "Current Limitation: cannot redeclare symbol " + name
-          + " with a different sort");
+      throw NotImplementedException(std::format(
+          "Current Limitation: cannot redeclare symbol {} with a different "
+          "sort",
+          name));
     }
     global_symbols_.add_mapping(name, it->second);
     return;
@@ -496,8 +498,9 @@ void SmtLibReader::new_symbol(const std::string & name, const Sort & sort)
 
   if (strict_ && !allow_ufs_ && sort->get_kind() == SortKind::FUNCTION)
   {
-    throw IncorrectUsageException("Tried to declare UF, but current logic "
-                                  + logic_ + " does not support UFs");
+    throw IncorrectUsageException(std::format(
+        "Tried to declare UF, but current logic {} does not support UFs",
+        logic_));
   }
 
   Term fresh_symbol = solver_->make_symbol(name, sort);
@@ -651,8 +654,8 @@ void SmtLibReader::define_sort(const std::string & name, const Sort & sort)
 {
   if (sortkinds_.contains(name))
   {
-    throw IncorrectUsageException("Cannot define sort " + name + " in logic "
-                                  + logic_);
+    throw IncorrectUsageException(
+        std::format("Cannot define sort {} in logic {}", name, logic_));
   }
   else if (defined_sorts_.contains(name))
   {

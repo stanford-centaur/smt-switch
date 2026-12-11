@@ -39,9 +39,9 @@ cvc5::Sort term_sort(const Sort & s)
   auto cs = backend::pointer_cast<Cvc5Sort>(s)->get_cvc5_sort();
   if (cs.isUninterpretedSortConstructor())
   {
-    throw IncorrectUsageException("Sort constructor "
-                                  + s->get_uninterpreted_name()
-                                  + " is not a term sort until it is applied");
+    throw IncorrectUsageException(std::format(
+        "Sort constructor {} is not a term sort until it is applied",
+        s->get_uninterpreted_name()));
   }
   return cs;
 }
@@ -85,8 +85,8 @@ try
   }
   else
   {
-    throw IncorrectUsageException("Can't make a numeric constant of sort "
-                                  + sort->to_string());
+    throw IncorrectUsageException(
+        std::format("Can't make a numeric constant of sort {}", sort));
   }
 
   return std::make_shared<Cvc5Term>(c);
@@ -111,8 +111,8 @@ try
   }
   else
   {
-    throw IncorrectUsageException("Can't make a string constant of sort "
-                                  + sort->to_string());
+    throw IncorrectUsageException(
+        std::format("Can't make a string constant of sort {}", sort));
   }
 
   return std::make_shared<Cvc5Term>(c);
@@ -134,8 +134,8 @@ try
   }
   else
   {
-    throw IncorrectUsageException("Can't make a string constant of sort "
-                                  + sort->to_string());
+    throw IncorrectUsageException(
+        std::format("Can't make a string constant of sort {}", sort));
   }
 
   return std::make_shared<Cvc5Term>(c);
@@ -174,8 +174,8 @@ try
   }
   else
   {
-    throw IncorrectUsageException("Can't make a numeric constant of sort "
-                                  + sort->to_string());
+    throw IncorrectUsageException(
+        std::format("Can't make a numeric constant of sort {}", sort));
   }
 
   return std::make_shared<Cvc5Term>(c);
@@ -229,8 +229,8 @@ try
   }
   else
   {
-    throw IncorrectUsageException("Can't make a sort of kind " + to_string(sk)
-                                  + " without arguments");
+    throw IncorrectUsageException(
+        std::format("Can't make a sort of kind {} without arguments", sk));
   }
 }
 catch (cvc5::CVC5ApiException & e)
@@ -248,8 +248,8 @@ try
   }
   else
   {
-    throw IncorrectUsageException("Can't make a sort of kind " + to_string(sk)
-                                  + " from an integer");
+    throw IncorrectUsageException(
+        std::format("Can't make a sort of kind {} from an integer", sk));
   }
 }
 catch (cvc5::CVC5ApiException & e)
@@ -305,8 +305,8 @@ Sort Cvc5TermBuilder::make_sort(const Sort & sort_con,
   cvc5::Sort csort_con = backend::pointer_cast<Cvc5Sort>(sort_con)->sort;
   if (!csort_con.isUninterpretedSortConstructor())
   {
-    throw IncorrectUsageException("Sort " + sort_con->to_string()
-                                  + " is not a sort constructor");
+    throw IncorrectUsageException(
+        std::format("Sort {} is not a sort constructor", sort_con));
   }
 
   std::size_t numsorts = sorts.size();
@@ -346,7 +346,8 @@ Term Cvc5TermBuilder::make_symbol(const std::string & name,
   // to make cvc5 behave the same as other solvers
   if (symbol_table.contains(name))
   {
-    throw IncorrectUsageException("Symbol " + name + " has already been used");
+    throw IncorrectUsageException(
+        std::format("Symbol {} has already been used", name));
   }
 
   try
@@ -367,7 +368,8 @@ Term Cvc5TermBuilder::get_symbol(const std::string & name) const
   auto it = symbol_table.find(name);
   if (it == symbol_table.end())
   {
-    throw IncorrectUsageException("Symbol named " + name + " does not exist");
+    throw IncorrectUsageException(
+        std::format("Symbol named {} does not exist", name));
   }
   return it->second;
 }
@@ -470,8 +472,8 @@ try
       return std::make_shared<Cvc5Term>(ct.getTerm());
     }
   }
-  throw IncorrectUsageException(name + " is not a constructor of "
-                                + cs->sort.toString());
+  throw IncorrectUsageException(
+      std::format("{} is not a constructor of {}", name, cs->sort.toString()));
 }
 catch (cvc5::CVC5ApiException & e)
 {
@@ -491,8 +493,8 @@ try
       return std::make_shared<Cvc5Term>(ct.getTesterTerm());
     }
   }
-  throw IncorrectUsageException(name + " is not a constructor of "
-                                + cs->sort.toString());
+  throw IncorrectUsageException(
+      std::format("{} is not a constructor of {}", name, cs->sort.toString()));
 }
 catch (cvc5::CVC5ApiException & e)
 {
@@ -522,8 +524,11 @@ try
       }
     }
   }
-  throw IncorrectUsageException(name + " is not a selector of constructor "
-                                + con + " of " + cs->sort.toString());
+  throw IncorrectUsageException(
+      std::format("{} is not a selector of constructor {} of {}",
+                  name,
+                  con,
+                  cs->sort.toString()));
 }
 catch (cvc5::CVC5ApiException & e)
 {
@@ -569,8 +574,9 @@ try
     // as SMT-LIB declares a datatype once
     if (cd->used)
     {
-      throw IncorrectUsageException("Datatype declaration " + cd->get_name()
-                                    + " was used for a sort already");
+      throw IncorrectUsageException(
+          std::format("Datatype declaration {} was used for a sort already",
+                      cd->get_name()));
     }
     cvc5_decl_wrappers.push_back(cd);
     cvc5_decls.push_back(fresh_datatype_decl(*cd));
@@ -595,8 +601,8 @@ Term Cvc5TermBuilder::make_term(Op op, const TermVec & terms) const
 {
   if (terms.empty())
   {
-    throw IncorrectUsageException("Can't apply " + op.to_string()
-                                  + " to zero terms");
+    throw IncorrectUsageException(
+        std::format("Can't apply {} to zero terms", op));
   }
   else if (op.kind() == Op::Forall || op.kind() == Op::Exists)
   {

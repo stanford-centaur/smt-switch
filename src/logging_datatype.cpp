@@ -8,6 +8,7 @@
 #include "smt-switch/logging_datatype.h"
 
 #include <cstddef>
+#include <format>
 #include <memory>
 #include <string>
 #include <utility>
@@ -100,10 +101,10 @@ Sort LoggingDatatype::get_selector_sort(const std::string & cons,
         return selector.sort ? selector.sort : sort;
       }
     }
-    throw IncorrectUsageException("Constructor " + cons + " has no selector "
-                                  + sel);
+    throw IncorrectUsageException(
+        std::format("Constructor {} has no selector {}", cons, sel));
   }
-  throw IncorrectUsageException("Constructor " + cons + " not found");
+  throw IncorrectUsageException(std::format("Constructor {} not found", cons));
 }
 
 std::string LoggingDatatype::get_name() const

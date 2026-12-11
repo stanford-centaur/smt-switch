@@ -156,7 +156,7 @@ std::string failure(const Worker & worker)
   {
     reason = "exited without an answer";
   }
-  return worker.label + ": " + reason;
+  return std::format("{}: {}", worker.label, reason);
 }
 
 }  // namespace

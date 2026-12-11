@@ -10,6 +10,7 @@
 #include <cvc5/cvc5.h>
 
 #include <cstdint>
+#include <format>
 #include <memory>
 #include <vector>
 
@@ -35,8 +36,8 @@ std::uint64_t Cvc5Sort::get_width() const
 {
   if (!sort.isBitVector())
   {
-    throw IncorrectUsageException("Sort of kind " + smt::to_string(get_kind())
-                                  + " has no width");
+    throw IncorrectUsageException(
+        std::format("Sort of kind {} has no width", get_kind()));
   }
   return sort.getBitVectorSize();
 }
@@ -45,8 +46,8 @@ Sort Cvc5Sort::get_indexsort() const
 {
   if (!sort.isArray())
   {
-    throw IncorrectUsageException("Sort of kind " + smt::to_string(get_kind())
-                                  + " has no index sort");
+    throw IncorrectUsageException(
+        std::format("Sort of kind {} has no index sort", get_kind()));
   }
   return std::make_shared<Cvc5Sort>(sort.getArrayIndexSort());
 }
@@ -55,8 +56,8 @@ Sort Cvc5Sort::get_elemsort() const
 {
   if (!sort.isArray())
   {
-    throw IncorrectUsageException("Sort of kind " + smt::to_string(get_kind())
-                                  + " has no element sort");
+    throw IncorrectUsageException(
+        std::format("Sort of kind {} has no element sort", get_kind()));
   }
   return std::make_shared<Cvc5Sort>(sort.getArrayElementSort());
 }
@@ -83,8 +84,8 @@ SortVec Cvc5Sort::get_domain_sorts() const
   }
   else
   {
-    throw IncorrectUsageException("Sort of kind " + smt::to_string(get_kind())
-                                  + " has no domain sorts");
+    throw IncorrectUsageException(
+        std::format("Sort of kind {} has no domain sorts", get_kind()));
   }
   SortVec domain_sorts;
   domain_sorts.reserve(cvc5_sorts.size());
@@ -116,8 +117,8 @@ Sort Cvc5Sort::get_codomain_sort() const
   {
     return std::make_shared<Cvc5Sort>(sort.getDatatypeTesterCodomainSort());
   }
-  throw IncorrectUsageException("Sort of kind " + smt::to_string(get_kind())
-                                + " has no codomain sort");
+  throw IncorrectUsageException(
+      std::format("Sort of kind {} has no codomain sort", get_kind()));
 }
 
 std::string Cvc5Sort::get_uninterpreted_name() const
@@ -131,8 +132,8 @@ std::string Cvc5Sort::get_uninterpreted_name() const
   {
     return sort.getSymbol();
   }
-  throw IncorrectUsageException("Sort of kind " + smt::to_string(get_kind())
-                                + " has no uninterpreted name");
+  throw IncorrectUsageException(
+      std::format("Sort of kind {} has no uninterpreted name", get_kind()));
 }
 
 std::size_t Cvc5Sort::get_arity() const
@@ -145,17 +146,16 @@ std::size_t Cvc5Sort::get_arity() const
   {
     return sort.getUninterpretedSortConstructorArity();
   }
-  throw IncorrectUsageException("Sort of kind " + smt::to_string(get_kind())
-                                + " has no arity");
+  throw IncorrectUsageException(
+      std::format("Sort of kind {} has no arity", get_kind()));
 }
 
 Sort Cvc5Sort::get_uninterpreted_constructor() const
 {
   if (!sort.isUninterpretedSort() || !sort.isInstantiated())
   {
-    throw IncorrectUsageException("Sort " + to_string()
-                                  + " was not made by applying a sort "
-                                    "constructor");
+    throw IncorrectUsageException(std::format(
+        "Sort {} was not made by applying a sort constructor", to_string()));
   }
   return std::make_shared<Cvc5Sort>(sort.getUninterpretedSortConstructor());
 }
@@ -164,8 +164,8 @@ SortVec Cvc5Sort::get_uninterpreted_param_sorts() const
 {
   if (!sort.isUninterpretedSort())
   {
-    throw IncorrectUsageException("Sort of kind " + smt::to_string(get_kind())
-                                  + " has no uninterpreted param sorts");
+    throw IncorrectUsageException(std::format(
+        "Sort of kind {} has no uninterpreted param sorts", get_kind()));
   }
   SortVec param_sorts;
   // cvc5 refuses getInstantiatedParameters on a sort that was not applied
@@ -196,8 +196,8 @@ cvc5::Datatype Cvc5Sort::get_cvc5_datatype() const
 {
   if (!sort.isDatatype())
   {
-    throw IncorrectUsageException("Sort of kind " + smt::to_string(get_kind())
-                                  + " has no datatype");
+    throw IncorrectUsageException(
+        std::format("Sort of kind {} has no datatype", get_kind()));
   }
   return sort.getDatatype();
 }

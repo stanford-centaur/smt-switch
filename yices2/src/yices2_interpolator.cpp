@@ -16,6 +16,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <format>
 #include <memory>
 #include <string>
 #include <vector>
@@ -57,10 +58,11 @@ TermVec shared_symbols(const Term & A, const Term & B)
         && sk != SortKind::REAL)
     {
       throw NotImplementedException(
-          "Yices2 interpolator cannot interpolate over " + symbol->to_string()
-          + ", which both sides share: MCSAT fixes the shared symbols to "
-            "their values in a model, and cannot fix a "
-          + symbol->get_sort()->to_string());
+          std::format("Yices2 interpolator cannot interpolate over {}, which "
+                      "both sides share: MCSAT fixes the shared symbols to "
+                      "their values in a model, and cannot fix a {}",
+                      symbol,
+                      symbol->get_sort()));
     }
     shared.push_back(symbol);
   }
@@ -87,8 +89,10 @@ void Yices2Interpolator::do_set_opt(const std::string & option,
     if (!backend::options::to_bool(option, value))
     {
       throw IncorrectUsageException(
-          "Yices2 interpolator cannot set " + option + " to " + value
-          + ": it needs model interpolants to refute models of B");
+          std::format("Yices2 interpolator cannot set {} to {}: it needs model "
+                      "interpolants to refute models of B",
+                      option,
+                      value));
     }
     return;
   }
