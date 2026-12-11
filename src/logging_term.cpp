@@ -10,6 +10,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <format>
 #include <memory>
 #include <utility>
 #include <vector>
@@ -285,8 +286,9 @@ bool LoggingTerm::to_bool() const
   // underlying solver aliases them
   if (get_sort()->get_kind() != SortKind::BOOL)
   {
-    throw IncorrectUsageException("Can't convert " + to_string()
-                                  + " to a Boolean: it is not a Boolean value");
+    throw IncorrectUsageException(
+        std::format("Can't convert {} to a Boolean: it is not a Boolean value",
+                    to_string()));
   }
   return wrapped_term->to_bool();
 }

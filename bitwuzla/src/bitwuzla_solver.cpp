@@ -14,6 +14,7 @@
 #include <chrono>
 #include <cstdint>
 #include <exception>
+#include <format>
 #include <fstream>
 #include <memory>
 #include <string>
@@ -134,8 +135,8 @@ void BzlaSolver::set_bitwuzla_option(bitwuzla::Options & options,
       {
         detail.erase(0, call_end + 3);
       }
-      throw IncorrectUsageException("Bitwuzla got a bad value for the option "
-                                    + option + ": " + detail);
+      throw IncorrectUsageException(std::format(
+          "Bitwuzla got a bad value for the option {}: {}", option, detail));
     }
   }
 }
@@ -312,9 +313,10 @@ try
   {
     // Nothing else is expected under the stores. Say which head turned up
     // rather than return a map that quietly omits it.
-    throw NotImplementedException("Bitwuzla gave an array model headed by "
-                                  + bval.str()
-                                  + ", which has no constant base");
+    throw NotImplementedException(
+        std::format("Bitwuzla gave an array model headed by {}, which has no "
+                    "constant base",
+                    bval.str()));
   }
   out_const_base = std::make_shared<BzlaTerm>(tm, bval.children()[0]);
 
@@ -380,7 +382,7 @@ void BzlaSolver::dump_smt2(std::string filename) const
   std::ofstream out(filename);
   if (!out)
   {
-    throw SystemException("Cannot open " + filename + " for writing");
+    throw SystemException(std::format("Cannot open {} for writing", filename));
   }
   smtlib::benchmark(out, logic_, assertions);
   out.close();

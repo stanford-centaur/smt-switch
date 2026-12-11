@@ -10,6 +10,7 @@
 
 #include <compare>
 #include <cstddef>
+#include <format>
 #include <memory>
 #include <string>
 #include <tuple>
@@ -93,7 +94,8 @@ std::size_t Cvc5Datatype::get_num_selectors(std::string cons) const
       return ct.getNumSelectors();
     }
   }
-  throw IncorrectUsageException(datatype.getName() + "." + cons + " not found");
+  throw IncorrectUsageException(
+      std::format("{}.{} not found", datatype.getName(), cons));
 }
 
 std::vector<std::string> Cvc5Datatype::get_constructor_names() const
@@ -122,7 +124,8 @@ std::vector<std::string> Cvc5Datatype::get_selector_names(
       return names;
     }
   }
-  throw IncorrectUsageException(datatype.getName() + "." + cons + " not found");
+  throw IncorrectUsageException(
+      std::format("{}.{} not found", datatype.getName(), cons));
 }
 
 Sort Cvc5Datatype::get_selector_sort(const std::string & cons,
@@ -142,10 +145,11 @@ Sort Cvc5Datatype::get_selector_sort(const std::string & cons,
         return std::make_shared<Cvc5Sort>(ct[j].getCodomainSort());
       }
     }
-    throw IncorrectUsageException(datatype.getName() + "." + cons + "." + sel
-                                  + " not found");
+    throw IncorrectUsageException(
+        std::format("{}.{}.{} not found", datatype.getName(), cons, sel));
   }
-  throw IncorrectUsageException(datatype.getName() + "." + cons + " not found");
+  throw IncorrectUsageException(
+      std::format("{}.{} not found", datatype.getName(), cons));
 }
 
 std::string Cvc5Datatype::get_name() const { return datatype.getName(); }

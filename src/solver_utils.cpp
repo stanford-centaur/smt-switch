@@ -16,8 +16,6 @@
 #include "smt-switch/datatype.h"
 #include "smt-switch/exceptions.h"
 #include "smt-switch/ops.h"
-#include "smt-switch/sort.h"
-#include "smt-switch/term.h"
 
 namespace smt::backend {
 
@@ -29,7 +27,7 @@ std::uint32_t narrow_index(const Op & op, std::uint64_t idx)
         std::format("Index {} of {} does not fit in the 32 bits this solver "
                     "accepts",
                     idx,
-                    op.to_string()));
+                    op));
   }
   return static_cast<std::uint32_t>(idx);
 }
@@ -55,8 +53,8 @@ void throw_bad_pointer(const Term & p)
   {
     throw IncorrectUsageException("Cannot pass a null term to a solver");
   }
-  throw IncorrectUsageException("Term " + p->to_string()
-                                + " was made by another solver");
+  throw IncorrectUsageException(
+      std::format("Term {} was made by another solver", p));
 }
 
 void throw_bad_pointer(const Sort & p)
@@ -65,8 +63,8 @@ void throw_bad_pointer(const Sort & p)
   {
     throw IncorrectUsageException("Cannot pass a null sort to a solver");
   }
-  throw IncorrectUsageException("Sort " + p->to_string()
-                                + " was made by another solver");
+  throw IncorrectUsageException(
+      std::format("Sort {} was made by another solver", p));
 }
 
 void throw_bad_pointer(const DatatypeDecl & p)
@@ -76,8 +74,8 @@ void throw_bad_pointer(const DatatypeDecl & p)
     throw IncorrectUsageException(
         "Cannot pass a null datatype declaration to a solver");
   }
-  throw IncorrectUsageException("Datatype declaration " + p->get_name()
-                                + " was made by another solver");
+  throw IncorrectUsageException(std::format(
+      "Datatype declaration {} was made by another solver", p->get_name()));
 }
 
 void throw_bad_pointer(const DatatypeConstructorDecl & p)
@@ -87,9 +85,10 @@ void throw_bad_pointer(const DatatypeConstructorDecl & p)
     throw IncorrectUsageException(
         "Cannot pass a null datatype constructor declaration to a solver");
   }
-  throw IncorrectUsageException("Datatype constructor declaration "
-                                + p->get_name()
-                                + " was made by another solver");
+  throw IncorrectUsageException(
+      std::format("Datatype constructor declaration {} was made by another "
+                  "solver",
+                  p->get_name()));
 }
 
 void throw_bad_pointer(const Datatype & p)
@@ -98,8 +97,8 @@ void throw_bad_pointer(const Datatype & p)
   {
     throw IncorrectUsageException("Cannot pass a null datatype to a solver");
   }
-  throw IncorrectUsageException("Datatype " + p->get_name()
-                                + " was made by another solver");
+  throw IncorrectUsageException(
+      std::format("Datatype {} was made by another solver", p->get_name()));
 }
 
 }  // namespace smt::backend

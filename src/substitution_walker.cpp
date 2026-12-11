@@ -7,12 +7,12 @@
  */
 #include "smt-switch/substitution_walker.h"
 
+#include <format>
 #include <memory>
 #include <string>
 #include <utility>
 
 #include "smt-switch/exceptions.h"
-#include "smt-switch/sort.h"
 #include "smt-switch/term.h"
 
 namespace smt {
@@ -26,11 +26,12 @@ SubstitutionWalker::SubstitutionWalker(
   {
     if (elem.first->get_sort() != elem.second->get_sort())
     {
-      throw IncorrectUsageException("Got mismatch in sorts for substitution: "
-                                    + elem.first->to_string() + ":"
-                                    + elem.first->get_sort()->to_string() + " "
-                                    + elem.second->to_string() + ":"
-                                    + elem.second->get_sort()->to_string());
+      throw IncorrectUsageException(
+          std::format("Got mismatch in sorts for substitution: {}:{} {}:{}",
+                      elem.first,
+                      elem.first->get_sort(),
+                      elem.second,
+                      elem.second->get_sort()));
     }
     save_in_cache(elem.first, elem.second);
   }

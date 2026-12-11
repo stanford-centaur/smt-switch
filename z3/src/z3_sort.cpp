@@ -10,6 +10,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <format>
 #include <functional>
 #include <string>
 #include <utility>
@@ -104,8 +105,8 @@ std::uint64_t Z3Sort::get_width() const
 {
   if (!type.is_bv())
   {
-    throw IncorrectUsageException("Sort of kind " + smt::to_string(get_kind())
-                                  + " has no width");
+    throw IncorrectUsageException(
+        std::format("Sort of kind {} has no width", get_kind()));
   }
   return type.bv_size();
 }
@@ -114,8 +115,8 @@ Sort Z3Sort::get_indexsort() const
 {
   if (!type.is_array())
   {
-    throw IncorrectUsageException("Sort of kind " + smt::to_string(get_kind())
-                                  + " has no index sort");
+    throw IncorrectUsageException(
+        std::format("Sort of kind {} has no index sort", get_kind()));
   }
   return std::make_shared<Z3Sort>(ctx, type.array_domain());
 }
@@ -124,8 +125,8 @@ Sort Z3Sort::get_elemsort() const
 {
   if (!type.is_array())
   {
-    throw IncorrectUsageException("Sort of kind " + smt::to_string(get_kind())
-                                  + " has no element sort");
+    throw IncorrectUsageException(
+        std::format("Sort of kind {} has no element sort", get_kind()));
   }
   return std::make_shared<Z3Sort>(ctx, type.array_range());
 }
@@ -134,8 +135,8 @@ SortVec Z3Sort::get_domain_sorts() const
 {
   if (!function_kind.has_value())
   {
-    throw IncorrectUsageException("Sort of kind " + smt::to_string(get_kind())
-                                  + " has no domain sorts");
+    throw IncorrectUsageException(
+        std::format("Sort of kind {} has no domain sorts", get_kind()));
   }
   SortVec sorts;
   sorts.reserve(domain.size());
@@ -150,8 +151,8 @@ Sort Z3Sort::get_codomain_sort() const
 {
   if (!function_kind.has_value())
   {
-    throw IncorrectUsageException("Sort of kind " + smt::to_string(get_kind())
-                                  + " has no codomain sort");
+    throw IncorrectUsageException(
+        std::format("Sort of kind {} has no codomain sort", get_kind()));
   }
   return std::make_shared<Z3Sort>(ctx, range);
 }
@@ -168,8 +169,8 @@ std::string Z3Sort::get_uninterpreted_name() const
     // an applied sort is named after its constructor, not its Z3 sort
     return ctx->get_instance_name(type);
   }
-  throw IncorrectUsageException("Sort of kind " + smt::to_string(sk)
-                                + " has no uninterpreted name");
+  throw IncorrectUsageException(
+      std::format("Sort of kind {} has no uninterpreted name", sk));
 }
 
 std::size_t Z3Sort::get_arity() const
@@ -183,17 +184,16 @@ std::size_t Z3Sort::get_arity() const
   {
     return 0;
   }
-  throw IncorrectUsageException("Sort of kind " + smt::to_string(sk)
-                                + " has no arity");
+  throw IncorrectUsageException(
+      std::format("Sort of kind {} has no arity", sk));
 }
 
 Sort Z3Sort::get_uninterpreted_constructor() const
 {
   if (get_kind() != SortKind::UNINTERPRETED || !ctx->is_instance(type))
   {
-    throw IncorrectUsageException("Sort " + to_string()
-                                  + " was not made by applying a sort "
-                                    "constructor");
+    throw IncorrectUsageException(std::format(
+        "Sort {} was not made by applying a sort constructor", to_string()));
   }
   // Z3 gives the same sort back for the same name, so a constructor is its
   // name and arity
@@ -205,8 +205,8 @@ SortVec Z3Sort::get_uninterpreted_param_sorts() const
 {
   if (get_kind() != SortKind::UNINTERPRETED)
   {
-    throw IncorrectUsageException("Sort of kind " + smt::to_string(get_kind())
-                                  + " has no uninterpreted param sorts");
+    throw IncorrectUsageException(std::format(
+        "Sort of kind {} has no uninterpreted param sorts", get_kind()));
   }
   auto z3_params = ctx->get_instance_params(type);
   SortVec params;
@@ -227,8 +227,8 @@ z3::sort Z3Sort::get_z3_datatype() const
 {
   if (!type.is_datatype())
   {
-    throw IncorrectUsageException("Sort of kind " + smt::to_string(get_kind())
-                                  + " has no datatype");
+    throw IncorrectUsageException(
+        std::format("Sort of kind {} has no datatype", get_kind()));
   }
   return type;
 }
@@ -321,8 +321,9 @@ z3::sort Z3Sort::get_z3_type() const
   }
   if (is_constructor)
   {
-    throw IncorrectUsageException("Sort constructor " + constructor_name
-                                  + " is not a term sort until it is applied");
+    throw IncorrectUsageException(std::format(
+        "Sort constructor {} is not a term sort until it is applied",
+        constructor_name));
   }
   return type;
 }

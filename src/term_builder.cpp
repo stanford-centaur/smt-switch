@@ -52,23 +52,23 @@ Term cast_value(const AbsTermBuilder & term_builder,
     {
       return term_builder.make_term(term->to_int() == 1);
     }
-    throw NotImplementedException("Cannot interpret " + term->to_string()
-                                  + " as a bool.");
+    throw NotImplementedException(
+        std::format("Cannot interpret {} as a bool.", term));
   }
   else if (sk == SortKind::BV && cur_sk == SortKind::BOOL)
   {
     if (sort->get_width() != 1)
     {
-      throw NotImplementedException("Cannot interpret " + term->to_string()
-                                    + " as " + sort->to_string());
+      throw NotImplementedException(
+          std::format("Cannot interpret {} as {}", term, sort));
     }
 
     if (term->is_value())
     {
       return term_builder.make_term(term->to_bool() ? 1 : 0, sort);
     }
-    throw NotImplementedException("Cannot interpret " + term->to_string()
-                                  + " as " + sort->to_string());
+    throw NotImplementedException(
+        std::format("Cannot interpret {} as {}", term, sort));
   }
   else if (sk == SortKind::REAL && cur_sk == SortKind::INT)
   {
@@ -84,9 +84,8 @@ Term cast_value(const AbsTermBuilder & term_builder,
   }
   else
   {
-    throw NotImplementedException("Interpreting " + term->to_string() + " as "
-                                  + sort->to_string()
-                                  + " is not yet implemented.");
+    throw NotImplementedException(std::format(
+        "Interpreting {} as {} is not yet implemented.", term, sort));
   }
 }
 
@@ -275,8 +274,8 @@ Term AbsTermBuilder::cast_term(const Term & term, const Sort & sort) const
   }
   else
   {
-    throw NotImplementedException("Cannot interpret " + term->to_string()
-                                  + " as " + sort->to_string());
+    throw NotImplementedException(
+        std::format("Cannot interpret {} as {}", term, sort));
   }
 }
 
@@ -417,8 +416,8 @@ Term AbsTermBuilder::cast_op(const Op & op, const TermVec & terms) const
     {
       throw IncorrectUsageException(
           std::format("Can't apply {} of sort {} to {} arguments",
-                      terms[0]->to_string(),
-                      funsort->to_string(),
+                      terms[0],
+                      funsort,
                       terms.size() - 1));
     }
     for (std::size_t i = 1; i < terms.size(); ++i)
@@ -443,7 +442,7 @@ Term AbsTermBuilder::cast_op(const Op & op, const TermVec & terms) const
     msg += op.to_string();
     for (auto t : terms)
     {
-      msg += " " + t->to_string();
+      msg += std::format(" {}", t);
     }
     msg += ")";
     throw NotImplementedException(msg);
@@ -456,7 +455,7 @@ Term AbsTermBuilder::make_nary_term(const Op & op, const TermVec & terms) const
   if (size < 2)
   {
     throw IncorrectUsageException(
-        std::format("Can't apply {} to {} terms.", op.to_string(), size));
+        std::format("Can't apply {} to {} terms.", op, size));
   }
   Term res;
   if (op.is_left_assoc())
@@ -498,7 +497,7 @@ Term AbsTermBuilder::make_nary_term(const Op & op, const TermVec & terms) const
     else
     {
       throw IncorrectUsageException(
-          std::format("Can't apply {} to {} terms.", op.to_string(), size));
+          std::format("Can't apply {} to {} terms.", op, size));
     }
     res = conjuncts.size() == 1 ? conjuncts[0] : make_term(Op::And, conjuncts);
   }
@@ -510,15 +509,15 @@ void AbsTermBuilder::check_quantifier_binders(const Op & op,
 {
   if (terms.size() < 2)
   {
-    throw IncorrectUsageException(op.to_string()
-                                  + " needs one or more params and a body");
+    throw IncorrectUsageException(
+        std::format("{} needs one or more params and a body", op));
   }
   for (std::size_t i = 0; i + 1 < terms.size(); ++i)
   {
     if (!terms[i]->is_param())
     {
-      throw IncorrectUsageException(op.to_string() + " can only bind a param, "
-                                    + "but got " + terms[i]->to_string());
+      throw IncorrectUsageException(
+          std::format("{} can only bind a param, but got {}", op, terms[i]));
     }
   }
 }

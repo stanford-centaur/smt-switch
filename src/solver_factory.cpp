@@ -60,8 +60,8 @@ const backend::Factory & load_backend(const std::string & suffix)
         handle = dlopen(beside.c_str(), RTLD_NOW | RTLD_LOCAL);
         if (!handle)
         {
-          throw SystemException("Could not load " + beside.string() + ": "
-                                + dlerror());
+          throw SystemException(
+              std::format("Could not load {}: {}", beside.string(), dlerror()));
         }
       }
     }
@@ -70,15 +70,15 @@ const backend::Factory & load_backend(const std::string & suffix)
       handle = dlopen(file.c_str(), RTLD_NOW | RTLD_LOCAL);
       if (!handle)
       {
-        throw NotImplementedException(
-            "The " + suffix + " backend is not available: " + dlerror());
+        throw NotImplementedException(std::format(
+            "The {} backend is not available: {}", suffix, dlerror()));
       }
     }
     symbol = dlsym(handle, entry.c_str());
     if (!symbol)
     {
-      throw SystemException(file + " does not provide " + entry + ": "
-                            + dlerror());
+      throw SystemException(
+          std::format("{} does not provide {}: {}", file, entry, dlerror()));
     }
   }
   return *static_cast<const backend::Factory *>(symbol);
@@ -143,8 +143,8 @@ const backend::Factory & factory_for(solvers::Kind kind)
           "A generic solver needs a solver binary; construct a GenericSolver "
           "instead");
   }
-  throw NotImplementedException("smt-switch was built without the "
-                                + to_string(kind) + " backend");
+  throw NotImplementedException(
+      std::format("smt-switch was built without the {} backend", kind));
 }
 
 }  // namespace
@@ -159,8 +159,8 @@ SmtInterpolator interpolators::create(Kind kind)
   const backend::Factory & factory = factory_for(solver_kind(kind));
   if (!factory.create_interpolator)
   {
-    throw NotImplementedException("This build of " + to_string(kind)
-                                  + " cannot interpolate");
+    throw NotImplementedException(
+        std::format("This build of {} cannot interpolate", kind));
   }
   return factory.create_interpolator();
 }

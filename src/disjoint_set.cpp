@@ -7,6 +7,7 @@
  */
 #include "smt-switch/disjoint_set.h"
 
+#include <format>
 #include <functional>
 #include <memory>
 #include <string>
@@ -14,7 +15,6 @@
 #include <utility>
 
 #include "smt-switch/exceptions.h"
-#include "smt-switch/term.h"
 
 namespace smt {
 
@@ -98,8 +98,8 @@ Term DisjointSet::find(const Term & t) const
   auto it = leader_.find(t);
   if (it == leader_.end())
   {
-    throw IncorrectUsageException("DisjointSet::find: " + t->to_string()
-                                  + " was never added");
+    throw IncorrectUsageException(
+        std::format("DisjointSet::find: {} was never added", t));
   }
   return it->second;
 }

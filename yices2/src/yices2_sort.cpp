@@ -12,6 +12,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <format>
 #include <functional>
 #include <memory>
 #include <string>
@@ -42,8 +43,8 @@ std::uint64_t Yices2Sort::get_width() const
 {
   if (!yices_type_is_bitvector(type))
   {
-    throw IncorrectUsageException("Sort of kind " + smt::to_string(get_kind())
-                                  + " has no width");
+    throw IncorrectUsageException(
+        std::format("Sort of kind {} has no width", get_kind()));
   }
   return yices_bvtype_size(type);
 }
@@ -52,8 +53,8 @@ Sort Yices2Sort::get_indexsort() const
 {
   if (get_kind() != SortKind::ARRAY)
   {
-    throw IncorrectUsageException("Sort of kind " + smt::to_string(get_kind())
-                                  + " has no index sort");
+    throw IncorrectUsageException(
+        std::format("Sort of kind {} has no index sort", get_kind()));
   }
   return Sort(new Yices2Sort(yices_type_child(type, 0)));
 }
@@ -62,8 +63,8 @@ Sort Yices2Sort::get_elemsort() const
 {
   if (get_kind() != SortKind::ARRAY)
   {
-    throw IncorrectUsageException("Sort of kind " + smt::to_string(get_kind())
-                                  + " has no element sort");
+    throw IncorrectUsageException(
+        std::format("Sort of kind {} has no element sort", get_kind()));
   }
   return Sort(new Yices2Sort(yices_type_child(type, 1)));
 }
@@ -72,8 +73,8 @@ SortVec Yices2Sort::get_domain_sorts() const
 {
   if (get_kind() != SortKind::FUNCTION)
   {
-    throw IncorrectUsageException("Sort of kind " + smt::to_string(get_kind())
-                                  + " has no domain sorts");
+    throw IncorrectUsageException(
+        std::format("Sort of kind {} has no domain sorts", get_kind()));
   }
   // one less because last is return sort.
   std::int32_t s_arity = yices_type_num_children(type) - 1;
@@ -93,8 +94,8 @@ Sort Yices2Sort::get_codomain_sort() const
 {
   if (get_kind() != SortKind::FUNCTION)
   {
-    throw IncorrectUsageException("Sort of kind " + smt::to_string(get_kind())
-                                  + " has no codomain sort");
+    throw IncorrectUsageException(
+        std::format("Sort of kind {} has no codomain sort", get_kind()));
   }
   // The last element of the result of num_children is the range/codomain
   // type.
@@ -124,8 +125,8 @@ std::string Yices2Sort::get_uninterpreted_name() const
     }
     return res;
   }
-  throw IncorrectUsageException("Sort of kind " + smt::to_string(sk)
-                                + " has no uninterpreted name");
+  throw IncorrectUsageException(
+      std::format("Sort of kind {} has no uninterpreted name", sk));
 }
 
 std::size_t Yices2Sort::get_arity() const
@@ -139,8 +140,8 @@ std::size_t Yices2Sort::get_arity() const
   {
     return 0;
   }
-  throw IncorrectUsageException("Sort of kind " + smt::to_string(sk)
-                                + " has no arity");
+  throw IncorrectUsageException(
+      std::format("Sort of kind {} has no arity", sk));
 }
 
 Sort Yices2Sort::get_uninterpreted_constructor() const
@@ -148,9 +149,8 @@ Sort Yices2Sort::get_uninterpreted_constructor() const
   std::int32_t id = Yices2InstanceRef::get_instance_constructor(type);
   if (id < 0)
   {
-    throw IncorrectUsageException("Sort " + to_string()
-                                  + " was not made by applying a sort "
-                                    "constructor");
+    throw IncorrectUsageException(std::format(
+        "Sort {} was not made by applying a sort constructor", to_string()));
   }
   return std::make_shared<Yices2Sort>(NULL_TYPE, false, id);
 }
@@ -159,8 +159,8 @@ SortVec Yices2Sort::get_uninterpreted_param_sorts() const
 {
   if (get_kind() != SortKind::UNINTERPRETED)
   {
-    throw IncorrectUsageException("Sort of kind " + smt::to_string(get_kind())
-                                  + " has no uninterpreted param sorts");
+    throw IncorrectUsageException(std::format(
+        "Sort of kind {} has no uninterpreted param sorts", get_kind()));
   }
   SortVec params;
   if (Yices2InstanceRef::get_instance_constructor(type) >= 0)
@@ -176,8 +176,8 @@ SortVec Yices2Sort::get_uninterpreted_param_sorts() const
 Datatype Yices2Sort::get_datatype() const
 {
   // Yices2 has no datatypes, so no sort has a datatype
-  throw IncorrectUsageException("Sort of kind " + smt::to_string(get_kind())
-                                + " has no datatype");
+  throw IncorrectUsageException(
+      std::format("Sort of kind {} has no datatype", get_kind()));
 }
 
 bool Yices2Sort::compare(const Sort & s) const
@@ -235,8 +235,8 @@ SortKind Yices2Sort::get_kind() const
     {
       Yices2InstanceRef::throw_error();
     }
-    std::string msg("smt-switch has no SortKind for the Yices2 sort ");
-    msg += text;
+    std::string msg =
+        std::format("smt-switch has no SortKind for the Yices2 sort {}", text);
     yices_free_string(text);
     throw NotImplementedException(msg);
   }
@@ -246,8 +246,9 @@ type_t Yices2Sort::get_ytype() const
 {
   if (constructor_id >= 0)
   {
-    throw IncorrectUsageException("Sort constructor " + get_uninterpreted_name()
-                                  + " is not a term sort until it is applied");
+    throw IncorrectUsageException(std::format(
+        "Sort constructor {} is not a term sort until it is applied",
+        get_uninterpreted_name()));
   }
   return type;
 }

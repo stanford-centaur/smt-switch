@@ -30,9 +30,10 @@ void to_dimacs(const Term & cnf, std::ostringstream & y)
   Sort sort = cnf->get_sort();
   if (!sort->is_boolean())
   {
-    throw IncorrectUsageException("cnf::to_dimacs expects a Boolean term, but "
-                                  + cnf->to_string() + " has sort "
-                                  + sort->to_string());
+    throw IncorrectUsageException(
+        std::format("cnf::to_dimacs expects a Boolean term, but {} has sort {}",
+                    cnf,
+                    sort));
   }
   if (cnf->is_value() && cnf->to_bool())
   {  // empty cnf formula
@@ -53,8 +54,8 @@ void to_dimacs(const Term & cnf, std::ostringstream & y)
     Op op = t->get_op();
     if (!(op.is_null() || op == Op::Or || op == Op::And || op == Op::Not))
     {
-      throw IncorrectUsageException("cnf::to_dimacs: " + cnf->to_string()
-                                    + " is not in CNF");
+      throw IncorrectUsageException(
+          std::format("cnf::to_dimacs: {} is not in CNF", cnf));
     }
     if (op.kind() == Op::And)
     {
@@ -94,8 +95,8 @@ void to_dimacs(const Term & cnf, std::ostringstream & y)
       }
       else
       {
-        throw IncorrectUsageException("cnf::to_dimacs: " + cnf->to_string()
-                                      + " is not in CNF");
+        throw IncorrectUsageException(
+            std::format("cnf::to_dimacs: {} is not in CNF", cnf));
       }
     }
     clauses.push_back(after_or_elimination);

@@ -9,6 +9,7 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <format>
 #include <memory>
 #include <string>
 #include <vector>
@@ -117,8 +118,8 @@ Result AbsSmtInterpolator::refute_model(const Term & /* A */,
                                         Term & /* model_interpolant */) const
 {
   throw NotImplementedException(
-      "The " + to_string(interpolator_kind)
-      + " interpolator does not interpolate by refuting models");
+      std::format("The {} interpolator does not interpolate by refuting models",
+                  interpolator_kind));
 }
 
 // ------------------------- Helpers for subclasses --------------------------

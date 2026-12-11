@@ -11,6 +11,7 @@
 #include <chrono>
 #include <cstdint>
 #include <exception>
+#include <format>
 #include <fstream>
 #include <memory>
 #include <string>
@@ -310,7 +311,7 @@ void Cvc5Solver::dump_smt2(std::string filename) const
   std::ofstream out(filename);
   if (!out)
   {
-    throw SystemException("Cannot open " + filename + " for writing");
+    throw SystemException(std::format("Cannot open {} for writing", filename));
   }
   smtlib::benchmark(
       out,

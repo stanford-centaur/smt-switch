@@ -425,8 +425,9 @@ bool Yices2Term::to_bool() const
   if (yices_term_constructor(term) != YICES_BOOL_CONSTANT
       || yices_bool_const_value(term, &value) != 0)
   {
-    throw IncorrectUsageException("Can't convert " + to_string()
-                                  + " to a Boolean: it is not a Boolean value");
+    throw IncorrectUsageException(
+        std::format("Can't convert {} to a Boolean: it is not a Boolean value",
+                    to_string()));
   }
   return value != 0;
 }

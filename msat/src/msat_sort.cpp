@@ -12,6 +12,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <format>
 #include <functional>
 #include <memory>
 #include <string>
@@ -63,8 +64,8 @@ std::uint64_t MsatSort::get_width() const
   std::size_t out_width;
   if (is_constructor || !msat_is_bv_type(env->get(), type, &out_width))
   {
-    throw IncorrectUsageException("Sort of kind " + smt::to_string(get_kind())
-                                  + " has no width");
+    throw IncorrectUsageException(
+        std::format("Sort of kind {} has no width", get_kind()));
   }
   return out_width;
 }
@@ -75,8 +76,8 @@ Sort MsatSort::get_indexsort() const
   if (is_constructor
       || !msat_is_array_type(env->get(), type, &idx_type, nullptr))
   {
-    throw IncorrectUsageException("Sort of kind " + smt::to_string(get_kind())
-                                  + " has no index sort");
+    throw IncorrectUsageException(
+        std::format("Sort of kind {} has no index sort", get_kind()));
   }
   return std::make_shared<MsatSort>(env, idx_type);
 }
@@ -87,8 +88,8 @@ Sort MsatSort::get_elemsort() const
   if (is_constructor
       || !msat_is_array_type(env->get(), type, nullptr, &elem_type))
   {
-    throw IncorrectUsageException("Sort of kind " + smt::to_string(get_kind())
-                                  + " has no element sort");
+    throw IncorrectUsageException(
+        std::format("Sort of kind {} has no element sort", get_kind()));
   }
   return std::make_shared<MsatSort>(env, elem_type);
 }
@@ -101,8 +102,8 @@ SortVec MsatSort::get_domain_sorts() const
       || !msat_is_function_type(
           env->get(), type, &arity, &param_types, nullptr))
   {
-    throw IncorrectUsageException("Sort of kind " + smt::to_string(get_kind())
-                                  + " has no domain sorts");
+    throw IncorrectUsageException(
+        std::format("Sort of kind {} has no domain sorts", get_kind()));
   }
   SortVec sorts;
   sorts.reserve(arity);
@@ -120,8 +121,8 @@ Sort MsatSort::get_codomain_sort() const
       || !msat_is_function_type(
           env->get(), type, nullptr, nullptr, &return_type))
   {
-    throw IncorrectUsageException("Sort of kind " + smt::to_string(get_kind())
-                                  + " has no codomain sort");
+    throw IncorrectUsageException(
+        std::format("Sort of kind {} has no codomain sort", get_kind()));
   }
   return std::make_shared<MsatSort>(env, return_type);
 }
@@ -138,8 +139,8 @@ std::string MsatSort::get_uninterpreted_name() const
     // an applied sort is named after its constructor, not its MathSAT type
     return env->get_instance_name(type);
   }
-  throw IncorrectUsageException("Sort of kind " + smt::to_string(sk)
-                                + " has no uninterpreted name");
+  throw IncorrectUsageException(
+      std::format("Sort of kind {} has no uninterpreted name", sk));
 }
 
 std::size_t MsatSort::get_arity() const
@@ -153,17 +154,16 @@ std::size_t MsatSort::get_arity() const
   {
     return 0;
   }
-  throw IncorrectUsageException("Sort of kind " + smt::to_string(sk)
-                                + " has no arity");
+  throw IncorrectUsageException(
+      std::format("Sort of kind {} has no arity", sk));
 }
 
 Sort MsatSort::get_uninterpreted_constructor() const
 {
   if (get_kind() != SortKind::UNINTERPRETED || !env->is_instance(type))
   {
-    throw IncorrectUsageException("Sort " + to_string()
-                                  + " was not made by applying a sort "
-                                    "constructor");
+    throw IncorrectUsageException(std::format(
+        "Sort {} was not made by applying a sort constructor", to_string()));
   }
   // MathSAT gives the same type back for the same name, so a constructor is
   // its name and arity
@@ -175,8 +175,8 @@ SortVec MsatSort::get_uninterpreted_param_sorts() const
 {
   if (get_kind() != SortKind::UNINTERPRETED)
   {
-    throw IncorrectUsageException("Sort of kind " + smt::to_string(get_kind())
-                                  + " has no uninterpreted param sorts");
+    throw IncorrectUsageException(std::format(
+        "Sort of kind {} has no uninterpreted param sorts", get_kind()));
   }
   auto msat_params = env->get_instance_params(type);
   SortVec params;
@@ -191,8 +191,8 @@ SortVec MsatSort::get_uninterpreted_param_sorts() const
 Datatype MsatSort::get_datatype() const
 {
   // MathSAT has no datatypes, so no sort has a datatype
-  throw IncorrectUsageException("Sort of kind " + smt::to_string(get_kind())
-                                + " has no datatype");
+  throw IncorrectUsageException(
+      std::format("Sort of kind {} has no datatype", get_kind()));
 }
 
 bool MsatSort::compare(const Sort & s) const
@@ -260,8 +260,9 @@ msat_type MsatSort::get_msat_type() const
 {
   if (is_constructor)
   {
-    throw IncorrectUsageException("Sort constructor " + constructor_name
-                                  + " is not a term sort until it is applied");
+    throw IncorrectUsageException(std::format(
+        "Sort constructor {} is not a term sort until it is applied",
+        constructor_name));
   }
   return type;
 }

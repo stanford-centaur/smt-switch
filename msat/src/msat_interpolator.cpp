@@ -11,6 +11,7 @@
 
 #include <chrono>
 #include <cstddef>
+#include <format>
 #include <memory>
 #include <string>
 #include <vector>
@@ -29,7 +30,7 @@ namespace {
 /** text, followed by error if there is one */
 std::string with_error(const std::string & text, const std::string & error)
 {
-  return error.empty() ? text : text + ": " + error;
+  return error.empty() ? text : std::format("{}: {}", text, error);
 }
 
 // After MathSAT refuses a push or pop, the assertions kept for reuse no

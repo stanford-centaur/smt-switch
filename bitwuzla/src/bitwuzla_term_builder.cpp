@@ -39,8 +39,8 @@ bitwuzla::Term BzlaTermBuilder::bzla_term(const Term & t) const
   std::shared_ptr<BzlaTerm> bterm = backend::pointer_cast<BzlaTerm>(t);
   if (bterm->tm != tm)
   {
-    throw IncorrectUsageException("Term " + t->to_string()
-                                  + " was made by another solver");
+    throw IncorrectUsageException(
+        std::format("Term {} was made by another solver", t));
   }
   return bterm->term;
 }
@@ -50,8 +50,8 @@ bitwuzla::Sort BzlaTermBuilder::bzla_sort(const Sort & s) const
   std::shared_ptr<BzlaSort> bsort = backend::pointer_cast<BzlaSort>(s);
   if (bsort->tm != tm)
   {
-    throw IncorrectUsageException("Sort " + s->to_string()
-                                  + " was made by another solver");
+    throw IncorrectUsageException(
+        std::format("Sort {} was made by another solver", s));
   }
   return bsort->get_bitwuzla_sort();
 }
@@ -80,13 +80,13 @@ Sort BzlaTermBuilder::make_sort(const Sort & sort_con,
   std::shared_ptr<BzlaSort> bcon = backend::pointer_cast<BzlaSort>(sort_con);
   if (bcon->tm != tm)
   {
-    throw IncorrectUsageException("Sort " + sort_con->to_string()
-                                  + " was made by another solver");
+    throw IncorrectUsageException(
+        std::format("Sort {} was made by another solver", sort_con));
   }
   if (bcon->get_kind() != SortKind::UNINTERPRETED_CONS)
   {
-    throw IncorrectUsageException("Sort " + sort_con->to_string()
-                                  + " is not a sort constructor");
+    throw IncorrectUsageException(
+        std::format("Sort {} is not a sort constructor", sort_con));
   }
   std::size_t arity = bcon->get_arity();
   if (sorts.size() != arity)
@@ -94,7 +94,7 @@ Sort BzlaTermBuilder::make_sort(const Sort & sort_con,
     throw IncorrectUsageException(
         std::format("Expected {} sort arguments to {} but got {}",
                     arity,
-                    sort_con->to_string(),
+                    sort_con,
                     sorts.size()));
   }
   // Bitwuzla prints a sort's symbol as is, so it is the applied sort's
@@ -122,13 +122,13 @@ Sort BzlaTermBuilder::make_sort(SortKind sk) const
   else if (sk == SortKind::INT || sk == SortKind::REAL
            || sk == SortKind::STRING)
   {
-    throw NotImplementedException("Bitwuzla does not support sort "
-                                  + to_string(sk));
+    throw NotImplementedException(
+        std::format("Bitwuzla does not support sort {}", sk));
   }
   else
   {
-    throw IncorrectUsageException("Can't make a sort of kind " + to_string(sk)
-                                  + " without arguments");
+    throw IncorrectUsageException(
+        std::format("Can't make a sort of kind {} without arguments", sk));
   }
 }
 
@@ -141,8 +141,8 @@ try
   }
   else
   {
-    throw IncorrectUsageException("Can't make a sort of kind " + to_string(sk)
-                                  + " from an integer");
+    throw IncorrectUsageException(
+        std::format("Can't make a sort of kind {} from an integer", sk));
   }
 }
 catch (const bitwuzla::Exception & e)
@@ -204,12 +204,12 @@ try
   if (sk == SortKind::INT || sk == SortKind::REAL)
   {
     throw NotImplementedException(
-        "Bitwuzla does not support values of sort kind " + to_string(sk));
+        std::format("Bitwuzla does not support values of sort kind {}", sk));
   }
   if (sk != SortKind::BV)
   {
-    throw IncorrectUsageException(std::format(
-        "Can't create value {} with sort {}", i, sort->to_string()));
+    throw IncorrectUsageException(
+        std::format("Can't create value {} with sort {}", i, sort));
   }
 
   return std::make_shared<BzlaTerm>(tm,
@@ -228,12 +228,12 @@ Term BzlaTermBuilder::make_term(const std::string & val,
   if (sk == SortKind::INT || sk == SortKind::REAL)
   {
     throw NotImplementedException(
-        "Bitwuzla does not support values of sort kind " + to_string(sk));
+        std::format("Bitwuzla does not support values of sort kind {}", sk));
   }
   if (sk != SortKind::BV)
   {
-    throw IncorrectUsageException("Can't create value " + val + " with sort "
-                                  + sort->to_string());
+    throw IncorrectUsageException(
+        std::format("Can't create value {} with sort {}", val, sort));
   }
 
   bitwuzla::Sort bsort = bzla_sort(sort);
@@ -260,9 +260,9 @@ Term BzlaTermBuilder::make_term(const Term & val, const Sort & sort) const
   SortKind sk = sort->get_kind();
   if (sk != SortKind::ARRAY)
   {
-    throw IncorrectUsageException("Can't make a constant array of sort "
-                                  + sort->to_string()
-                                  + ", which is not an array sort");
+    throw IncorrectUsageException(std::format(
+        "Can't make a constant array of sort {}, which is not an array sort",
+        sort));
   }
   else if (val->get_sort() != sort->get_elemsort())
   {
@@ -279,7 +279,8 @@ try
 {
   if (symbol_table.contains(name))
   {
-    throw IncorrectUsageException("Symbol " + name + " has already been used");
+    throw IncorrectUsageException(
+        std::format("Symbol {} has already been used", name));
   }
   Term sym =
       std::make_shared<BzlaTerm>(tm, tm->mk_const(bzla_sort(sort), name));
@@ -296,7 +297,8 @@ Term BzlaTermBuilder::get_symbol(const std::string & name) const
   auto it = symbol_table.find(name);
   if (it == symbol_table.end())
   {
-    throw IncorrectUsageException("Symbol named " + name + " does not exist");
+    throw IncorrectUsageException(
+        std::format("Symbol named {} does not exist", name));
   }
   return it->second;
 }

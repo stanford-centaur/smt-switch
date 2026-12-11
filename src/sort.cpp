@@ -194,9 +194,8 @@ std::string AbsSort::to_string() const
   }
   else
   {
-    std::string msg("To string not implemented for SortKind = ");
-    msg += smt::to_string(sk);
-    throw NotImplementedException(msg);
+    throw NotImplementedException(
+        std::format("To string not implemented for SortKind = {}", sk));
   }
 }
 

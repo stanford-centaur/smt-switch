@@ -12,6 +12,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <format>
 #include <stdexcept>
 #include <string>
 
@@ -24,8 +25,8 @@ bool to_bool(const std::string & option, const std::string & value)
 {
   if (value != "true" && value != "false")
   {
-    throw IncorrectUsageException("The option " + option
-                                  + " takes true or false, not " + value);
+    throw IncorrectUsageException(std::format(
+        "The option {} takes true or false, not {}", option, value));
   }
   return value == "true";
 }
@@ -35,9 +36,10 @@ std::uint64_t to_nat(const std::string & option, const std::string & value)
   std::uint64_t number = 0;
   if (!decimal_to_uint64(value, number))
   {
-    throw IncorrectUsageException("The option " + option
-                                  + " takes a natural number below 2^64, not "
-                                  + value);
+    throw IncorrectUsageException(
+        std::format("The option {} takes a natural number below 2^64, not {}",
+                    option,
+                    value));
   }
   return number;
 }

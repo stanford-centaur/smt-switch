@@ -25,7 +25,6 @@
 #include "smt-switch/smt_defs.h"
 #include "smt-switch/solver.h"
 #include "smt-switch/solver_enums.h"
-#include "smt-switch/term.h"
 #include "smt-switch/text_utils.h"
 
 namespace smt {
@@ -37,8 +36,8 @@ constexpr const char * name_prefix = "smt_switch_generated_";
 // the message for an interpolator whose queries printing cannot write
 std::string no_query_syntax(interpolators::Kind kind)
 {
-  return "A printing interpolator cannot write the queries of "
-         + to_string(kind);
+  return std::format("A printing interpolator cannot write the queries of {}",
+                     kind);
 }
 
 }  // namespace
@@ -214,10 +213,10 @@ Result PrintingInterpolator::print_query(const TermVec & formulae,
           if (!value)
           {
             throw NotImplementedException(
-                "A printing interpolator cannot write the value of "
-                + symbol->to_string()
-                + " in a model of B, which has no term, such as an "
-                  "algebraic number");
+                std::format("A printing interpolator cannot write the value "
+                            "of {} in a model of B, which has no term, such "
+                            "as an algebraic number",
+                            symbol));
           }
         }
         // B, with the model interpolants of the rounds before

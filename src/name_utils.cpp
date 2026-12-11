@@ -34,8 +34,8 @@ void check_internal_name(const std::string & name)
 {
   if (name.starts_with(INTERNAL_NAME_PREFIX))
   {
-    throw IncorrectUsageException("Name " + name
-                                  + " is reserved for internal use");
+    throw IncorrectUsageException(
+        std::format("Name {} is reserved for internal use", name));
   }
 }
 

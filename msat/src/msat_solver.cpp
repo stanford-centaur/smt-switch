@@ -14,6 +14,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
+#include <format>
 #include <memory>
 #include <string>
 #include <vector>
@@ -63,9 +64,7 @@ void MsatSolver::do_assert(const Term & t)
   std::shared_ptr<MsatTerm> mterm = get_msat_term(t);
   if (msat_assert_formula(env->get(), mterm->term))
   {
-    std::string msg("Can't assert the term ");
-    msg += t->to_string();
-    throw IncorrectUsageException(msg);
+    throw IncorrectUsageException(std::format("Can't assert the term {}", t));
   }
 
   if (!msat_num_backtrack_points(env->get()))
@@ -208,12 +207,10 @@ Term MsatSolver::get_value(const Term & t) const
 
   if (MSAT_ERROR_TERM(val))
   {
-    std::string msg("Can't get the value of ");
-    msg += t->to_string();
-    msg +=
-        " unless the last check-sat was sat and the term contains only this "
-        "solver's symbols";
-    throw IncorrectUsageException(msg);
+    throw IncorrectUsageException(
+        std::format("Can't get the value of {} unless the last check-sat was "
+                    "sat and the term contains only this solver's symbols",
+                    t));
   }
 
   return std::make_shared<MsatTerm>(env, val);
@@ -228,9 +225,8 @@ UnorderedTermMap MsatSolver::get_array_values(const Term & arr,
 
   if (arr->get_sort()->get_kind() != SortKind::ARRAY)
   {
-    throw IncorrectUsageException("Can't get the array values of "
-                                  + arr->to_string()
-                                  + ", which is not an array");
+    throw IncorrectUsageException(std::format(
+        "Can't get the array values of {}, which is not an array", arr));
   }
 
   std::shared_ptr<MsatTerm> marr = get_msat_term(arr);
@@ -238,12 +234,10 @@ UnorderedTermMap MsatSolver::get_array_values(const Term & arr,
 
   if (MSAT_ERROR_TERM(mval))
   {
-    std::string msg("Can't get the value of ");
-    msg += arr->to_string();
-    msg +=
-        " unless the last check-sat was sat and the term contains only this "
-        "solver's symbols";
-    throw IncorrectUsageException(msg);
+    throw IncorrectUsageException(
+        std::format("Can't get the value of {} unless the last check-sat was "
+                    "sat and the term contains only this solver's symbols",
+                    arr));
   }
 
   Term idx;
@@ -345,7 +339,7 @@ void MsatSolver::dump_smt2(std::string filename) const
   FILE * file = fopen(filename.c_str(), "w");
   if (!file)
   {
-    throw SystemException("Cannot open " + filename + " for writing");
+    throw SystemException(std::format("Cannot open {} for writing", filename));
   }
   bool write_failed =
       msat_to_smtlib2_ext_file(env->get(), all_asserts, log, true, file) != 0

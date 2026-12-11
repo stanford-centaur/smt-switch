@@ -11,6 +11,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <format>
 #include <functional>
 #include <string>
 #include <vector>
@@ -70,10 +71,10 @@ std::uint64_t congruence_modulus(const MsatEnv & env, msat_term t)
   mpz_clear(modulus);
   if (!fits)
   {
-    std::string msg("The modulus of the MathSAT term ");
-    msg += env.to_smtlib2_term(t);
-    msg += " does not fit in an op index";
-    throw NotImplementedException(msg);
+    throw NotImplementedException(
+        std::format("The modulus of the MathSAT term {} does not fit in an op "
+                    "index",
+                    env.to_smtlib2_term(t)));
   }
   return res;
 }
@@ -90,8 +91,9 @@ std::string number_to_text(const MsatEnv & env, msat_term term, bool is_uf)
   }
   if (!msat_term_is_number(env.get(), term))
   {
-    throw IncorrectUsageException("Can't convert " + env.to_smtlib2_term(term)
-                                  + " to an integer: it is not a number");
+    throw IncorrectUsageException(
+        std::format("Can't convert {} to an integer: it is not a number",
+                    env.to_smtlib2_term(term)));
   }
   mpq_t value;
   mpq_init(value);
@@ -569,8 +571,8 @@ bool MsatTerm::to_bool() const
       return false;
     }
   }
-  throw IncorrectUsageException("Can't convert " + to_string()
-                                + " to a Boolean: it is not a Boolean value");
+  throw IncorrectUsageException(std::format(
+      "Can't convert {} to a Boolean: it is not a Boolean value", to_string()));
 }
 
 // The children smt-switch lists, with the function first in an application.

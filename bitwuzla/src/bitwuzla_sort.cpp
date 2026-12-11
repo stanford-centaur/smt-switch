@@ -13,6 +13,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <format>
 #include <functional>
 #include <memory>
 #include <string>
@@ -51,8 +52,8 @@ std::uint64_t BzlaSort::get_width() const
 {
   if (!sort.is_bv())
   {
-    throw IncorrectUsageException("Sort of kind " + smt::to_string(get_kind())
-                                  + " has no width");
+    throw IncorrectUsageException(
+        std::format("Sort of kind {} has no width", get_kind()));
   }
   return sort.bv_size();
 }
@@ -61,8 +62,8 @@ Sort BzlaSort::get_indexsort() const
 {
   if (!sort.is_array())
   {
-    throw IncorrectUsageException("Sort of kind " + smt::to_string(get_kind())
-                                  + " has no index sort");
+    throw IncorrectUsageException(
+        std::format("Sort of kind {} has no index sort", get_kind()));
   }
   return std::make_shared<BzlaSort>(sort.array_index(), tm);
 }
@@ -71,8 +72,8 @@ Sort BzlaSort::get_elemsort() const
 {
   if (!sort.is_array())
   {
-    throw IncorrectUsageException("Sort of kind " + smt::to_string(get_kind())
-                                  + " has no element sort");
+    throw IncorrectUsageException(
+        std::format("Sort of kind {} has no element sort", get_kind()));
   }
   return std::make_shared<BzlaSort>(sort.array_element(), tm);
 }
@@ -81,8 +82,8 @@ SortVec BzlaSort::get_domain_sorts() const
 {
   if (!sort.is_fun())
   {
-    throw IncorrectUsageException("Sort of kind " + smt::to_string(get_kind())
-                                  + " has no domain sorts");
+    throw IncorrectUsageException(
+        std::format("Sort of kind {} has no domain sorts", get_kind()));
   }
   std::vector<bitwuzla::Sort> bsorts = sort.fun_domain();
   SortVec domain_sorts;
@@ -100,8 +101,8 @@ Sort BzlaSort::get_codomain_sort() const
 {
   if (!sort.is_fun())
   {
-    throw IncorrectUsageException("Sort of kind " + smt::to_string(get_kind())
-                                  + " has no codomain sort");
+    throw IncorrectUsageException(
+        std::format("Sort of kind {} has no codomain sort", get_kind()));
   }
   return std::make_shared<BzlaSort>(sort.fun_codomain(), tm);
 }
@@ -118,8 +119,8 @@ std::string BzlaSort::get_uninterpreted_name() const
     // an applied sort is named after its constructor, not its Bitwuzla sort
     return tm->get_instance_name(sort);
   }
-  throw IncorrectUsageException("Sort of kind " + smt::to_string(sk)
-                                + " has no uninterpreted name");
+  throw IncorrectUsageException(
+      std::format("Sort of kind {} has no uninterpreted name", sk));
 }
 
 std::size_t BzlaSort::get_arity() const
@@ -133,17 +134,16 @@ std::size_t BzlaSort::get_arity() const
   {
     return 0;
   }
-  throw IncorrectUsageException("Sort of kind " + smt::to_string(sk)
-                                + " has no arity");
+  throw IncorrectUsageException(
+      std::format("Sort of kind {} has no arity", sk));
 }
 
 Sort BzlaSort::get_uninterpreted_constructor() const
 {
   if (get_kind() != SortKind::UNINTERPRETED || !tm->is_instance(sort))
   {
-    throw IncorrectUsageException("Sort " + to_string()
-                                  + " was not made by applying a sort "
-                                    "constructor");
+    throw IncorrectUsageException(std::format(
+        "Sort {} was not made by applying a sort constructor", to_string()));
   }
   return std::make_shared<BzlaSort>(tm->get_instance_constructor(sort), tm);
 }
@@ -152,8 +152,8 @@ SortVec BzlaSort::get_uninterpreted_param_sorts() const
 {
   if (get_kind() != SortKind::UNINTERPRETED)
   {
-    throw IncorrectUsageException("Sort of kind " + smt::to_string(get_kind())
-                                  + " has no uninterpreted param sorts");
+    throw IncorrectUsageException(std::format(
+        "Sort of kind {} has no uninterpreted param sorts", get_kind()));
   }
   auto bzla_params = tm->get_instance_params(sort);
   SortVec params;
@@ -168,8 +168,8 @@ SortVec BzlaSort::get_uninterpreted_param_sorts() const
 Datatype BzlaSort::get_datatype() const
 {
   // Bitwuzla has no datatypes, so no sort has a datatype
-  throw IncorrectUsageException("Sort of kind " + smt::to_string(get_kind())
-                                + " has no datatype");
+  throw IncorrectUsageException(
+      std::format("Sort of kind {} has no datatype", get_kind()));
 }
 
 bool BzlaSort::compare(const Sort & s) const
@@ -229,9 +229,9 @@ bitwuzla::Sort BzlaSort::get_bitwuzla_sort() const
 {
   if (is_constructor)
   {
-    throw IncorrectUsageException("Sort constructor "
-                                  + tm->get_constructor_name(constructor_id)
-                                  + " is not a term sort until it is applied");
+    throw IncorrectUsageException(std::format(
+        "Sort constructor {} is not a term sort until it is applied",
+        tm->get_constructor_name(constructor_id)));
   }
   return sort;
 }

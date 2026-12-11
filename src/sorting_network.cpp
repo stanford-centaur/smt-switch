@@ -8,6 +8,7 @@
 #include "smt-switch/sorting_network.h"
 
 #include <cstddef>
+#include <format>
 #include <iterator>
 #include <memory>
 #include <string>
@@ -56,9 +57,8 @@ TermVec SortingNetwork::sorting_network(const TermVec & unsorted) const
     sort = tt->get_sort();
     if (!tt->get_sort()->is_boolean())
     {
-      throw IncorrectUsageException("Expected all boolean sorts but got "
-                                    + tt->to_string() + ":"
-                                    + sort->to_string());
+      throw IncorrectUsageException(
+          std::format("Expected all boolean sorts but got {}:{}", tt, sort));
     }
   }
 

@@ -108,8 +108,9 @@ msat_term ext_msat_make_ite(const MsatEnv & env,
 
   if (!msat_is_bool_type(env.get(), itype))
   {
-    std::string msg("Expecting a Boolean condition for ITE but got ");
-    throw IncorrectUsageException(msg + env.to_smtlib2_term(i));
+    throw IncorrectUsageException(
+        "Expecting a Boolean condition for ITE but got "
+        + env.to_smtlib2_term(i));
   }
 
   // msat_make_term_ite accepts no Bool branches
@@ -127,11 +128,10 @@ msat_term ext_msat_make_ite(const MsatEnv & env,
   msat_term res = msat_make_term_ite(env.get(), i, t, el);
   if (MSAT_ERROR_TERM(res))
   {
-    std::string msg("Expecting ITE branches of matching sorts but got ");
-    msg += type_repr(ttype);
-    msg += " and ";
-    msg += type_repr(eltype);
-    throw IncorrectUsageException(msg);
+    throw IncorrectUsageException(std::format(
+        "Expecting ITE branches of matching sorts but got {} and {}",
+        type_repr(ttype),
+        type_repr(eltype)));
   }
   return res;
 }
@@ -303,12 +303,12 @@ msat_term make_bv_value(msat_env e,
   {
     throw IncorrectUsageException(
         std::format("Can't apply {} to {} {}",
-                    op.to_string(),
+                    op,
                     num_args,
                     num_args == 1 ? "term" : "terms"));
   }
-  throw NotImplementedException("MathSAT does not support the operator "
-                                + op.to_string());
+  throw NotImplementedException(
+      std::format("MathSAT does not support the operator {}", op));
 }
 
 /** The term of op applied to one argument
@@ -350,14 +350,14 @@ msat_term unary_term(msat_env e, const Op & op, msat_term a)
       std::size_t width;
       if (!msat_is_bv_type(e, msat_term_get_type(a), &width))
       {
-        throw IncorrectUsageException("Can't apply " + op.to_string()
-                                      + " to a non-bit-vector term");
+        throw IncorrectUsageException(
+            std::format("Can't apply {} to a non-bit-vector term", op));
       }
       constexpr std::uint64_t max = std::numeric_limits<std::uint64_t>::max();
       if (count > max / width)
       {
         throw IncorrectUsageException(
-            std::format("{} would be wider than {} bits", op.to_string(), max));
+            std::format("{} would be wider than {} bits", op, max));
       }
       // MathSAT has no repeat, so double the copies for each bit of count
       // after the highest and add one more where the bit is set.
@@ -470,8 +470,8 @@ Sort MsatTermBuilder::make_sort(const Sort & sort_con,
   std::shared_ptr<MsatSort> mcon = get_msat_sort(sort_con);
   if (mcon->get_kind() != SortKind::UNINTERPRETED_CONS)
   {
-    throw IncorrectUsageException("Sort " + sort_con->to_string()
-                                  + " is not a sort constructor");
+    throw IncorrectUsageException(
+        std::format("Sort {} is not a sort constructor", sort_con));
   }
   std::size_t arity = mcon->get_arity();
   if (sorts.size() != arity)
@@ -479,7 +479,7 @@ Sort MsatTermBuilder::make_sort(const Sort & sort_con,
     throw IncorrectUsageException(
         std::format("Expected {} sort arguments to {} but got {}",
                     arity,
-                    sort_con->to_string(),
+                    sort_con,
                     sorts.size()));
   }
   std::vector<msat_type> params;
@@ -510,8 +510,8 @@ Sort MsatTermBuilder::make_sort(SortKind sk) const
   }
   else
   {
-    throw IncorrectUsageException("Can't make a sort of kind " + to_string(sk)
-                                  + " without arguments");
+    throw IncorrectUsageException(
+        std::format("Can't make a sort of kind {} without arguments", sk));
   }
 }
 
@@ -524,8 +524,8 @@ Sort MsatTermBuilder::make_sort(SortKind sk, std::uint64_t size) const
   }
   else
   {
-    throw IncorrectUsageException("Can't make a sort of kind " + to_string(sk)
-                                  + " from an integer");
+    throw IncorrectUsageException(
+        std::format("Can't make a sort of kind {} from an integer", sk));
   }
 }
 
@@ -626,8 +626,8 @@ Term MsatTermBuilder::make_term(std::int64_t i, const Sort & sort) const
   }
   catch (IncorrectUsageException &)
   {
-    throw IncorrectUsageException(std::format(
-        "Can't create value {} with sort {}", i, sort->to_string()));
+    throw IncorrectUsageException(
+        std::format("Can't create value {} with sort {}", i, sort));
   }
 }
 
@@ -668,11 +668,8 @@ Term MsatTermBuilder::make_term(const std::string & val,
   }
   catch (IncorrectUsageException &)
   {
-    std::string msg("Can't create value ");
-    msg += val;
-    msg += " with sort ";
-    msg += sort->to_string();
-    throw IncorrectUsageException(msg);
+    throw IncorrectUsageException(
+        std::format("Can't create value {} with sort {}", val, sort));
   }
 }
 
@@ -681,9 +678,9 @@ Term MsatTermBuilder::make_term(const Term & val, const Sort & sort) const
   const std::shared_ptr<MsatEnv> & env = env_wrapper_.env();
   if (sort->get_kind() != SortKind::ARRAY)
   {
-    throw IncorrectUsageException("Can't make a constant array of sort "
-                                  + sort->to_string()
-                                  + ", which is not an array sort");
+    throw IncorrectUsageException(std::format(
+        "Can't make a constant array of sort {}, which is not an array sort",
+        sort));
   }
   std::shared_ptr<MsatSort> msort = get_msat_sort(sort);
   std::shared_ptr<MsatTerm> mval = get_msat_term(val);
@@ -713,7 +710,8 @@ Term MsatTermBuilder::make_symbol(const std::string & name,
   if (!MSAT_ERROR_DECL(decl))
   {
     // symbol already exists
-    throw IncorrectUsageException("Symbol " + name + " has already been used");
+    throw IncorrectUsageException(
+        std::format("Symbol {} has already been used", name));
   }
 
   std::shared_ptr<MsatSort> msort = get_msat_sort(sort);
@@ -727,8 +725,8 @@ Term MsatTermBuilder::make_symbol(const std::string & name,
 
   if (MSAT_ERROR_DECL(decl))
   {
-    throw IncorrectUsageException("MathSAT refused to declare " + name
-                                  + " of sort " + sort->to_string());
+    throw IncorrectUsageException(
+        std::format("MathSAT refused to declare {} of sort {}", name, sort));
   }
 
   if (sort->get_kind() == SortKind::FUNCTION)
@@ -756,7 +754,8 @@ Term MsatTermBuilder::get_symbol(const std::string & name) const
   if (MSAT_ERROR_DECL(decl))
   {
     // symbol already exists
-    throw IncorrectUsageException("Symbol named " + name + " does not exist");
+    throw IncorrectUsageException(
+        std::format("Symbol named {} does not exist", name));
   }
 
   const std::shared_ptr<MsatEnv> & env = env_wrapper_.env();
@@ -785,16 +784,16 @@ Term MsatTermBuilder::make_term(Op op, const TermVec & terms) const
   std::size_t size = terms.size();
   if (!size)
   {
-    throw IncorrectUsageException("Can't apply " + op.to_string()
-                                  + " to zero terms");
+    throw IncorrectUsageException(
+        std::format("Can't apply {} to zero terms", op));
   }
   else if (op.kind() == Op::Forall || op.kind() == Op::Exists)
   {
     // MathSAT builds quantified terms but cannot solve them: it refuses one
     // left at the top level, and treats one left nested as a free Boolean,
     // answering sat to unsat formulas
-    throw NotImplementedException("MathSAT does not support "
-                                  + to_string(op.kind()));
+    throw NotImplementedException(
+        std::format("MathSAT does not support {}", op.kind()));
   }
 
   std::vector<msat_term> mterms;
@@ -814,10 +813,10 @@ Term MsatTermBuilder::make_term(Op op, const TermVec & terms) const
     std::shared_ptr<MsatTerm> mterm = backend::pointer_cast<MsatTerm>(terms[0]);
     if (!mterm->is_uf)
     {
-      std::string msg(
-          "Expecting an uninterpreted function to be used with Apply but got ");
-      msg += terms[0]->to_string();
-      throw IncorrectUsageException(msg);
+      throw IncorrectUsageException(
+          std::format("Expecting an uninterpreted function to be used with "
+                      "Apply but got {}",
+                      terms[0]));
     }
     // the first term is the function, applied to the rest
     std::vector<msat_term> margs(mterms.begin() + 1, mterms.end());
@@ -976,9 +975,9 @@ void MsatTermBuilder::EnvWrapper::set_logic(const std::string & logic_name)
       return;
     }
     throw IncorrectUsageException(
-        "MathSAT already uses logic " + logic
-        + "; a logic can only be set once, before the first term, sort or "
-          "query");
+        std::format("MathSAT already uses logic {}; a logic can only be set "
+                    "once, before the first term, sort or query",
+                    logic));
   }
   // MathSAT accepts any name, so the name is checked here.
   if (!smtlib::is_logic(logic_name))
@@ -1039,8 +1038,10 @@ void MsatTermBuilder::EnvWrapper::set_option(const std::string & name,
     {
       if (!msat_set_option(as_msat_config(probe), name.c_str(), known_value))
       {
-        throw IncorrectUsageException("MathSAT does not allow the value "
-                                      + value + " for the option " + name);
+        throw IncorrectUsageException(
+            std::format("MathSAT does not allow the value {} for the option {}",
+                        value,
+                        name));
       }
     }
     throw NotImplementedException("MathSAT does not support the option "
