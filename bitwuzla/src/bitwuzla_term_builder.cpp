@@ -106,7 +106,7 @@ Sort BzlaTermBuilder::make_sort(const Sort & sort_con,
   for (const Sort & s : sorts)
   {
     params.push_back(bzla_sort(s));
-    symbol += " " + s->to_string();
+    symbol += std::format(" {}", s);
   }
   symbol += ")";
   return std::make_shared<BzlaSort>(

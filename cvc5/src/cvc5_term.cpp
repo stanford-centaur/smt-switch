@@ -389,7 +389,8 @@ std::string Cvc5Term::to_string() const
   // SMT-LIB term
   if (term.getSort().isDatatypeTester())
   {
-    return "(_ is " + smtlib::quote_symbol(get_constructor_name()) + ")";
+    return std::format("(_ is {})",
+                       smtlib::quote_symbol(get_constructor_name()));
   }
   return term.toString();
 }

@@ -365,7 +365,7 @@ spec_constant:
 // An attribute's value, where a string or symbol stands for its text
 s_expr:
   spec_constant
-| LP s_expr_list RP { $$ = "(" + $2 + ")"; }
+| LP s_expr_list RP { $$ = '(' + $2 + ')'; }
 ;
 
 s_expr_list:
@@ -389,7 +389,7 @@ nested_s_expr:
 | SYMBOL            { $$ = smtlib::quote_symbol($1); }
 | KEYWORD           { $$ = ':' + $1; }
 | reserved_word
-| LP s_expr_list RP { $$ = "(" + $2 + ")"; }
+| LP s_expr_list RP { $$ = '(' + $2 + ')'; }
 ;
 
 reserved_word:

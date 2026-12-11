@@ -8,6 +8,7 @@
 #include "smt-switch/z3_term.h"
 
 #include <cstdint>
+#include <format>
 #include <memory>
 #include <string>
 #include <vector>
@@ -292,7 +293,8 @@ std::string Z3Term::to_string() const
     // constructor it tests
     if (z_func.decl_kind() == Z3_OP_DT_IS)
     {
-      return "(_ is " + smtlib::quote_symbol(get_constructor_name()) + ")";
+      return std::format("(_ is {})",
+                         smtlib::quote_symbol(get_constructor_name()));
     }
     return smtlib::quote_symbol(z_func.name().str());
   }

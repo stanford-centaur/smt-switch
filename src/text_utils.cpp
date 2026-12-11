@@ -37,15 +37,16 @@ namespace smt {
 namespace {
 
 // SMT-LIB 2.6 reserves these words (Section 3.1) and every command name
-// (Figure 3.6), so none of them is a simple symbol.
+// (Figure 3.6), so none of them is a simple symbol. Sorted, for
+// binary_search.
 constexpr std::string_view smtlib_reserved_words[] = {
   "!",
-  "_",
   "BINARY",
   "DECIMAL",
   "HEXADECIMAL",
   "NUMERAL",
   "STRING",
+  "_",
   "as",
   "assert",
   "check-sat",
@@ -83,6 +84,7 @@ constexpr std::string_view smtlib_reserved_words[] = {
   "set-logic",
   "set-option",
 };
+static_assert(std::ranges::is_sorted(smtlib_reserved_words));
 
 template <class T>
 std::string get_text(const T & x,
@@ -185,8 +187,9 @@ class SortRenamer
     SortKind sk = s->get_kind();
     if (sk == SortKind::ARRAY)
     {
-      return "(Array " + (*this)(s->get_indexsort()) + " "
-             + (*this)(s->get_elemsort()) + ")";
+      return std::format("(Array {} {})",
+                         (*this)(s->get_indexsort()),
+                         (*this)(s->get_elemsort()));
     }
     if (sk == SortKind::UNINTERPRETED
         && !s->get_uninterpreted_param_sorts().empty())
@@ -263,24 +266,21 @@ std::string quote_symbol(const std::string & s)
   {
     return "||";
   }
-  for (std::string_view reserved : smtlib_reserved_words)
+  if (std::ranges::binary_search(smtlib_reserved_words, s))
   {
-    if (s == reserved)
-    {
-      return "|" + s + "|";
-    }
+    return '|' + s + '|';
   }
   const std::locale & ascii = std::locale::classic();
   if (std::isdigit(s[0], ascii))
   {
-    return "|" + s + "|";
+    return '|' + s + '|';
   }
   const std::string punctuation = "~!@$%^&*_-+=<>.?/";
   for (char c : s)
   {
     if (!std::isalnum(c, ascii) && punctuation.find(c) == std::string::npos)
     {
-      return "|" + s + "|";
+      return '|' + s + '|';
     }
   }
   return s;
@@ -308,9 +308,11 @@ std::string application(
   if (op.kind() == Op::Forall || op.kind() == Op::Exists)
   {
     const Term & var = children[0];
-    return "(" + op.to_string() + " ((" + get_text(var, term_text) + " "
-           + get_text(var->get_sort(), sort_text) + ")) "
-           + get_text(children[1], term_text) + ")";
+    return std::format("({} (({} {})) {})",
+                       op,
+                       get_text(var, term_text),
+                       get_text(var->get_sort(), sort_text),
+                       get_text(children[1], term_text));
   }
   const bool bv_power = op.kind() == Op::Pow
                         && children[0]->get_sort()->get_kind() == SortKind::BV;
@@ -327,7 +329,7 @@ std::string application(
   std::string res = "(";
   if (!op.is_apply())
   {
-    res += op.to_string() + " ";
+    res += std::format("{} ", op);
   }
   for (std::size_t i = 0; i < children.size(); ++i)
   {
@@ -342,7 +344,7 @@ std::string application(
 
 std::string const_array(const std::string & sort, const std::string & value)
 {
-  return "((as const " + sort + ") " + value + ")";
+  return std::format("((as const {}) {})", sort, value);
 }
 
 std::string arith_value(SortKind sk, const std::string & value)
@@ -363,18 +365,19 @@ std::string arith_value(SortKind sk, const std::string & value)
       return sk == SortKind::REAL ? whole + ".0" : whole;
     }
     std::string fraction = number.substr(point + 1);
-    return whole + "." + (fraction.empty() ? "0" : fraction);
+    return whole + '.' + (fraction.empty() ? "0" : fraction);
   };
   // SMT-LIB numerals are never negative, and SMT-LIB has no fraction
   // literal, so a fraction is a division of two numbers
   std::string::size_type slash = magnitude.find('/');
   std::string repr = sk == SortKind::REAL && slash != std::string::npos
-                         ? "(/ " + number_text(magnitude.substr(0, slash)) + " "
-                               + number_text(magnitude.substr(slash + 1)) + ")"
+                         ? std::format("(/ {} {})",
+                                       number_text(magnitude.substr(0, slash)),
+                                       number_text(magnitude.substr(slash + 1)))
                          : number_text(magnitude);
   if (negative)
   {
-    repr = "(- " + repr + ")";
+    repr = std::format("(- {})", repr);
   }
   return repr;
 }
@@ -393,10 +396,11 @@ std::string declare_fun(
     }
     sort = sort->get_codomain_sort();
   }
-  std::string res = "(";
-  res += DECLARE_FUN_STR;
-  return res + " " + symbol->to_string() + " (" + domain + ") "
-         + get_text(sort, sort_text) + ")";
+  return std::format("({} {} ({}) {})",
+                     DECLARE_FUN_STR,
+                     symbol,
+                     domain,
+                     get_text(sort, sort_text));
 }
 
 std::string declare_datatypes(
@@ -413,24 +417,35 @@ std::string declare_datatypes(
   for (const Sort & s : datatypes)
   {
     Datatype dt = s->get_datatype();
-    names += (names.empty() ? "(" : " (") + s->to_string() + " 0)";
+    if (!names.empty())
+    {
+      names += ' ';
+    }
+    names += std::format("({} 0)", s);
     std::string constructors;
     for (const std::string & cons : dt->get_constructor_names())
     {
-      constructors += (constructors.empty() ? "(" : " (") + quote_symbol(cons);
+      if (!constructors.empty())
+      {
+        constructors += ' ';
+      }
+      constructors += "(" + quote_symbol(cons);
       for (const std::string & sel : dt->get_selector_names(cons))
       {
-        constructors += " (" + quote_symbol(sel) + " "
-                        + get_text(dt->get_selector_sort(cons, sel), sort_text)
-                        + ")";
+        constructors +=
+            std::format(" ({} {})",
+                        quote_symbol(sel),
+                        get_text(dt->get_selector_sort(cons, sel), sort_text));
       }
       constructors += ")";
     }
-    bodies += (bodies.empty() ? "(" : " (") + constructors + ")";
+    if (!bodies.empty())
+    {
+      bodies += ' ';
+    }
+    bodies += '(' + constructors + ')';
   }
-  std::string res = "(";
-  res += DECLARE_DATATYPE_STR;
-  return res + " (" + names + ") (" + bodies + "))";
+  return std::format("({} ({}) ({}))", DECLARE_DATATYPE_STR, names, bodies);
 }
 
 void benchmark(std::ostream & out,

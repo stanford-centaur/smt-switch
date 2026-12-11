@@ -11,6 +11,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <format>
 #include <memory>
 #include <string>
 #include <utility>
@@ -184,7 +185,7 @@ Term LoggingSolver::get_tester(const Sort & s, std::string name) const
                         SortKind::TESTER,
                         SortVec{ s },
                         make_sort(SortKind::BOOL),
-                        "(_ is " + smtlib::quote_symbol(name) + ")");
+                        std::format("(_ is {})", smtlib::quote_symbol(name)));
 }
 
 Term LoggingSolver::get_selector(const Sort & s,

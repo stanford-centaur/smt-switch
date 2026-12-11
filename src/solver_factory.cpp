@@ -16,6 +16,7 @@
 #include <dlfcn.h>
 #endif
 
+#include <format>
 #include <string>
 #include <vector>
 
@@ -40,8 +41,10 @@ const backend::Factory & load_backend(const std::string & suffix)
   // an object in libsmt-switch, for dladdr to name the file that holds it
   static constexpr char library_locator = 0;
   const std::string entry = "smt_switch_backend_" + suffix;
-  const std::string file = SMT_SWITCH_LIBRARY_PREFIX "smt-switch-" + suffix
-                           + SMT_SWITCH_LIBRARY_SUFFIX;
+  const std::string file = std::format("{}smt-switch-{}{}",
+                                       SMT_SWITCH_LIBRARY_PREFIX,
+                                       suffix,
+                                       SMT_SWITCH_LIBRARY_SUFFIX);
   // a backend the program links, or one loaded already
   void * symbol = dlsym(RTLD_DEFAULT, entry.c_str());
   if (!symbol)

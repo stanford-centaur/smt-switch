@@ -640,7 +640,7 @@ Term SmtLibReader::register_arg(const std::string & name, const Sort & sort)
   if (id >= args.size())
   {
     args.push_back(solver_->make_symbol(
-        std::format("{}{}{}", def_arg_prefix_, sort->to_string(), id), sort));
+        std::format("{}{}{}", def_arg_prefix_, sort, id), sort));
   }
 
   arg_param_map_.add_mapping(name, args.at(id));

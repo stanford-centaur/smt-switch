@@ -530,7 +530,7 @@ std::string AbsTermBuilder::arith_value_to_decimal(SortKind sk,
     }
     decimal = numerator.empty() || denominator.empty()
                   ? ""
-                  : numerator + "/" + denominator;
+                  : numerator + '/' + denominator;
   }
   if (decimal.empty())
   {

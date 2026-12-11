@@ -43,11 +43,7 @@ std::string GenericSort::compute_string() const
 {
   if (get_kind() == SortKind::ARRAY)
   {
-    Sort index_sort = get_indexsort();
-    Sort elem_sort = get_elemsort();
-    std::string index_sort_str = index_sort->to_string();
-    std::string elem_sort_str = elem_sort->to_string();
-    return "(Array " + index_sort_str + " " + elem_sort_str + ")";
+    return std::format("(Array {} {})", get_indexsort(), get_elemsort());
   }
   else if (get_kind() == SortKind::BOOL)
   {
@@ -77,7 +73,7 @@ std::string GenericSort::compute_string() const
       }
       domain += domain_sorts[i]->to_string();
     }
-    return "(" + domain + ") " + get_codomain_sort()->to_string();
+    return std::format("({}) {}", domain, get_codomain_sort());
   }
   else if (get_kind() == SortKind::UNINTERPRETED)
   {
@@ -90,7 +86,7 @@ std::string GenericSort::compute_string() const
       std::string result = "(" + get_uninterpreted_name();
       for (Sort s : get_uninterpreted_param_sorts())
       {
-        result += " " + s->to_string();
+        result += std::format(" {}", s);
       }
       return result + ")";
     }
