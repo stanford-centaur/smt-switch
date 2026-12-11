@@ -11,7 +11,6 @@
 #include <compare>
 #include <cstddef>
 #include <format>
-#include <memory>
 #include <ostream>
 #include <string>
 #include <typeindex>
@@ -157,16 +156,8 @@ std::string AbsSort::to_string() const
   }
   else if (sk == SortKind::FUNCTION)
   {
-    std::string domain;
-    for (auto arg : get_domain_sorts())
-    {
-      if (!domain.empty())
-      {
-        domain += ' ';
-      }
-      domain += arg->to_string();
-    }
-    return std::format("({}) -> ({})", domain, get_codomain_sort());
+    return std::format(
+        "({}) -> ({})", join(get_domain_sorts(), " "), get_codomain_sort());
   }
   else if (sk == SortKind::UNINTERPRETED)
   {
@@ -176,13 +167,9 @@ std::string AbsSort::to_string() const
     {
       return smtlib::quote_symbol(get_uninterpreted_name());
     }
-    std::string params;
-    for (const Sort & s : param_sorts)
-    {
-      params += std::format(" {}", s);
-    }
-    return std::format(
-        "({}{})", smtlib::quote_symbol(get_uninterpreted_name()), params);
+    return std::format("({} {})",
+                       smtlib::quote_symbol(get_uninterpreted_name()),
+                       join(param_sorts, " "));
   }
   else if (sk == SortKind::UNINTERPRETED_CONS)
   {
