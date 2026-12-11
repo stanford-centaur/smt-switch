@@ -135,20 +135,15 @@ bool GenericTerm::compare(const Term & t) const
 
 std::string GenericTerm::compute_string() const
 {
-  std::string result = repr;
-  if (result.empty())
+  if (!repr.empty())
   {
-    result = std::format("({}", op);
-    if (children)
-    {
-      for (auto c : *children)
-      {
-        result += std::format(" {}", c);
-      }
-    }
-    result += ")";
+    return repr;
   }
-  return result;
+  if (!children)
+  {
+    return std::format("({})", op);
+  }
+  return std::format("({} {})", op, join(*children, " "));
 }
 
 bool GenericTerm::is_symbol() const

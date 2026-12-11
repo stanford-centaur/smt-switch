@@ -841,16 +841,8 @@ Term MsatTermBuilder::make_term(Op op, const TermVec & terms) const
 
   if (MSAT_ERROR_TERM(res))
   {
-    std::string msg("MathSAT failed to apply ");
-    msg += op.to_string();
-    msg += " to";
-    std::string separator = " ";
-    for (const auto & t : terms)
-    {
-      msg += separator + t->to_string();
-      separator = ", ";
-    }
-    throw IncorrectUsageException(msg);
+    throw IncorrectUsageException(
+        std::format("MathSAT failed to apply {} to {}", op, join(terms, ", ")));
   }
   return std::make_shared<MsatTerm>(env, res);
 }

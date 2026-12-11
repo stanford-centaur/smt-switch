@@ -317,17 +317,16 @@ bool Op::is_variadic() const
 
 std::string Op::to_string() const
 {
-  std::string res = smt::to_string(kind_);
-  if (!indices.empty())
+  if (indices.empty())
   {
-    res = "(_ " + res;
-    for (const auto index : indices)
-    {
-      res += std::format(" {}", index);
-    }
-    res += ")";
+    return smt::to_string(kind_);
   }
-  return res;
+  if (indices.size() == 1)
+  {
+    return std::format("(_ {} {})", smt::to_string(kind_), indices[0]);
+  }
+  return std::format(
+      "(_ {} {} {})", smt::to_string(kind_), indices[0], indices[1]);
 }
 
 bool operator==(Op o1, Op o2)

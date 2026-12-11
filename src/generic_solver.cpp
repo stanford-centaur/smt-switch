@@ -1197,13 +1197,8 @@ Sort GenericSolver::make_sort(SortKind sk, const SortVec & sorts) const
   }
   else
   {
-    std::string msg("Can't make sort from ");
-    msg += to_string(sk);
-    for (auto ss : sorts)
-    {
-      msg += std::format(" {}", ss);
-    }
-    throw IncorrectUsageException(msg);
+    throw IncorrectUsageException(
+        std::format("Can't make sort from {} ({})", sk, join(sorts, " ")));
   }
   // compute the name
   std::string name = sort->to_string();
@@ -1766,12 +1761,10 @@ Term GenericSolver::make_term(const Op op, const TermVec & terms) const
             make_term(op, TermVec(std::next(terms.begin()), terms.end())) });
   }
   Sort sort = op.compute_sort(shared_from_this(), terms);
-  std::string repr = std::format("({}", op);
-  for (std::size_t i = 0; i < terms.size(); i++)
-  {
-    repr += " " + term_name(terms[i]);
-  }
-  repr += ")";
+  std::string repr =
+      std::format("({} {})", op, join(terms, " ", [this](const Term & t) {
+                    return term_name(t);
+                  }));
   Term term = std::make_shared<GenericTerm>(sort, op, terms, repr);
   try
   {
@@ -2156,18 +2149,18 @@ Result GenericSolver::check_sat()
 
 Result GenericSolver::do_check_sat_assuming(const TermVec & assumptions)
 {
-  std::string names;
-  for (Term t : assumptions)
+  for (const Term & t : assumptions)
   {
     if (t->get_sort()->get_kind() != SortKind::BOOL)
     {
       throw IncorrectUsageException(
           std::format("Expecting Boolean assumptions but got: {}", t));
     }
-    names += " " + assumption_name(t);
   }
 
   // send command to the solver and parse it
+  std::string names = join(
+      assumptions, " ", [this](const Term & t) { return assumption_name(t); });
   return str_to_result(run_command(
       CommandKind::CHECK, smtlib::CHECK_SAT_ASSUMING_STR, '(' + names + ')'));
 }

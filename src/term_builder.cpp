@@ -22,6 +22,7 @@
 #include "smt-switch/smt_defs.h"
 #include "smt-switch/sort.h"
 #include "smt-switch/term.h"
+#include "smt-switch/text_utils.h"
 
 namespace smt {
 
@@ -438,14 +439,8 @@ Term AbsTermBuilder::cast_op(const Op & op, const TermVec & terms) const
   // default case
   else
   {
-    std::string msg("Cannot cast this operation: (");
-    msg += op.to_string();
-    for (auto t : terms)
-    {
-      msg += std::format(" {}", t);
-    }
-    msg += ")";
-    throw NotImplementedException(msg);
+    throw NotImplementedException(std::format(
+        "Cannot cast this operation: ({} {})", op, join(terms, " ")));
   }
 }
 

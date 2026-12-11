@@ -196,15 +196,11 @@ class SortRenamer
     {
       // an applied sort is written with its constructor's name
       auto con = renamed.find(s->get_uninterpreted_constructor());
-      std::string res =
-          "("
-          + smtlib::quote_symbol(
-              con != renamed.end() ? con->second : s->get_uninterpreted_name());
-      for (const Sort & p : s->get_uninterpreted_param_sorts())
-      {
-        res += " " + (*this)(p);
-      }
-      return res + ")";
+      return std::format(
+          "({} {})",
+          smtlib::quote_symbol(
+              con != renamed.end() ? con->second : s->get_uninterpreted_name()),
+          join(s->get_uninterpreted_param_sorts(), " ", std::cref(*this)));
     }
     return s->to_string();
   }
@@ -256,7 +252,40 @@ class DeclarationsVisitor : public TermVisitor<Declarations>
   }
 };
 
+// Joins the elements with a separator, each written by text or, where text
+// is empty, as it prints
+template <class T>
+std::string join_text(const std::vector<T> & elements,
+                      std::string_view separator,
+                      const std::function<std::string(const T &)> & text)
+{
+  std::string res;
+  for (std::size_t i = 0; i < elements.size(); ++i)
+  {
+    if (i > 0)
+    {
+      res += separator;
+    }
+    res += get_text(elements[i], text);
+  }
+  return res;
+}
+
 }  // namespace
+
+std::string join(const SortVec & sorts,
+                 std::string_view separator,
+                 const std::function<std::string(const Sort &)> & text)
+{
+  return join_text(sorts, separator, text);
+}
+
+std::string join(const TermVec & terms,
+                 std::string_view separator,
+                 const std::function<std::string(const Term &)> & text)
+{
+  return join_text(terms, separator, text);
+}
 
 namespace smtlib {
 
@@ -319,27 +348,20 @@ std::string application(
   if (op.kind() == Op::Pow && children[1]->is_value()
       && (bv_power || children[1]->to_signed_int() >= 2))
   {
+    const std::string factor = get_text(children[0], term_text);
     std::string res = bv_power ? "(bvmul" : "(*";
     for (std::uint64_t i = children[1]->to_int(); i > 0; --i)
     {
-      res += " " + get_text(children[0], term_text);
+      res += " " + factor;
     }
     return res + ")";
   }
-  std::string res = "(";
-  if (!op.is_apply())
+  std::string args = join(children, " ", term_text);
+  if (op.is_apply())
   {
-    res += std::format("{} ", op);
+    return '(' + args + ')';
   }
-  for (std::size_t i = 0; i < children.size(); ++i)
-  {
-    if (i > 0)
-    {
-      res += " ";
-    }
-    res += get_text(children[i], term_text);
-  }
-  return res + ")";
+  return std::format("({} {})", op, args);
 }
 
 std::string const_array(const std::string & sort, const std::string & value)
@@ -390,10 +412,7 @@ std::string declare_fun(
   std::string domain;
   if (sort->get_kind() == SortKind::FUNCTION)
   {
-    for (const Sort & d : sort->get_domain_sorts())
-    {
-      domain += (domain.empty() ? "" : " ") + get_text(d, sort_text);
-    }
+    domain = join(sort->get_domain_sorts(), " ", sort_text);
     sort = sort->get_codomain_sort();
   }
   return std::format("({} {} ({}) {})",

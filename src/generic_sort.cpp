@@ -21,6 +21,7 @@
 #include "smt-switch/smt_defs.h"
 #include "smt-switch/solver_utils.h"
 #include "smt-switch/sort.h"
+#include "smt-switch/text_utils.h"
 
 namespace smt {
 
@@ -63,17 +64,8 @@ std::string GenericSort::compute_string() const
   }
   else if (get_kind() == SortKind::FUNCTION)
   {
-    std::vector<Sort> domain_sorts = get_domain_sorts();
-    std::string domain;
-    for (std::size_t i = 0; i < domain_sorts.size(); i++)
-    {
-      if (i > 0)
-      {
-        domain += " ";
-      }
-      domain += domain_sorts[i]->to_string();
-    }
-    return std::format("({}) {}", domain, get_codomain_sort());
+    return std::format(
+        "({}) {}", join(get_domain_sorts(), " "), get_codomain_sort());
   }
   else if (get_kind() == SortKind::UNINTERPRETED)
   {
@@ -83,12 +75,9 @@ std::string GenericSort::compute_string() const
     }
     else
     {
-      std::string result = "(" + get_uninterpreted_name();
-      for (Sort s : get_uninterpreted_param_sorts())
-      {
-        result += std::format(" {}", s);
-      }
-      return result + ")";
+      return std::format("({} {})",
+                         get_uninterpreted_name(),
+                         join(get_uninterpreted_param_sorts(), " "));
     }
   }
   else if (get_kind() == SortKind::DATATYPE)

@@ -16,7 +16,6 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <format>
 #include <memory>
 #include <ostream>
 #include <string>
@@ -349,13 +348,8 @@ Result PrintingSolver::check_sat()
 
 Result PrintingSolver::do_check_sat_assuming(const TermVec & assumptions)
 {
-  std::string assumptions_str;
-  for (Term a : assumptions)
-  {
-    assumptions_str += std::format("{} ", a);
-  }
   out_stream.get() << "(" << smtlib::CHECK_SAT_ASSUMING_STR << " ("
-                   << assumptions_str << "))" << std::endl;
+                   << join(assumptions, " ") << "))" << std::endl;
   return wrapped_solver->check_sat_assuming(assumptions);
 }
 

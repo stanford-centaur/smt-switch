@@ -100,15 +100,15 @@ Sort BzlaTermBuilder::make_sort(const Sort & sort_con,
   // Bitwuzla prints a sort's symbol as is, so it is the applied sort's
   // SMT-LIB text
   std::string symbol =
-      "(" + smtlib::quote_symbol(bcon->get_uninterpreted_name());
+      std::format("({} {})",
+                  smtlib::quote_symbol(bcon->get_uninterpreted_name()),
+                  join(sorts, " "));
   std::vector<bitwuzla::Sort> params;
   params.reserve(sorts.size());
   for (const Sort & s : sorts)
   {
     params.push_back(bzla_sort(s));
-    symbol += std::format(" {}", s);
   }
-  symbol += ")";
   return std::make_shared<BzlaSort>(
       tm->add_instance(bcon->constructor_id, params, symbol), tm);
 }
