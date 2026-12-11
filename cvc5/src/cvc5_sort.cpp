@@ -259,7 +259,7 @@ SortKind Cvc5Sort::get_kind() const
   else
   {
     throw NotImplementedException(
-        "smt-switch has no SortKind for the cvc5 sort " + sort.toString());
+        "smt-switch has no SortKind for the cvc5 sort " + to_string());
   }
 }
 

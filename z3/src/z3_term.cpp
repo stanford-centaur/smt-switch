@@ -129,7 +129,7 @@ Op Z3Term::get_op() const
   {
     // Z3 gives one as the model value of an array it cannot write as stores
     throw NotImplementedException("Z3 lambda terms have no smt-switch op: "
-                                  + term.to_string());
+                                  + to_string());
   }
   else if (term.is_quantifier())
   {
@@ -373,8 +373,9 @@ std::uint64_t Z3Term::to_int() const
     }
   }
   throw IncorrectUsageException(
-      "Can't convert " + (is_function ? z_func.name().str() : term.to_string())
-      + " to an unsigned integer: it is not a value that fits in 64 bits");
+      std::format("Can't convert {} to an unsigned integer: it is not a value "
+                  "that fits in 64 bits",
+                  to_string()));
 }
 
 std::int64_t Z3Term::to_signed_int() const
@@ -394,8 +395,9 @@ std::int64_t Z3Term::to_signed_int() const
     }
   }
   throw IncorrectUsageException(
-      "Can't convert " + (is_function ? z_func.name().str() : term.to_string())
-      + " to a signed integer: it is not a value that fits in 64 bits");
+      std::format("Can't convert {} to a signed integer: it is not a value "
+                  "that fits in 64 bits",
+                  to_string()));
 }
 
 std::string Z3Term::to_bits() const
@@ -423,9 +425,8 @@ bool Z3Term::to_bool() const
       return false;
     }
   }
-  throw IncorrectUsageException(
-      "Can't convert " + (is_function ? z_func.name().str() : term.to_string())
-      + " to a Boolean: it is not a Boolean value");
+  throw IncorrectUsageException(std::format(
+      "Can't convert {} to a Boolean: it is not a Boolean value", to_string()));
 }
 
 // The children smt-switch lists, with the function, constructor, selector or
