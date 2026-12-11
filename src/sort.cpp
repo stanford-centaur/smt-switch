@@ -153,17 +153,20 @@ std::string AbsSort::to_string() const
   }
   else if (sk == SortKind::ARRAY)
   {
-    return "(Array " + get_indexsort()->to_string() + " "
-           + get_elemsort()->to_string() + ")";
+    return std::format("(Array {} {})", get_indexsort(), get_elemsort());
   }
   else if (sk == SortKind::FUNCTION)
   {
     std::string domain;
     for (auto arg : get_domain_sorts())
     {
-      domain += " " + arg->to_string();
+      if (!domain.empty())
+      {
+        domain += ' ';
+      }
+      domain += arg->to_string();
     }
-    return "(" + domain + ") -> (" + get_codomain_sort()->to_string() + ")";
+    return std::format("({}) -> ({})", domain, get_codomain_sort());
   }
   else if (sk == SortKind::UNINTERPRETED)
   {
@@ -176,9 +179,10 @@ std::string AbsSort::to_string() const
     std::string params;
     for (const Sort & s : param_sorts)
     {
-      params += " " + s->to_string();
+      params += std::format(" {}", s);
     }
-    return "(" + smtlib::quote_symbol(get_uninterpreted_name()) + params + ")";
+    return std::format(
+        "({}{})", smtlib::quote_symbol(get_uninterpreted_name()), params);
   }
   else if (sk == SortKind::UNINTERPRETED_CONS)
   {

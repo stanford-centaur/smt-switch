@@ -958,7 +958,7 @@ Sort Z3Solver::make_sort(const Sort & sort_con, const SortVec & sorts) const
   for (const Sort & s : sorts)
   {
     params.push_back(get_z3_sort(s)->get_z3_type());
-    text += " " + s->to_string();
+    text += std::format(" {}", s);
   }
   text += ")";
   return std::make_shared<Z3Sort>(

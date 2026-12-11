@@ -1009,8 +1009,8 @@ std::string GenericSolver::query_text(const Term & term,
   // bindings cannot refer to one another.
   for (auto it = used.rbegin(); it != used.rend(); ++it)
   {
-    text = "(let ((" + term_name(*it) + " " + to_smtlib_def(*it) + ")) " + text
-           + ")";
+    text = std::format(
+        "(let (({} {})) {})", term_name(*it), to_smtlib_def(*it), text);
   }
   return text;
 }
@@ -1253,7 +1253,11 @@ SortVec GenericSolver::make_datatype_sorts(
     curr_dt->change_sort_of_selector(dt_sort);
     dt_sorts.push_back(dt_sort);
 
-    names_text += (i == 0 ? "(" : " (") + dt_names[i] + " 0)";
+    if (i > 0)
+    {
+      names_text += ' ';
+    }
+    names_text += std::format("({} 0)", dt_names[i]);
     bodies_text += "(";
     for (const DatatypeConstructorDecl & con : curr_dt->get_cons_vector())
     {
@@ -1261,21 +1265,21 @@ SortVec GenericSolver::make_datatype_sorts(
       bodies_text += " (" + gcon->get_name();
       for (const auto & sel : gcon->get_selector_vector())
       {
-        bodies_text += " ( " + sel.name + " " + sel.sort->to_string() + " )";
+        bodies_text += std::format(" ({} {})", sel.name, sel.sort);
       }
       bodies_text += ")";
     }
     bodies_text += ")\n";
   }
 
-  std::string to_solver = "(";
-  to_solver += smtlib::DECLARE_DATATYPE_STR;
-  to_solver += " (" + names_text + ") (\n" + bodies_text + "))";
   for (std::size_t i = 0; i < dt_sorts.size(); ++i)
   {
     name_sort_map[dt_names[i]] = dt_sorts[i];
   }
-  if (send_or_hold(to_solver))
+  if (send_or_hold(std::format("({} ({}) (\n{}))",
+                               smtlib::DECLARE_DATATYPE_STR,
+                               names_text,
+                               bodies_text)))
   {
     pending_sort_names_.insert(dt_names.begin(), dt_names.end());
   }
@@ -1410,7 +1414,7 @@ Term GenericSolver::get_tester(const Sort & s, std::string name) const
   Sort cons_sort =
       std::make_shared<DatatypeComponentSort>(SortKind::TESTER, name, s);
   // SMT-LIB writes a tester as an indexed identifier
-  std::string tester = "(_ is " + smtlib::quote_symbol(name) + ")";
+  std::string tester = std::format("(_ is {})", smtlib::quote_symbol(name));
   Term new_term =
       std::make_shared<GenericTerm>(cons_sort, Op(), TermVec{}, tester);
   term_name_map[new_term] = tester;
@@ -1735,7 +1739,7 @@ Term GenericSolver::make_term(const Op op, const TermVec & terms) const
             make_term(op, TermVec(std::next(terms.begin()), terms.end())) });
   }
   Sort sort = op.compute_sort(shared_from_this(), terms);
-  std::string repr = "(" + op.to_string();
+  std::string repr = std::format("({}", op);
   for (std::size_t i = 0; i < terms.size(); i++)
   {
     repr += " " + term_name(terms[i]);
@@ -1785,10 +1789,9 @@ Term GenericSolver::get_value(const Term & t) const
                "the last check must have answered sat or unknown");
 
   // ask the binary for the value and parse it
+  std::string query = query_text(name_it->first, "get_value");
   std::string result =
-      run_command(CommandKind::GET,
-                  smtlib::GET_VALUE_STR,
-                  "(" + query_text(name_it->first, "get_value") + ")");
+      run_command(CommandKind::GET, smtlib::GET_VALUE_STR, '(' + query + ')');
 
   std::string value = strip_value_from_result(result);
 
@@ -1966,10 +1969,9 @@ UnorderedTermMap GenericSolver::get_array_values(const Term & arr,
                "get_array_values",
                "the last check must have answered sat or unknown");
 
+  std::string query = query_text(name_it->first, "get_array_values");
   std::string result =
-      run_command(CommandKind::GET,
-                  smtlib::GET_VALUE_STR,
-                  "(" + query_text(name_it->first, "get_array_values") + ")");
+      run_command(CommandKind::GET, smtlib::GET_VALUE_STR, '(' + query + ')');
   std::string value = strip_value_from_result(result);
 
   // A binary writes an array value as a chain of stores over a base,
@@ -2141,7 +2143,7 @@ Result GenericSolver::do_check_sat_assuming(const TermVec & assumptions)
 
   // send command to the solver and parse it
   return str_to_result(run_command(
-      CommandKind::CHECK, smtlib::CHECK_SAT_ASSUMING_STR, "(" + names + ")"));
+      CommandKind::CHECK, smtlib::CHECK_SAT_ASSUMING_STR, '(' + names + ')'));
 }
 
 std::string GenericSolver::assumption_name(const Term & assumption)
@@ -2182,7 +2184,7 @@ std::string GenericSolver::assumption_name(const Term & assumption)
     // a pop takes the implication with it, so it goes in again every time
     run_command(CommandKind::ASSERTION,
                 smtlib::ASSERT_STR,
-                "(=> " + label_name + " " + name + ")");
+                std::format("(=> {} {})", label_name, name));
     name = label_name;
   }
   return name;

@@ -9,6 +9,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <format>
 #include <memory>
 #include <string>
 #include <utility>
@@ -136,12 +137,12 @@ std::string GenericTerm::compute_string() const
   std::string result = repr;
   if (result.empty())
   {
-    result = "(" + op.to_string();
+    result = std::format("({}", op);
     if (children)
     {
       for (auto c : *children)
       {
-        result += " " + c->to_string();
+        result += std::format(" {}", c);
       }
     }
     result += ")";
