@@ -75,28 +75,32 @@ std::string to_string(Kind kind)
 
 namespace std {
 
-string formatter<smt::solvers::Kind>::name_or_number(smt::solvers::Kind kind)
+format_context::iterator formatter<smt::solvers::Kind>::format(
+    smt::solvers::Kind kind, format_context & ctx) const
 {
   try
   {
-    return smt::solvers::to_string(kind);
+    return formatter<string_view>::format(smt::solvers::to_string(kind), ctx);
   }
   catch (const smt::InternalException &)
   {
-    return to_string(static_cast<int>(kind));
+    return formatter<string_view>::format(to_string(static_cast<int>(kind)),
+                                          ctx);
   }
 }
 
-string formatter<smt::interpolators::Kind>::name_or_number(
-    smt::interpolators::Kind kind)
+format_context::iterator formatter<smt::interpolators::Kind>::format(
+    smt::interpolators::Kind kind, format_context & ctx) const
 {
   try
   {
-    return smt::interpolators::to_string(kind);
+    return formatter<string_view>::format(smt::interpolators::to_string(kind),
+                                          ctx);
   }
   catch (const smt::InternalException &)
   {
-    return to_string(static_cast<int>(kind));
+    return formatter<string_view>::format(to_string(static_cast<int>(kind)),
+                                          ctx);
   }
 }
 

@@ -102,14 +102,7 @@ namespace std {
 template <>
 struct formatter<smt::SortKind> : formatter<string_view>
 {
-  template <class FormatContext>
-  auto format(smt::SortKind sk, FormatContext & ctx) const
-  {
-    return formatter<string_view>::format(name_or_number(sk), ctx);
-  }
-
- private:
-  static string name_or_number(smt::SortKind sk);
+  format_context::iterator format(smt::SortKind sk, format_context & ctx) const;
 };
 
 }  // namespace std

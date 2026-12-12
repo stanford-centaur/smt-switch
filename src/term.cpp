@@ -11,10 +11,12 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <format>
 #include <functional>
 #include <memory>
 #include <ostream>
 #include <string>
+#include <string_view>
 #include <unordered_set>
 #include <utility>
 #include <vector>
@@ -106,7 +108,7 @@ bool operator>=(const Term & t1, const Term & t2) { return !(t1 < t2); }
 
 std::ostream & operator<<(std::ostream & output, const Term & t)
 {
-  output << (t ? t->to_string() : "null");
+  output << std::format("{}", t);
   return output;
 }
 
@@ -425,6 +427,12 @@ namespace std {
 std::size_t hash<smt::Term>::operator()(const smt::Term & t) const
 {
   return t ? t->hash() : 0;
+}
+
+format_context::iterator formatter<smt::Term>::format(
+    const smt::Term & t, format_context & ctx) const
+{
+  return formatter<string_view>::format(t ? t->to_string() : "null", ctx);
 }
 
 }  // namespace std

@@ -21,6 +21,14 @@
 #include <unordered_set>
 #include <vector>
 
+#if __has_include(<version>)
+#include <version>
+#ifdef __cpp_lib_format
+#include <format>
+#include <string_view>
+#endif
+#endif
+
 namespace smt {
 
 namespace internal {
@@ -151,6 +159,24 @@ struct hash<smt::Datatype>
 {
   std::size_t operator()(const smt::Datatype & d) const;
 };
+
+#ifdef __cpp_lib_format
+/** Formats a sort as its text, and a null sort as null */
+template <>
+struct formatter<smt::Sort> : formatter<string_view>
+{
+  format_context::iterator format(const smt::Sort & s,
+                                  format_context & ctx) const;
+};
+
+/** Formats a term as its text, and a null term as null */
+template <>
+struct formatter<smt::Term> : formatter<string_view>
+{
+  format_context::iterator format(const smt::Term & t,
+                                  format_context & ctx) const;
+};
+#endif
 }  // namespace std
 
 #endif  // SMT_SWITCH_SMT_DEFS_H
