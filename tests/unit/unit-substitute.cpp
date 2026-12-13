@@ -189,6 +189,7 @@ TEST_P(UnitSubstituteTests, BadSubstitution)
 
   EXPECT_THROW(SubstitutionWalker(s, { { x, newvar } }),
                IncorrectUsageException);
+  EXPECT_THROW(s->substitute(xpy, { { x, newvar } }), IncorrectUsageException);
 }
 
 TEST_P(SubstituteConstArrayTests, ReplacesInsideConstArray)
