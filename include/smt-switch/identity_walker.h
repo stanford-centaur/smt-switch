@@ -12,6 +12,7 @@
 #include <memory>
 
 #include "smt-switch/smt_defs.h"
+#include "smt-switch/term_builder.h"
 #include "smt-switch/visit_result.h"
 
 namespace smt {
@@ -24,17 +25,18 @@ namespace smt {
  * The cache persists across calls to visit. To start from an empty one, use a
  * new walker.
  *
- * Important Note: The term arguments should belong to the solver provided
+ * Important Note: The term arguments should belong to the term builder provided
  * to the identity walker, otherwise the behavior is undefined.
  */
 class IdentityWalker
 {
  public:
-  explicit IdentityWalker(SmtSolver solver);
+  explicit IdentityWalker(std::shared_ptr<const AbsTermBuilder> solver);
   /** Uses cache, which the caller and other walkers can share
    *  @throws IncorrectUsageException if cache is null
    */
-  IdentityWalker(SmtSolver solver, std::shared_ptr<UnorderedTermMap> cache);
+  IdentityWalker(std::shared_ptr<const AbsTermBuilder> solver,
+                 std::shared_ptr<UnorderedTermMap> cache);
 
   IdentityWalker(const IdentityWalker & other) = default;
   IdentityWalker(IdentityWalker && other) = default;
@@ -49,7 +51,7 @@ class IdentityWalker
    *  @return the term after visiting (returns the value of cache[term]
    *     -- if it has been cached and returns term otherwise)
    */
-  Term visit(Term & term);
+  Term visit(const Term & term);
 
  protected:
   /** Visit a single term.
@@ -80,7 +82,8 @@ class IdentityWalker
    */
   void save_in_cache(const Term & key, const Term & val);
 
-  SmtSolver solver_;       ///< the solver to use for rebuilding terms
+  std::shared_ptr<const AbsTermBuilder>
+      solver_;             ///< the term builder for rebuilding terms
   bool preorder_ = false;  ///< true if the term is visited for the first time
 
  private:

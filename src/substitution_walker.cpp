@@ -17,7 +17,8 @@
 namespace smt {
 
 SubstitutionWalker::SubstitutionWalker(
-    const SmtSolver & solver, const UnorderedTermMap & substitution_map)
+    const std::shared_ptr<const AbsTermBuilder> & solver,
+    const UnorderedTermMap & substitution_map)
     : IdentityWalker(solver)
 {
   // pre-populate the cache with substitutions

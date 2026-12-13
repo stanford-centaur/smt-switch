@@ -15,18 +15,17 @@
 #include "smt-switch/exceptions.h"
 #include "smt-switch/ops.h"
 #include "smt-switch/smt_defs.h"
-#include "smt-switch/solver.h"
 #include "smt-switch/term.h"
 #include "smt-switch/visit_result.h"
 
 namespace smt {
 
-IdentityWalker::IdentityWalker(SmtSolver solver)
+IdentityWalker::IdentityWalker(std::shared_ptr<const AbsTermBuilder> solver)
     : solver_(std::move(solver)), cache_(std::make_shared<UnorderedTermMap>())
 {
 }
 
-IdentityWalker::IdentityWalker(SmtSolver solver,
+IdentityWalker::IdentityWalker(std::shared_ptr<const AbsTermBuilder> solver,
                                std::shared_ptr<UnorderedTermMap> cache)
     : solver_(std::move(solver)), cache_(std::move(cache))
 {
@@ -36,7 +35,7 @@ IdentityWalker::IdentityWalker(SmtSolver solver,
   }
 }
 
-Term IdentityWalker::visit(Term & term)
+Term IdentityWalker::visit(const Term & term)
 {
   Term out = term;
   if (query_cache(term, out))

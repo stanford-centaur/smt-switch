@@ -30,7 +30,7 @@ namespace smt {
  * The cache persists across calls to visit. To start from an empty one, use a
  * new walker.
  *
- * Important Note: The term arguments should belong to the solver provided
+ * Important Note: The term arguments should belong to the term builder provided
  */
 class TreeWalker
 {
@@ -52,11 +52,12 @@ class TreeWalker
   using UnorderedTermPairMap =
       std::unordered_map<Term, std::pair<Term, std::vector<int>>>;
 
-  explicit TreeWalker(SmtSolver solver);
+  explicit TreeWalker(std::shared_ptr<const AbsTermBuilder> solver);
   /** Uses cache, which the caller and other walkers can share
    *  @throws IncorrectUsageException if cache is null
    */
-  TreeWalker(SmtSolver solver, std::shared_ptr<UnorderedTermPairMap> cache);
+  TreeWalker(std::shared_ptr<const AbsTermBuilder> solver,
+             std::shared_ptr<UnorderedTermPairMap> cache);
 
   TreeWalker(const TreeWalker & other) = default;
   TreeWalker(TreeWalker && other) = default;
@@ -128,7 +129,8 @@ class TreeWalker
   void save_in_cache(const Term & key,
                      const std::pair<Term, std::vector<int>> & val);
 
-  SmtSolver solver_;  ///< the solver to use for rebuilding terms
+  std::shared_ptr<const AbsTermBuilder>
+      solver_;  ///< the term builder for rebuilding terms
 
  private:
   // derived classes should interact with cache through the methods above only

@@ -11,6 +11,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <format>
+#include <functional>
 #include <iterator>
 #include <memory>
 #include <string>
@@ -21,6 +22,7 @@
 #include "smt-switch/ops.h"
 #include "smt-switch/smt_defs.h"
 #include "smt-switch/sort.h"
+#include "smt-switch/substitution_walker.h"
 #include "smt-switch/term.h"
 #include "smt-switch/text_utils.h"
 
@@ -183,49 +185,11 @@ Term AbsTermBuilder::get_selector(const Sort & /* s */,
 Term AbsTermBuilder::substitute(const Term & term,
                                 const UnorderedTermMap & substitution_map) const
 {
-  // each term's result once it is known; a term is rebuilt the second time
-  // it comes off the stack, after its children
-  UnorderedTermMap cache;
-  UnorderedTermSet visited;
-  TermVec to_visit{ term };
-  TermVec cached_children;
-  while (!to_visit.empty())
-  {
-    Term t = to_visit.back();
-    to_visit.pop_back();
-    if (cache.contains(t))
-    {
-      continue;
-    }
-    // a key is replaced whole, whatever it is made of
-    if (substitution_map.contains(t))
-    {
-      cache[t] = substitution_map.at(t);
-      continue;
-    }
-    if (visited.insert(t).second)
-    {
-      to_visit.push_back(t);
-      for (const Term & c : t)
-      {
-        to_visit.push_back(c);
-      }
-      continue;
-    }
-    cached_children.clear();
-    for (const Term & c : t)
-    {
-      cached_children.push_back(cache.at(c));
-    }
-
-    // const arrays have children but don't need to be rebuilt
-    // (they're constructed in a particular way anyway)
-    cache[t] = cached_children.size() && !t->is_value()
-                   ? make_term(t->get_op(), cached_children)
-                   : t;
-  }
-
-  return cache.at(term);
+  // the walker lives only for this call, so it does not own this builder
+  return SubstitutionWalker(
+             std::shared_ptr<const AbsTermBuilder>(this, std::identity{}),
+             substitution_map)
+      .visit(term);
 }
 
 TermVec AbsTermBuilder::substitute_terms(

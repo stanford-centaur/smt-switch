@@ -19,13 +19,13 @@
 
 namespace smt {
 
-TreeWalker::TreeWalker(SmtSolver solver)
+TreeWalker::TreeWalker(std::shared_ptr<const AbsTermBuilder> solver)
     : solver_(std::move(solver)),
       cache_(std::make_shared<UnorderedTermPairMap>())
 {
 }
 
-TreeWalker::TreeWalker(SmtSolver solver,
+TreeWalker::TreeWalker(std::shared_ptr<const AbsTermBuilder> solver,
                        std::shared_ptr<UnorderedTermPairMap> cache)
     : solver_(std::move(solver)), cache_(std::move(cache))
 {

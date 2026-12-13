@@ -24,6 +24,7 @@
 #include "smt-switch/solver.h"
 #include "smt-switch/sort.h"
 #include "smt-switch/term.h"
+#include "smt-switch/term_builder.h"
 #include "smt-switch/tree_walker.h"
 #include "smt-switch/visit_result.h"
 
