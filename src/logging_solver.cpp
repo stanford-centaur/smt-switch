@@ -86,7 +86,7 @@ Sort LoggingSolver::make_sort(SortKind sk, const SortVec & sorts) const
   msg += to_string(sk);
   for (const Sort & s : sorts)
   {
-    msg += " " + s->to_string();
+    msg += std::format(" {}", s);
   }
   throw IncorrectUsageException(msg);
 }
@@ -205,8 +205,8 @@ Term LoggingSolver::get_selector(const Sort & s,
                             smtlib::quote_symbol(name));
     }
   }
-  throw IncorrectUsageException("Constructor " + con + " has no selector "
-                                + name);
+  throw IncorrectUsageException(
+      std::format("Constructor {} has no selector {}", con, name));
 }
 
 SortVec LoggingSolver::make_datatype_sorts(
@@ -243,7 +243,7 @@ std::shared_ptr<LoggingDatatypeConstructorDecl> LoggingSolver::find_constructor(
       return con;
     }
   }
-  throw IncorrectUsageException("Constructor " + name + " not found");
+  throw IncorrectUsageException(std::format("Constructor {} not found", name));
 }
 
 std::shared_ptr<LoggingDatatypeDecl> LoggingSolver::copy_for_sort(
@@ -398,10 +398,10 @@ Term LoggingSolver::make_term(const Term & val, const Sort & sort) const
   // this make_term is for constant arrays
   if (sort->get_kind() != SortKind::ARRAY)
   {
-    throw IncorrectUsageException(
+    throw IncorrectUsageException(std::format(
         "make_term(Term, Sort) is for creating constant arrays.\nExpecting "
-        "array sort but got: "
-        + sort->to_string());
+        "array sort but got: {}",
+        sort));
   }
   // the constant value must be the child
   Term res = std::make_shared<LoggingTerm>(
@@ -453,7 +453,8 @@ Term LoggingSolver::get_symbol(const std::string & name) const
   auto it = symbol_table.find(name);
   if (it == symbol_table.end())
   {
-    throw IncorrectUsageException("Symbol named " + name + " does not exist.");
+    throw IncorrectUsageException(
+        std::format("Symbol named {} does not exist.", name));
   }
   return it->second;
 }
@@ -549,8 +550,9 @@ Term LoggingSolver::wrap_value(const Term & wrapped_val,
   if (!op.is_null() && op.kind() != Op::Apply_Constructor)
   {
     throw NotImplementedException(
-        "LoggingSolver does not support get_value for a "
-        + to_string(sort->get_kind()) + " value that is not a leaf");
+        std::format("LoggingSolver does not support get_value for a {} value "
+                    "that is not a leaf",
+                    sort->get_kind()));
   }
   Term res;
   if (op.is_null())
@@ -645,9 +647,10 @@ UnorderedTermMap LoggingSolver::get_array_values(const Term & arr,
     if (!elem.first->is_value() || !elem.second->is_value())
     {
       throw NotImplementedException(
-          "LoggingSolver can't wrap array model entry "
-          + elem.first->to_string() + " -> " + elem.second->to_string()
-          + ", which is not a value");
+          std::format("LoggingSolver can't wrap array model entry {} -> {}, "
+                      "which is not a value",
+                      elem.first,
+                      elem.second));
     }
 
     idx = std::make_shared<LoggingTerm>(

@@ -39,8 +39,8 @@ std::int64_t AbsTerm::to_signed_int() const
   const std::string repr = to_string();
   if (!is_value())
   {
-    throw IncorrectUsageException("Can't convert non-value " + repr
-                                  + " to an integer");
+    throw IncorrectUsageException(
+        std::format("Can't convert non-value {} to an integer", repr));
   }
   SortKind sk = get_sort()->get_kind();
   if (sk == SortKind::BV)
@@ -51,9 +51,8 @@ std::int64_t AbsTerm::to_signed_int() const
   {
     return smtlib::int_to_int64(repr);
   }
-  throw IncorrectUsageException("Can't convert " + repr
-                                + " to an integer: it has sort "
-                                + get_sort()->to_string());
+  throw IncorrectUsageException(std::format(
+      "Can't convert {} to an integer: it has sort {}", repr, get_sort()));
 }
 
 std::string AbsTerm::to_bits() const
@@ -61,8 +60,8 @@ std::string AbsTerm::to_bits() const
   const std::string repr = to_string();
   if (!is_value() || get_sort()->get_kind() != SortKind::BV)
   {
-    throw IncorrectUsageException("Can't convert " + repr
-                                  + " to bits: it is not a bit-vector value");
+    throw IncorrectUsageException(std::format(
+        "Can't convert {} to bits: it is not a bit-vector value", repr));
   }
   return smtlib::bv_to_bits(repr);
 }
@@ -81,8 +80,8 @@ bool AbsTerm::to_bool() const
       return false;
     }
   }
-  throw IncorrectUsageException("Can't convert " + repr
-                                + " to a Boolean: it is not a Boolean value");
+  throw IncorrectUsageException(std::format(
+      "Can't convert {} to a Boolean: it is not a Boolean value", repr));
 }
 
 bool operator==(const Term & t1, const Term & t2)

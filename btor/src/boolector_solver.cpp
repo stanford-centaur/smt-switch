@@ -57,12 +57,12 @@ namespace {
   {
     throw IncorrectUsageException(
         std::format("Can't apply {} to {} {}",
-                    op.to_string(),
+                    op,
                     num_args,
                     num_args == 1 ? "term" : "terms"));
   }
-  throw NotImplementedException("Boolector does not support the operator "
-                                + op.to_string());
+  throw NotImplementedException(
+      std::format("Boolector does not support the operator {}", op));
 }
 
 /** The node of op applied to one argument in a single Boolector call
@@ -308,9 +308,10 @@ void BoolectorSolver::set_opt(const std::string & option,
     if (!backend::fits_in<std::uint32_t>(number))
     {
       throw IncorrectUsageException(
-          "Boolector takes true, false or a number from 0 to 4294967295 for "
-          "the option "
-          + option + ", not " + value);
+          std::format("Boolector takes true, false or a number from 0 to "
+                      "4294967295 for the option {}, not {}",
+                      option,
+                      value));
     }
     boolector_set_opt(btor->get(), opt, static_cast<std::uint32_t>(number));
   }
@@ -408,9 +409,9 @@ Term BoolectorSolver::make_term(const Term & val, const Sort & sort) const
   }
   else
   {
-    throw IncorrectUsageException("Can't make a constant array of sort "
-                                  + sort->to_string()
-                                  + ", which is not an array sort");
+    throw IncorrectUsageException(std::format(
+        "Can't make a constant array of sort {}, which is not an array sort",
+        sort));
   }
 }
 
@@ -560,8 +561,8 @@ Term BoolectorSolver::get_value(const Term & t) const
   }
   else
   {
-    throw IncorrectUsageException("Can't get the value of a term of sort kind "
-                                  + to_string(sk));
+    throw IncorrectUsageException(
+        std::format("Can't get the value of a term of sort kind {}", sk));
   }
   return result;
 }
@@ -631,8 +632,8 @@ void BoolectorSolver::get_unsat_assumptions(UnorderedTermSet & out) const
 Sort BoolectorSolver::make_sort(const std::string & /* name */,
                                 std::uint64_t /* arity */) const
 {
-  throw NotImplementedException("Uninterpreted sorts are not supported by "
-                                + to_string(get_kind()));
+  throw NotImplementedException(
+      std::format("Uninterpreted sorts are not supported by {}", get_kind()));
 }
 
 Sort BoolectorSolver::make_sort(SortKind sk) const
@@ -644,9 +645,8 @@ Sort BoolectorSolver::make_sort(SortKind sk) const
   }
   else
   {
-    std::string msg("Boolector does not support sort ");
-    msg += to_string(sk);
-    throw NotImplementedException(msg);
+    throw NotImplementedException(
+        std::format("Boolector does not support sort {}", sk));
   }
 }
 
@@ -661,8 +661,8 @@ Sort BoolectorSolver::make_sort(SortKind sk, std::uint64_t size) const
   }
   else
   {
-    throw IncorrectUsageException("Can't make a sort of kind " + to_string(sk)
-                                  + " from an integer");
+    throw IncorrectUsageException(
+        std::format("Can't make a sort of kind {} from an integer", sk));
   }
 }
 
@@ -709,8 +709,8 @@ Sort BoolectorSolver::make_sort(SortKind sk, const SortVec & sorts) const
 Sort BoolectorSolver::make_sort(const Sort & /* sort_con */,
                                 const SortVec & /* sorts */) const
 {
-  throw NotImplementedException("Uninterpreted sorts are not supported by "
-                                + to_string(get_kind()));
+  throw NotImplementedException(
+      std::format("Uninterpreted sorts are not supported by {}", get_kind()));
 }
 
 Term BoolectorSolver::make_symbol(const std::string & name,
@@ -719,7 +719,8 @@ Term BoolectorSolver::make_symbol(const std::string & name,
   // check that name is available, which btor_node_set_symbol below does not
   if (symbol_table.contains(name))
   {
-    throw IncorrectUsageException("Symbol " + name + " has already been used");
+    throw IncorrectUsageException(
+        std::format("Symbol {} has already been used", name));
   }
   // params are named this way, in the table symbols share
   backend::check_internal_name(name);
@@ -757,7 +758,8 @@ Term BoolectorSolver::get_symbol(const std::string & name) const
   auto it = symbol_table.find(name);
   if (it == symbol_table.end())
   {
-    throw IncorrectUsageException("Symbol named " + name + " does not exist");
+    throw IncorrectUsageException(
+        std::format("Symbol named {} does not exist", name));
   }
   return it->second;
 }
@@ -788,8 +790,8 @@ Term BoolectorSolver::make_term(Op op, const TermVec & terms) const
   std::size_t size = terms.size();
   if (!size)
   {
-    throw IncorrectUsageException("Can't apply " + op.to_string()
-                                  + " to zero terms");
+    throw IncorrectUsageException(
+        std::format("Can't apply {} to zero terms", op));
   }
   else if (op.kind() == Op::Forall || op.kind() == Op::Exists)
   {
@@ -942,7 +944,7 @@ void BoolectorSolver::dump_smt2(std::string filename) const
   FILE * file = fopen(filename.c_str(), "w");
   if (!file)
   {
-    throw SystemException("Cannot open " + filename + " for writing");
+    throw SystemException(std::format("Cannot open {} for writing", filename));
   }
   try
   {

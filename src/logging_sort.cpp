@@ -102,63 +102,62 @@ std::size_t LoggingSort::hash() const { return wrapped_sort->hash(); }
 
 std::uint64_t LoggingSort::get_width() const
 {
-  throw IncorrectUsageException("Sort of kind " + smt::to_string(sk)
-                                + " has no width");
+  throw IncorrectUsageException(
+      std::format("Sort of kind {} has no width", sk));
 }
 
 Sort LoggingSort::get_indexsort() const
 {
-  throw IncorrectUsageException("Sort of kind " + smt::to_string(sk)
-                                + " has no index sort");
+  throw IncorrectUsageException(
+      std::format("Sort of kind {} has no index sort", sk));
 }
 
 Sort LoggingSort::get_elemsort() const
 {
-  throw IncorrectUsageException("Sort of kind " + smt::to_string(sk)
-                                + " has no element sort");
+  throw IncorrectUsageException(
+      std::format("Sort of kind {} has no element sort", sk));
 }
 
 SortVec LoggingSort::get_domain_sorts() const
 {
-  throw IncorrectUsageException("Sort of kind " + smt::to_string(sk)
-                                + " has no domain sorts");
+  throw IncorrectUsageException(
+      std::format("Sort of kind {} has no domain sorts", sk));
 }
 
 Sort LoggingSort::get_codomain_sort() const
 {
-  throw IncorrectUsageException("Sort of kind " + smt::to_string(sk)
-                                + " has no codomain sort");
+  throw IncorrectUsageException(
+      std::format("Sort of kind {} has no codomain sort", sk));
 }
 
 std::string LoggingSort::get_uninterpreted_name() const
 {
-  throw IncorrectUsageException("Sort of kind " + smt::to_string(sk)
-                                + " has no uninterpreted name");
+  throw IncorrectUsageException(
+      std::format("Sort of kind {} has no uninterpreted name", sk));
 }
 
 std::size_t LoggingSort::get_arity() const
 {
-  throw IncorrectUsageException("Sort of kind " + smt::to_string(sk)
-                                + " has no arity");
+  throw IncorrectUsageException(
+      std::format("Sort of kind {} has no arity", sk));
 }
 
 Sort LoggingSort::get_uninterpreted_constructor() const
 {
-  throw IncorrectUsageException("Sort " + to_string()
-                                + " was not made by applying a sort "
-                                  "constructor");
+  throw IncorrectUsageException(std::format(
+      "Sort {} was not made by applying a sort constructor", to_string()));
 }
 
 SortVec LoggingSort::get_uninterpreted_param_sorts() const
 {
-  throw IncorrectUsageException("Sort of kind " + smt::to_string(sk)
-                                + " has no uninterpreted param sorts");
+  throw IncorrectUsageException(
+      std::format("Sort of kind {} has no uninterpreted param sorts", sk));
 }
 
 Datatype LoggingSort::get_datatype() const
 {
-  throw IncorrectUsageException("Sort of kind " + smt::to_string(sk)
-                                + " has no datatype");
+  throw IncorrectUsageException(
+      std::format("Sort of kind {} has no datatype", sk));
 }
 
 // BVLoggingSort
@@ -233,9 +232,8 @@ Sort UninterpretedLoggingSort::get_uninterpreted_constructor() const
 {
   if (!constructor)
   {
-    throw IncorrectUsageException("Sort " + to_string()
-                                  + " was not made by applying a sort "
-                                    "constructor");
+    throw IncorrectUsageException(std::format(
+        "Sort {} was not made by applying a sort constructor", to_string()));
   }
   return constructor;
 }

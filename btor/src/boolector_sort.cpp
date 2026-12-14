@@ -11,6 +11,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <format>
 #include <functional>
 #include <utility>
 
@@ -45,69 +46,68 @@ std::size_t BoolectorSortBase::hash() const
 // overloaded in derived classes
 std::uint64_t BoolectorSortBase::get_width() const
 {
-  throw IncorrectUsageException("Sort of kind " + smt::to_string(get_kind())
-                                + " has no width");
+  throw IncorrectUsageException(
+      std::format("Sort of kind {} has no width", get_kind()));
 }
 
 Sort BoolectorSortBase::get_indexsort() const
 {
-  throw IncorrectUsageException("Sort of kind " + smt::to_string(get_kind())
-                                + " has no index sort");
+  throw IncorrectUsageException(
+      std::format("Sort of kind {} has no index sort", get_kind()));
 }
 
 Sort BoolectorSortBase::get_elemsort() const
 {
-  throw IncorrectUsageException("Sort of kind " + smt::to_string(get_kind())
-                                + " has no element sort");
+  throw IncorrectUsageException(
+      std::format("Sort of kind {} has no element sort", get_kind()));
 }
 
 SortVec BoolectorSortBase::get_domain_sorts() const
 {
-  throw IncorrectUsageException("Sort of kind " + smt::to_string(get_kind())
-                                + " has no domain sorts");
+  throw IncorrectUsageException(
+      std::format("Sort of kind {} has no domain sorts", get_kind()));
 }
 
 Sort BoolectorSortBase::get_codomain_sort() const
 {
-  throw IncorrectUsageException("Sort of kind " + smt::to_string(get_kind())
-                                + " has no codomain sort");
+  throw IncorrectUsageException(
+      std::format("Sort of kind {} has no codomain sort", get_kind()));
 }
 
 std::string BoolectorSortBase::get_uninterpreted_name() const
 {
   // Boolector has no uninterpreted sorts, so no sort has an uninterpreted name
-  throw IncorrectUsageException("Sort of kind " + smt::to_string(get_kind())
-                                + " has no uninterpreted name");
+  throw IncorrectUsageException(
+      std::format("Sort of kind {} has no uninterpreted name", get_kind()));
 }
 
 std::size_t BoolectorSortBase::get_arity() const
 {
   // Boolector has no uninterpreted sorts, so no sort has an arity
-  throw IncorrectUsageException("Sort of kind " + smt::to_string(get_kind())
-                                + " has no arity");
+  throw IncorrectUsageException(
+      std::format("Sort of kind {} has no arity", get_kind()));
 }
 
 Sort BoolectorSortBase::get_uninterpreted_constructor() const
 {
   // Boolector has no uninterpreted sorts, so no sort was made by applying a
   // sort constructor
-  throw IncorrectUsageException("Sort " + to_string()
-                                + " was not made by applying a sort "
-                                  "constructor");
+  throw IncorrectUsageException(std::format(
+      "Sort {} was not made by applying a sort constructor", to_string()));
 }
 
 SortVec BoolectorSortBase::get_uninterpreted_param_sorts() const
 {
   // Boolector has no uninterpreted sorts, so no sort has param sorts
-  throw IncorrectUsageException("Sort of kind " + smt::to_string(get_kind())
-                                + " has no uninterpreted param sorts");
+  throw IncorrectUsageException(std::format(
+      "Sort of kind {} has no uninterpreted param sorts", get_kind()));
 }
 
 Datatype BoolectorSortBase::get_datatype() const
 {
   // Boolector has no datatypes, so no sort has a datatype
-  throw IncorrectUsageException("Sort of kind " + smt::to_string(get_kind())
-                                + " has no datatype");
+  throw IncorrectUsageException(
+      std::format("Sort of kind {} has no datatype", get_kind()));
 }
 
 bool BoolectorSortBase::compare(const Sort & s) const

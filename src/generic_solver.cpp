@@ -268,8 +268,8 @@ void check_value_sort_kind(SortKind sk)
 {
   if (sk != SortKind::BV && sk != SortKind::INT && sk != SortKind::REAL)
   {
-    throw IncorrectUsageException("Can't make a value of sort kind "
-                                  + to_string(sk) + " from a number");
+    throw IncorrectUsageException(
+        std::format("Can't make a value of sort kind {} from a number", sk));
   }
 }
 
@@ -381,8 +381,11 @@ void GenericSolver::launch_binary() const
     if (pid < 0)
     {
       int fork_errno = errno;
-      throw SystemException("Failed to start the solver binary at " + path
-                            + ": " + strerror(fork_errno));
+      throw SystemException(
+          std::format("Failed to start the solver binary at "
+                      "{}: {}",
+                      path,
+                      strerror(fork_errno)));
     }
     if (pid == 0)
     {
@@ -445,8 +448,8 @@ void GenericSolver::launch_binary() const
       reason = "could not be determined: the process died before reporting it";
     }
     // the child and the pipes are left to the caller's close_solver()
-    throw IncorrectUsageException("failure to run binary: " + path + ": "
-                                  + reason);
+    throw IncorrectUsageException(
+        std::format("failure to run binary: {}: {}", path, reason));
   }
 }
 
@@ -506,13 +509,17 @@ void GenericSolver::write_internal(std::string str) const
   if (write_errno == EPIPE)
   {
     binary_exited_ = true;
-    throw SolverException("Failed to send a command to the solver binary at "
-                          + path + ": " + strerror(write_errno));
+    throw SolverException(
+        std::format("Failed to send a command to the solver binary at {}: {}",
+                    path,
+                    strerror(write_errno)));
   }
   if (write_errno != 0)
   {
-    throw SystemException("Failed to send a command to the solver binary at "
-                          + path + ": " + strerror(write_errno));
+    throw SystemException(
+        std::format("Failed to send a command to the solver binary at {}: {}",
+                    path,
+                    strerror(write_errno)));
   }
 }
 
@@ -568,8 +575,11 @@ void GenericSolver::await_response(
     if (ready < 0 && errno != EINTR)
     {
       int poll_errno = errno;
-      throw SystemException("Failed to wait for the solver binary at " + path
-                            + " to respond: " + strerror(poll_errno));
+      throw SystemException(
+          std::format("Failed to wait for the solver binary at {} to respond: "
+                      "{}",
+                      path,
+                      strerror(poll_errno)));
     }
   }
 }
@@ -602,9 +612,10 @@ std::string GenericSolver::read_internal(const std::string & cmd) const
         continue;
       }
       int read_errno = errno;
-      throw SystemException(
-          "Failed to read a response from the solver binary at " + path + ": "
-          + strerror(read_errno));
+      throw SystemException(std::format(
+          "Failed to read a response from the solver binary at {}: {}",
+          path,
+          strerror(read_errno)));
     }
     if (just_read == 0)
     {
@@ -612,9 +623,11 @@ std::string GenericSolver::read_internal(const std::string & cmd) const
       binary_exited_ = true;
       if (response_buffer.empty())
       {
-        throw SolverException("The solver binary at " + path
-                              + " exited without responding to the command: "
-                              + cmd);
+        throw SolverException(
+            std::format("The solver binary at {} exited without responding to "
+                        "the command: {}",
+                        path,
+                        cmd));
       }
       result = response_buffer;
       response_buffer.clear();
@@ -712,19 +725,19 @@ void GenericSolver::restart_binary() const
       std::string result = exchange(cmd);
       if (result != "success")
       {
-        throw SolverException("it answered " + result + " to " + cmd);
+        throw SolverException(std::format("it answered {} to {}", result, cmd));
       }
     }
   }
   catch (SystemException & e)
   {
-    throw SystemException("Could not restart the solver binary at " + path
-                          + ": " + e.what());
+    throw SystemException(std::format(
+        "Could not restart the solver binary at {}: {}", path, e.what()));
   }
   catch (Exception & e)
   {
-    throw SolverException("Could not restart the solver binary at " + path
-                          + ": " + e.what());
+    throw SolverException(std::format(
+        "Could not restart the solver binary at {}: {}", path, e.what()));
   }
   if (mode_ == Mode::SAT || mode_ == Mode::UNSAT)
   {
@@ -746,8 +759,11 @@ void GenericSolver::require_mode(Mode needed,
       { Mode::UNSAT, "unsat" },
     };
     throw IncorrectUsageException(
-        operation + " needs " + names.at(needed) + " mode (" + reason
-        + "), but the solver is in " + names.at(mode_) + " mode");
+        std::format("{} needs {} mode ({}), but the solver is in {} mode",
+                    operation,
+                    names.at(needed),
+                    reason,
+                    names.at(mode_)));
   }
 }
 
@@ -981,17 +997,20 @@ std::string GenericSolver::query_text(const Term & term,
     std::string unknown;
     if (pending_symbols_.contains(t))
     {
-      unknown = "the symbol " + t->to_string();
+      unknown = std::format("the symbol {}", t);
     }
     else if (uses_held_back_sort(t->get_sort()))
     {
-      unknown = "the sort " + t->get_sort()->to_string();
+      unknown = std::format("the sort {}", t->get_sort());
     }
     if (!unknown.empty())
     {
-      throw IncorrectUsageException(operation + " can't read "
-                                    + term->to_string() + ": it uses " + unknown
-                                    + ", declared since the last check");
+      throw IncorrectUsageException(
+          std::format("{} can't read {}: it uses {}, declared since the last "
+                      "check",
+                      operation,
+                      term,
+                      unknown));
     }
     std::shared_ptr<GenericTerm> gt = backend::pointer_cast<GenericTerm>(t);
     if (!pending && gt->is_ground())
@@ -1054,8 +1073,8 @@ std::string GenericSolver::sort_name(const Sort & sort) const
   auto it = name_sort_map.find(name);
   if (it == name_sort_map.end() || it->second != sort)
   {
-    throw IncorrectUsageException("Sort " + name
-                                  + " was not made by this solver");
+    throw IncorrectUsageException(
+        std::format("Sort {} was not made by this solver", name));
   }
   return name;
 }
@@ -1066,8 +1085,8 @@ std::string GenericSolver::term_name(const Term & term) const
   auto it = term_name_map.find(term);
   if (it == term_name_map.end())
   {
-    throw IncorrectUsageException("Term " + term->to_string()
-                                  + " was not made by this solver");
+    throw IncorrectUsageException(
+        std::format("Term {} was not made by this solver", term));
   }
   return it->second;
 }
@@ -1119,7 +1138,8 @@ Sort GenericSolver::make_sort(const std::string & name,
   }
   else
   {
-    throw IncorrectUsageException("sort name: " + name + " already taken");
+    throw IncorrectUsageException(
+        std::format("sort name: {} already taken", name));
   }
 }
 
@@ -1127,7 +1147,7 @@ Sort GenericSolver::make_sort(const SortKind sk) const
 {
   if (sk != SortKind::BOOL && sk != SortKind::INT && sk != SortKind::REAL)
   {
-    throw IncorrectUsageException("Can't create sort from " + to_string(sk));
+    throw IncorrectUsageException(std::format("Can't create sort from {}", sk));
   }
   // create the sort
   Sort sort = std::make_shared<GenericSort>(sk);
@@ -1181,7 +1201,7 @@ Sort GenericSolver::make_sort(SortKind sk, const SortVec & sorts) const
     msg += to_string(sk);
     for (auto ss : sorts)
     {
-      msg += " " + ss->to_string();
+      msg += std::format(" {}", ss);
     }
     throw IncorrectUsageException(msg);
   }
@@ -1217,7 +1237,8 @@ SortVec GenericSolver::make_datatype_sorts(
     auto name = gdt_decl->get_name();
     if (name_sort_map.contains(name) || !seen_names.insert(name).second)
     {
-      throw IncorrectUsageException("sort name: " + name + " already taken");
+      throw IncorrectUsageException(
+          std::format("sort name: {} already taken", name));
     }
     datatypes.push_back(dt_it->second);
     dt_names.push_back(name);
@@ -1324,9 +1345,10 @@ void GenericSolver::add_constructor(DatatypeDecl & dt,
   auto name = gdt_decl->get_name();
   if (name_sort_map.contains(name))
   {
-    throw IncorrectUsageException("Datatype " + name
-                                  + " cannot change, since the sort name "
-                                  + name + " is already taken");
+    throw IncorrectUsageException(
+        std::format("Datatype {} cannot change, since a sort of that name "
+                    "exists already",
+                    name));
   }
   dt_it->second->add_constructor(con);
 }
@@ -1595,7 +1617,8 @@ Term GenericSolver::make_value(const std::string & val,
     if (slash != std::string::npos
         && number.find_first_not_of('0', slash + 1) == std::string::npos)
     {
-      throw IncorrectUsageException("Value " + val + " divides by zero");
+      throw IncorrectUsageException(
+          std::format("Value {} divides by zero", val));
     }
     repr = smtlib::arith_value(sk, number);
   }
@@ -1611,15 +1634,17 @@ Term GenericSolver::make_term(const Term & val, const Sort & sort) const
 {
   if (sort->get_kind() != SortKind::ARRAY)
   {
-    throw IncorrectUsageException("Can't make a constant array of sort "
-                                  + sort->to_string()
-                                  + ", which is not an array sort");
+    throw IncorrectUsageException(std::format(
+        "Can't make a constant array of sort {}, which is not an array sort",
+        sort));
   }
   if (sort->get_elemsort() != val->get_sort())
   {
     throw IncorrectUsageException(
-        "Can't make a constant array of sort " + sort->to_string() + " from "
-        + val->to_string() + " of sort " + val->get_sort()->to_string());
+        std::format("Can't make a constant array of sort {} from {} of sort {}",
+                    sort,
+                    val,
+                    val->get_sort()));
   }
   std::string repr = smtlib::const_array(sort_name(sort), term_name(val));
   Term term = std::make_shared<GenericTerm>(sort, Op(), TermVec{ val }, repr);
@@ -1634,7 +1659,8 @@ Term GenericSolver::make_symbol(const std::string & name,
   std::string quoted_name = smtlib::quote_symbol(name);
   if (name_term_map.contains(quoted_name))
   {
-    throw IncorrectUsageException("symbol name: " + name + " already taken");
+    throw IncorrectUsageException(
+        std::format("symbol name: {} already taken", name));
   }
 
   // looked up first, so an unknown sort leaves no symbol behind
@@ -1666,7 +1692,8 @@ Term GenericSolver::get_symbol(const std::string & name) const
   auto it = name_term_map.find(smtlib::quote_symbol(name));
   if (it == name_term_map.end())
   {
-    throw IncorrectUsageException("Symbol named " + name + " does not exist.");
+    throw IncorrectUsageException(
+        std::format("Symbol named {} does not exist.", name));
   }
   return it->second;
 }
@@ -1677,8 +1704,8 @@ Term GenericSolver::make_param(const std::string & name,
   backend::check_internal_name(name);
   if (!param_names_.insert(name).second)
   {
-    throw IncorrectUsageException("param name: " + name
-                                  + " already taken by another param");
+    throw IncorrectUsageException(
+        std::format("param name: {} already taken by another param", name));
   }
   // The param prints as the user named it, and is told apart from a symbol
   // of that name by being a param. SMT-LIB reads a symbol |x| as x, so a
@@ -1772,17 +1799,17 @@ Term GenericSolver::get_value(const Term & t) const
   if (sk != SortKind::BOOL && sk != SortKind::BV && sk != SortKind::INT
       && sk != SortKind::REAL)
   {
-    throw NotImplementedException(
-        "The generic solver cannot get the value of a term of sort kind "
-        + to_string(sk));
+    throw NotImplementedException(std::format(
+        "The generic solver cannot get the value of a term of sort kind {}",
+        sk));
   }
 
   // get the name of the term (the way the term is defined in the solver)
   auto name_it = term_name_map.find(t);
   if (name_it == term_name_map.end())
   {
-    throw IncorrectUsageException("Can't get the value of " + t->to_string()
-                                  + ": it was not made by this solver");
+    throw IncorrectUsageException(std::format(
+        "Can't get the value of {}: it was not made by this solver", t));
   }
   require_mode(Mode::SAT,
                "get_value",
@@ -1838,9 +1865,8 @@ Term GenericSolver::value_from_string(const std::string & value,
   }
   else
   {
-    throw NotImplementedException(
-        "The generic solver cannot read back a value of sort kind "
-        + to_string(sk));
+    throw NotImplementedException(std::format(
+        "The generic solver cannot read back a value of sort kind {}", sk));
   }
   return resulting_term;
 }
@@ -1936,9 +1962,10 @@ UnorderedTermSet GenericSolver::get_assumptions_from_string(
     auto it = name_term_map.find(smtlib::quote_symbol(name));
     if (it == name_term_map.end())
     {
-      throw SolverException(
-          "The get-unsat-assumptions response names an unknown term " + name
-          + ": " + result);
+      throw SolverException(std::format(
+          "The get-unsat-assumptions response names an unknown term {}: {}",
+          name,
+          result));
     }
     literals.insert(positive ? it->second : make_term(Op::Not, it->second));
   }
@@ -1953,16 +1980,15 @@ UnorderedTermMap GenericSolver::get_array_values(const Term & arr,
   const Sort sort = arr->get_sort();
   if (sort->get_kind() != SortKind::ARRAY)
   {
-    throw IncorrectUsageException("Can't get the array values of "
-                                  + arr->to_string()
-                                  + ", which is not an array");
+    throw IncorrectUsageException(std::format(
+        "Can't get the array values of {}, which is not an array", arr));
   }
 
   auto name_it = term_name_map.find(arr);
   if (name_it == term_name_map.end())
   {
-    throw IncorrectUsageException("Can't get the value of " + arr->to_string()
-                                  + ": it was not made by this solver");
+    throw IncorrectUsageException(std::format(
+        "Can't get the value of {}: it was not made by this solver", arr));
   }
 
   require_mode(Mode::SAT,
@@ -1999,9 +2025,9 @@ UnorderedTermMap GenericSolver::get_array_values(const Term & arr,
     // Say which head turned up rather than return a map that quietly omits
     // whatever it holds.
     throw NotImplementedException(
-        "The generic solver's binary gave an array "
-        "model headed by "
-        + value + ", which has no constant base");
+        std::format("The generic solver's binary gave an array model headed "
+                    "by {}, which has no constant base",
+                    value));
   }
   out_const_base = store_term(value_from_string((*parts)[1], elemsort));
 
@@ -2030,7 +2056,7 @@ void GenericSolver::set_opt(const std::string & option,
     if (option == start_only)
     {
       require_mode(Mode::START,
-                   "set_opt(\"" + option + "\")",
+                   std::format("The {} option", option),
                    "only options may precede it");
     }
   }
@@ -2135,8 +2161,8 @@ Result GenericSolver::do_check_sat_assuming(const TermVec & assumptions)
   {
     if (t->get_sort()->get_kind() != SortKind::BOOL)
     {
-      throw IncorrectUsageException("Expecting Boolean assumptions but got: "
-                                    + t->to_string());
+      throw IncorrectUsageException(
+          std::format("Expecting Boolean assumptions but got: {}", t));
     }
     names += " " + assumption_name(t);
   }
@@ -2151,8 +2177,8 @@ std::string GenericSolver::assumption_name(const Term & assumption)
   auto name_it = term_name_map.find(assumption);
   if (name_it == term_name_map.end())
   {
-    throw IncorrectUsageException("Can't assume " + assumption->to_string()
-                                  + ": it was not made by this solver");
+    throw IncorrectUsageException(std::format(
+        "Can't assume {}: it was not made by this solver", assumption));
   }
   std::string name = name_it->second;
   if (!assumption->is_symbolic_const()
@@ -2254,7 +2280,7 @@ void GenericSolver::dump_smt2(std::string filename) const
   std::ofstream out(filename);
   if (!out)
   {
-    throw SystemException("Cannot open " + filename + " for writing");
+    throw SystemException(std::format("Cannot open {} for writing", filename));
   }
   // SMT-LIB declares nothing before set-logic, so where the binary was left
   // to its default logic the dump sets ALL

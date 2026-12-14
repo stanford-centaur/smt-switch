@@ -10,6 +10,7 @@
 
 #include <compare>
 #include <cstddef>
+#include <format>
 #include <functional>
 #include <memory>
 #include <string>
@@ -135,8 +136,8 @@ std::size_t Z3Datatype::get_num_selectors(std::string name) const
     z3::func_decl cons{ *c, Z3_get_datatype_sort_constructor(*c, datatype, i) };
     if (cons.name().str() == name) return cons.arity();
   }
-  throw IncorrectUsageException(datatype.name().str() + "." + name
-                                + " not found");
+  throw IncorrectUsageException(
+      std::format("{}.{} not found", datatype.name().str(), name));
 }
 
 std::vector<std::string> Z3Datatype::get_constructor_names() const
@@ -166,8 +167,8 @@ std::vector<std::string> Z3Datatype::get_selector_names(
       return names;
     }
   }
-  throw IncorrectUsageException(datatype.name().str() + "." + cons
-                                + " not found");
+  throw IncorrectUsageException(
+      std::format("{}.{} not found", datatype.name().str(), cons));
 }
 
 Sort Z3Datatype::get_selector_sort(const std::string & cons,
@@ -187,11 +188,11 @@ Sort Z3Datatype::get_selector_sort(const std::string & cons,
         return std::make_shared<Z3Sort>(c, accessor.range());
       }
     }
-    throw IncorrectUsageException(datatype.name().str() + "." + cons + "." + sel
-                                  + " not found");
+    throw IncorrectUsageException(
+        std::format("{}.{}.{} not found", datatype.name().str(), cons, sel));
   }
-  throw IncorrectUsageException(datatype.name().str() + "." + cons
-                                + " not found");
+  throw IncorrectUsageException(
+      std::format("{}.{} not found", datatype.name().str(), cons));
 }
 
 std::string Z3Datatype::get_name() const { return datatype.name().str(); }

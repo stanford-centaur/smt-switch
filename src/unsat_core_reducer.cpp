@@ -141,8 +141,8 @@ bool UnsatCoreReducer::reduce_assump_unsatcore(const Term & formula,
     if (!r.is_unsat())
     {
       reducer_->pop();
-      throw SolverException("reduce_assump_unsatcore expected unsat but got "
-                            + r.to_string());
+      throw SolverException(
+          std::format("reduce_assump_unsatcore expected unsat but got {}", r));
     }
 
     bool_assump.clear();
@@ -197,8 +197,8 @@ bool UnsatCoreReducer::linear_reduce_assump_unsatcore(const Term & formula,
     // copy at a time never shrinks the core.
     if (!to_ext_assump.emplace(t, a).second)
     {
-      throw IncorrectUsageException("linear_reduce_assump_unsatcore got "
-                                    + a->to_string() + " more than once");
+      throw IncorrectUsageException(std::format(
+          "linear_reduce_assump_unsatcore got {} more than once", a));
     }
     cand_res.push_back(t);
   }
@@ -234,9 +234,8 @@ bool UnsatCoreReducer::linear_reduce_assump_unsatcore(const Term & formula,
   if (!r.is_unsat())
   {
     reducer_->pop();
-    throw SolverException(
-        "linear_reduce_assump_unsatcore expected unsat but got "
-        + r.to_string());
+    throw SolverException(std::format(
+        "linear_reduce_assump_unsatcore expected unsat but got {}", r));
   }
 
   while ((iter_limit_ == 0 || cur_iter < iter_limit_)
@@ -261,9 +260,8 @@ bool UnsatCoreReducer::linear_reduce_assump_unsatcore(const Term & formula,
     else if (!r.is_unsat())
     {
       reducer_->pop();
-      throw SolverException(
-          "linear_reduce_assump_unsatcore expected unsat but got "
-          + r.to_string());
+      throw SolverException(std::format(
+          "linear_reduce_assump_unsatcore expected unsat but got {}", r));
     }
     else
     {

@@ -401,9 +401,8 @@ Sort ite_sort(Op, const SolverPtr &, const SortVec & sorts)
 {
   if (sorts[1] != sorts[2])
   {
-    throw IncorrectUsageException("Ite element sorts don't match: "
-                                  + sorts[1]->to_string() + ", "
-                                  + sorts[2]->to_string());
+    throw IncorrectUsageException(std::format(
+        "Ite element sorts don't match: {}, {}", sorts[1], sorts[2]));
   }
   return sorts[1];
 }
@@ -417,7 +416,7 @@ Sort extract_sort(Op op, const SolverPtr & solver, const SortVec & sorts)
   {
     throw IncorrectUsageException(std::format(
         "{} needs width > upper >= lower, but its argument has width {}",
-        op.to_string(),
+        op,
         width));
   }
   return solver->make_sort(SortKind::BV, upper - lower + 1);
@@ -431,7 +430,7 @@ Sort concat_sort(Op op, const SolverPtr & solver, const SortVec & sorts)
   if (width1 > max - width0)
   {
     throw IncorrectUsageException(
-        std::format("{} would be wider than {} bits", op.to_string(), max));
+        std::format("{} would be wider than {} bits", op, max));
   }
   return solver->make_sort(SortKind::BV, width0 + width1);
 }
@@ -443,7 +442,7 @@ Sort extend_sort(Op op, const SolverPtr & solver, const SortVec & sorts)
   if (op.indices[0] > max - width)
   {
     throw IncorrectUsageException(
-        std::format("{} would be wider than {} bits", op.to_string(), max));
+        std::format("{} would be wider than {} bits", op, max));
   }
   return solver->make_sort(SortKind::BV, op.indices[0] + width);
 }
@@ -455,7 +454,7 @@ Sort repeat_sort(Op op, const SolverPtr & solver, const SortVec & sorts)
   if (width != 0 && op.indices[0] > max / width)
   {
     throw IncorrectUsageException(
-        std::format("{} would be wider than {} bits", op.to_string(), max));
+        std::format("{} would be wider than {} bits", op, max));
   }
   return solver->make_sort(SortKind::BV, op.indices[0] * width);
 }
@@ -470,9 +469,9 @@ Sort apply_sort(Op, const SolverPtr &, const SortVec & sorts)
   Sort funsort = sorts[0];
   if (funsort->get_kind() != SortKind::FUNCTION)
   {
-    throw IncorrectUsageException(
-        "Expecting first argument to Apply to be a function but got "
-        + funsort->to_string());
+    throw IncorrectUsageException(std::format(
+        "Expecting first argument to Apply to be a function but got {}",
+        funsort));
   }
   return funsort->get_codomain_sort();
 }
@@ -482,9 +481,9 @@ Sort select_sort(Op, const SolverPtr &, const SortVec & sorts)
   Sort arraysort = sorts[0];
   if (arraysort->get_kind() != SortKind::ARRAY)
   {
-    throw IncorrectUsageException(
-        "Expecting first argument of Select to be an array but got: "
-        + arraysort->to_string());
+    throw IncorrectUsageException(std::format(
+        "Expecting first argument of Select to be an array but got: {}",
+        arraysort));
   }
   return arraysort->get_elemsort();
 }
@@ -494,9 +493,9 @@ Sort store_sort(Op, const SolverPtr &, const SortVec & sorts)
   Sort arraysort = sorts[0];
   if (arraysort->get_kind() != SortKind::ARRAY)
   {
-    throw IncorrectUsageException(
-        "Expecting first argument of Store to be an array but got: "
-        + arraysort->to_string());
+    throw IncorrectUsageException(std::format(
+        "Expecting first argument of Store to be an array but got: {}",
+        arraysort));
   }
   return arraysort;
 }

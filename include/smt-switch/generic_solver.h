@@ -155,7 +155,7 @@ class GenericSolver : public AbsSmtSolver
 
   /** throw unless the solver is in `needed` mode
    * @param needed the mode the operation needs
-   * @param operation the method being refused, for the message
+   * @param operation what is being refused, for the message
    * @param reason what puts the solver in `needed` mode, for the message
    * @throws IncorrectUsageException if the solver is in another mode
    */

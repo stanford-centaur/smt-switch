@@ -134,8 +134,8 @@ Sort TermTranslator::transfer_sort(const Sort & sort)
   }
   else
   {
-    throw NotImplementedException("Failed to transfer sort: "
-                                  + sort->to_string());
+    throw NotImplementedException(
+        std::format("Failed to transfer sort: {}", sort));
   }
 }
 
@@ -220,8 +220,10 @@ Term TermTranslator::transfer_datatype_component(const Term & term)
       }
     }
   }
-  throw InternalException("Failed to transfer selector " + name
-                          + ": its datatype has no selector of that name");
+  throw InternalException(std::format(
+      "Failed to transfer selector {}: its datatype has no selector of that "
+      "name",
+      name));
 }
 
 Sort TermTranslator::uninterpreted_sort(const std::string & name,
@@ -347,9 +349,11 @@ Term TermTranslator::transfer_term(const Term & term)
           if (cast_sort != s)
           {
             throw IncorrectUsageException(
-                "Can't transfer symbol " + name + " of sort " + s->to_string()
-                + ": the target solver has it with sort "
-                + sym->get_sort()->to_string());
+                std::format("Can't transfer symbol {} of sort {}: the target "
+                            "solver has it with sort {}",
+                            name,
+                            s,
+                            sym->get_sort()));
           }
           cache[t] = sym;
         }
@@ -367,9 +371,10 @@ Term TermTranslator::transfer_term(const Term & term)
           Sort valsort = val->get_sort();
           if (s->get_elemsort() != valsort)
           {
-            throw NotImplementedException("Expecting element sort but got "
-                                          + val->get_sort()->to_string()
-                                          + " and " + s->to_string());
+            throw NotImplementedException(
+                std::format("Expecting element sort but got {} and {}",
+                            val->get_sort(),
+                            s));
           }
           else if (valsort->get_kind() == SortKind::ARRAY)
           {
@@ -398,8 +403,9 @@ Term TermTranslator::transfer_term(const Term & term)
         if (op.is_null())
         {
           throw NotImplementedException(
-              "Can't transfer " + t->to_string()
-              + ": it is not a symbol, param, value or operator application");
+              std::format("Can't transfer {}: it is not a symbol, param, value "
+                          "or operator application",
+                          t));
         }
 
         cached_children.clear();
@@ -467,9 +473,8 @@ Term TermTranslator::transfer_term(const Term & term, const SortKind sk)
     }
     else
     {
-      std::string msg("Cannot cast ");
-      msg += transferred_term->to_string() + " to " + to_string(sk);
-      throw IncorrectUsageException(msg);
+      throw IncorrectUsageException(
+          std::format("Cannot cast {} to {}", transferred_term, sk));
     }
     transferred_term = term_builder->cast_term(transferred_term, sort);
   }
@@ -499,7 +504,8 @@ std::string TermTranslator::infixize_rational(const std::string & smtlib) const
   op = "/";
   std::string new_up;
   std::string::size_type ind_of_up_end;
-  const std::string malformed = "Can't read " + smtlib + " as a rational.";
+  const std::string malformed =
+      std::format("Can't read {} as a rational.", smtlib);
   if (smtlib.substr(ind_of_up_start, 2) == "(-")
   {
     ind_of_up_end = smtlib.find_first_of(')', ind_of_up_start);
@@ -557,8 +563,8 @@ Term TermTranslator::value_from_smt2(const std::string & val,
     // TODO: Only put checks in debug mode
     if (val.length() < 2)
     {
-      throw IncorrectUsageException("Can't read " + val
-                                    + " as a bit-vector sort.");
+      throw IncorrectUsageException(
+          std::format("Can't read {} as a bit-vector sort.", val));
     }
 
     std::string prefix = val.substr(0, 2);
@@ -571,8 +577,8 @@ Term TermTranslator::value_from_smt2(const std::string & val,
       bvval = tokens[1];
       if (tokens[1].substr(0, 2) != "bv")
       {
-        throw IncorrectUsageException("Can't read " + val
-                                      + " as a bit-vector sort.");
+        throw IncorrectUsageException(
+            std::format("Can't read {} as a bit-vector sort.", val));
       }
 
       bvval = bvval.substr(2, bvval.length() - 2);
@@ -590,8 +596,8 @@ Term TermTranslator::value_from_smt2(const std::string & val,
     }
     else
     {
-      throw IncorrectUsageException("Can't read " + val
-                                    + " as a bit-vector sort.");
+      throw IncorrectUsageException(
+          std::format("Can't read {} as a bit-vector sort.", val));
     }
   }
   else if ((sk == SortKind::INT) || (sk == SortKind::REAL))
