@@ -363,7 +363,7 @@ std::string BoolectorTerm::to_string() const
   if (sym)
   {
     // has a symbol
-    return is_negated() ? "(bvnot " + smtlib::quote_symbol(sym) + ")"
+    return is_negated() ? std::format("(bvnot {})", smtlib::quote_symbol(sym))
                         : smtlib::quote_symbol(sym);
   }
   else if (btor_node_is_bv_const(simplified))

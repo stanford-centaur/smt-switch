@@ -544,7 +544,7 @@ std::string TermTranslator::infixize_rational(const std::string & smtlib) const
   };
   drop_point_zeros(new_up);
   drop_point_zeros(new_down);
-  return new_up + " " + op + " " + new_down;
+  return std::format("{} {} {}", new_up, op, new_down);
 }
 
 Term TermTranslator::value_from_smt2(const std::string & val,
