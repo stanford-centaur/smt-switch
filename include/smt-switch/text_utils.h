@@ -1,6 +1,6 @@
 /*!
  * \file text_utils.h
- * \brief Helpers for writing and reading SMT-LIB text
+ * \brief Helpers for joining text and for writing and reading SMT-LIB text
  * \author Áron Ricardo Perez-Lopez
  * \date 2026
  * \copyright See the LICENSE file in the top-level source directory.
@@ -16,6 +16,30 @@
 #include "smt-switch/ops.h"
 #include "smt-switch/smt_defs.h"
 #include "smt-switch/sort.h"
+
+namespace smt {
+
+/** Joins the text of sorts with a separator
+ *  @param sorts the sorts
+ *  @param separator the text between two sorts
+ *  @param text how a sort is written, or as it prints where empty
+ *  @return the joined text, empty for no sorts
+ */
+std::string join(const SortVec & sorts,
+                 std::string_view separator,
+                 const std::function<std::string(const Sort &)> & text = {});
+
+/** Joins the text of terms with a separator
+ *  @param terms the terms
+ *  @param separator the text between two terms
+ *  @param text how a term is written, or as it prints where empty
+ *  @return the joined text, empty for no terms
+ */
+std::string join(const TermVec & terms,
+                 std::string_view separator,
+                 const std::function<std::string(const Term &)> & text = {});
+
+}  // namespace smt
 
 namespace smt::smtlib {
 

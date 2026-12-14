@@ -952,15 +952,16 @@ Sort Z3Solver::make_sort(const Sort & sort_con, const SortVec & sorts) const
                     sort_con,
                     sorts.size()));
   }
-  std::string text = "(" + smtlib::quote_symbol(zcon->get_uninterpreted_name());
+  std::string text =
+      std::format("({} {})",
+                  smtlib::quote_symbol(zcon->get_uninterpreted_name()),
+                  join(sorts, " "));
   std::vector<z3::sort> params;
   params.reserve(sorts.size());
   for (const Sort & s : sorts)
   {
     params.push_back(get_z3_sort(s)->get_z3_type());
-    text += std::format(" {}", s);
   }
-  text += ")";
   return std::make_shared<Z3Sort>(
       ctx, ctx->add_instance(zcon->get_uninterpreted_name(), params, text));
 }
