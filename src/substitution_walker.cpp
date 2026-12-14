@@ -8,7 +8,6 @@
 #include "smt-switch/substitution_walker.h"
 
 #include <format>
-#include <memory>
 #include <string>
 #include <utility>
 
@@ -22,18 +21,18 @@ SubstitutionWalker::SubstitutionWalker(
     : IdentityWalker(solver)
 {
   // pre-populate the cache with substitutions
-  for (auto elem : substitution_map)
+  for (const auto & [from, to] : substitution_map)
   {
-    if (elem.first->get_sort() != elem.second->get_sort())
+    if (from->get_sort() != to->get_sort())
     {
       throw IncorrectUsageException(
           std::format("Got mismatch in sorts for substitution: {}:{} {}:{}",
-                      elem.first,
-                      elem.first->get_sort(),
-                      elem.second,
-                      elem.second->get_sort()));
+                      from,
+                      from->get_sort(),
+                      to,
+                      to->get_sort()));
     }
-    save_in_cache(elem.first, elem.second);
+    save_in_cache(from, to);
   }
 }
 
