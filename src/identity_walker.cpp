@@ -97,12 +97,10 @@ VisitResult IdentityWalker::visit_term(Term & term)
   if (!preorder_)
   {
     TermVec cached_children;
-    for (const Term & t : term)
+    for (Term c : term)
     {
-      // TODO: see if we can pass the same term as both arguments
-      Term c = t;
-      query_cache(t, c);
-      cached_children.push_back(c);
+      query_cache(c, c);
+      cached_children.push_back(std::move(c));
     }
     Op op = term->get_op();
     if (!op.is_null())

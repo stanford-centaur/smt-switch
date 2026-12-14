@@ -70,7 +70,8 @@ class IdentityWalker
 
   /** Query the cache.
    *  @param key the term to check in the cache
-   *  @param out this term is set to the cache result if there's a hit
+   *  @param out this term is set to the cache result if there's a hit; it
+   *     may be key itself
    *  @return true iff there is a cache hit
    */
   bool query_cache(const Term & key, Term & out) const;
