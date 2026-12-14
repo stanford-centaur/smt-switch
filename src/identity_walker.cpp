@@ -96,18 +96,24 @@ VisitResult IdentityWalker::visit_term(Term & term)
 {
   if (!preorder_)
   {
+    TermVec cached_children;
+    for (const Term & t : term)
+    {
+      // TODO: see if we can pass the same term as both arguments
+      Term c = t;
+      query_cache(t, c);
+      cached_children.push_back(c);
+    }
     Op op = term->get_op();
     if (!op.is_null())
     {
-      TermVec cached_children;
-      for (const Term & t : term)
-      {
-        // TODO: see if we can pass the same term as both arguments
-        Term c = t;
-        query_cache(t, c);
-        cached_children.push_back(c);
-      }
       save_in_cache(term, solver_->make_term(op, cached_children));
+    }
+    else if (!cached_children.empty())
+    {
+      // a constant array, whose one child is its element
+      save_in_cache(term,
+                    solver_->make_term(cached_children[0], term->get_sort()));
     }
     else
     {

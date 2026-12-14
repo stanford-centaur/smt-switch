@@ -52,6 +52,11 @@ class UnitSubstituteIterTests : public UnitSubstituteTests
 {
 };
 
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(SubstituteConstArrayTests);
+class SubstituteConstArrayTests : public UnitSubstituteTests
+{
+};
+
 TEST_P(UnitSubstituteTests, CheckSubstitution1)
 {
   UnorderedTermMap subs_map({ { x, a }, { y, b } });
@@ -186,6 +191,29 @@ TEST_P(UnitSubstituteTests, BadSubstitution)
                IncorrectUsageException);
 }
 
+TEST_P(SubstituteConstArrayTests, ReplacesInsideConstArray)
+{
+  Sort arrsort = s->make_sort(SortKind::ARRAY, bvsort, bvsort);
+  Term zero = s->make_term(0, bvsort);
+  Term one = s->make_term(1, bvsort);
+  Term store = s->make_term(Op::Store, s->make_term(zero, arrsort), x, y);
+  Term expected = s->make_term(Op::Store, s->make_term(one, arrsort), x, y);
+  UnorderedTermMap subs_map({ { zero, one } });
+
+  EXPECT_EQ(SubstitutionWalker(s, subs_map).visit(store), expected);
+  Term res;
+  try
+  {
+    res = s->substitute(store, subs_map);
+  }
+  catch (const NotImplementedException &)
+  {
+    // a solver whose terms need not contain a value key as built
+    return;
+  }
+  EXPECT_EQ(res, expected);
+}
+
 INSTANTIATE_TEST_SUITE_P(
     ParametrizedUnitSubstitute,
     UnitSubstituteTests,
@@ -196,6 +224,12 @@ INSTANTIATE_TEST_SUITE_P(
     UnitSubstituteIterTests,
     testing::ValuesIn(filter_solver_configurations_with_generic(
         { SolverAttribute::TERMITER })));
+
+INSTANTIATE_TEST_SUITE_P(
+    ParametrizedUnitSubstitute,
+    SubstituteConstArrayTests,
+    testing::ValuesIn(filter_solver_configurations_with_generic(
+        { SolverAttribute::CONSTARR, SolverAttribute::TERMITER })));
 
 }  // namespace
 

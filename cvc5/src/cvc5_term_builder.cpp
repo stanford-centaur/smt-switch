@@ -658,6 +658,12 @@ try
 
   for (const auto & elem : substitution_map)
   {
+    // cvc5 keeps a constant array as one constant, so a value inside one is
+    // only reached by walking the term
+    if (elem.first->is_value())
+    {
+      return AbsTermBuilder::substitute(term, substitution_map);
+    }
     keys.push_back(backend::pointer_cast<Cvc5Term>(elem.first)->term);
     values.push_back(backend::pointer_cast<Cvc5Term>(elem.second)->term);
   }
