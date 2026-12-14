@@ -1246,11 +1246,8 @@ SortVec GenericSolver::make_datatype_sorts(
     return dt_sorts;
   }
   dt_sorts.reserve(datatypes.size());
-  std::string names_text;
-  std::string bodies_text;
-  for (std::size_t i = 0; i < datatypes.size(); ++i)
+  for (const auto & curr_dt : datatypes)
   {
-    auto curr_dt = datatypes[i];
     // The sort keeps copies of the constructors, so that a constructor
     // declaration changed or added to another datatype later does not
     // change it.
@@ -1268,34 +1265,13 @@ SortVec GenericSolver::make_datatype_sorts(
     // with dt_sort and sets finalized to true.
     curr_dt->change_sort_of_selector(dt_sort);
     dt_sorts.push_back(dt_sort);
-
-    if (i > 0)
-    {
-      names_text += ' ';
-    }
-    names_text += std::format("({} 0)", dt_names[i]);
-    bodies_text += "(";
-    for (const DatatypeConstructorDecl & con : curr_dt->get_cons_vector())
-    {
-      auto gcon = std::static_pointer_cast<GenericDatatypeConstructorDecl>(con);
-      bodies_text += " (" + gcon->get_name();
-      for (const auto & sel : gcon->get_selector_vector())
-      {
-        bodies_text += std::format(" ({} {})", sel.name, sel.sort);
-      }
-      bodies_text += ")";
-    }
-    bodies_text += ")\n";
   }
 
   for (std::size_t i = 0; i < dt_sorts.size(); ++i)
   {
     name_sort_map[dt_names[i]] = dt_sorts[i];
   }
-  if (send_or_hold(std::format("({} ({}) (\n{}))",
-                               smtlib::DECLARE_DATATYPE_STR,
-                               names_text,
-                               bodies_text)))
+  if (send_or_hold(smtlib::declare_datatypes(dt_sorts)))
   {
     pending_sort_names_.insert(dt_names.begin(), dt_names.end());
   }
