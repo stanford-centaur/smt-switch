@@ -8,8 +8,11 @@
 #ifndef SMT_SWITCH_SUBSTITUTION_WALKER_H
 #define SMT_SWITCH_SUBSTITUTION_WALKER_H
 
+#include <memory>
+
 #include "smt-switch/identity_walker.h"
 #include "smt-switch/smt_defs.h"
+#include "smt-switch/term_builder.h"
 
 namespace smt {
 // class for doing substitutions
@@ -20,7 +23,7 @@ namespace smt {
 class SubstitutionWalker : public IdentityWalker
 {
  public:
-  SubstitutionWalker(const SmtSolver & solver,
+  SubstitutionWalker(const std::shared_ptr<const AbsTermBuilder> & solver,
                      const UnorderedTermMap & substitution_map);
   // defined in the .cpp to anchor the vtable
   ~SubstitutionWalker() override;
