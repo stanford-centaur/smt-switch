@@ -483,8 +483,9 @@ std::uint64_t Cvc5Term::to_int() const
     return term.getUInt64Value();
   }
   throw IncorrectUsageException(
-      "Can't convert " + term.toString()
-      + " to an unsigned integer: it is not a value that fits in 64 bits");
+      std::format("Can't convert {} to an unsigned integer: it is not a value "
+                  "that fits in 64 bits",
+                  to_string()));
 }
 
 std::int64_t Cvc5Term::to_signed_int() const
@@ -499,8 +500,9 @@ std::int64_t Cvc5Term::to_signed_int() const
     return term.getInt64Value();
   }
   throw IncorrectUsageException(
-      "Can't convert " + term.toString()
-      + " to a signed integer: it is not a value that fits in 64 bits");
+      std::format("Can't convert {} to a signed integer: it is not a value "
+                  "that fits in 64 bits",
+                  to_string()));
 }
 
 std::string Cvc5Term::to_bits() const
@@ -517,8 +519,9 @@ bool Cvc5Term::to_bool() const
 {
   if (!term.isBooleanValue())
   {
-    throw IncorrectUsageException("Can't convert " + term.toString()
-                                  + " to a Boolean: it is not a Boolean value");
+    throw IncorrectUsageException(
+        std::format("Can't convert {} to a Boolean: it is not a Boolean value",
+                    to_string()));
   }
   return term.getBooleanValue();
 }

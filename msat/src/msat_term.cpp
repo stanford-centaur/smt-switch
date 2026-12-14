@@ -355,9 +355,8 @@ Op MsatTerm::get_op() const
   {
     return Op(Op::Rotate_Right, idx0);
   }
-  std::string msg("smt-switch has no operator for the MathSAT term ");
-  msg += env->to_smtlib2_term(term);
-  throw NotImplementedException(msg);
+  throw NotImplementedException(
+      "smt-switch has no operator for the MathSAT term " + to_string());
 }
 
 Sort MsatTerm::get_sort() const

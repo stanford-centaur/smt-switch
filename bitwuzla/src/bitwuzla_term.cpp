@@ -335,8 +335,9 @@ bool BzlaTerm::to_bool() const
 {
   if (!term.is_value() || !term.sort().is_bool())
   {
-    throw IncorrectUsageException("Can't convert " + term.str()
-                                  + " to a Boolean: it is not a Boolean value");
+    throw IncorrectUsageException(
+        std::format("Can't convert {} to a Boolean: it is not a Boolean value",
+                    to_string()));
   }
   return term.value<bool>();
 }
