@@ -358,14 +358,21 @@ std::size_t hash<smt::Op>::operator()(const smt::Op o) const
   return h;
 }
 
-string formatter<smt::Op::Kind>::name_or_number(smt::Op::Kind kind)
+format_context::iterator formatter<smt::Op::Kind>::format(
+    smt::Op::Kind kind, format_context & ctx) const
 {
   if (kind == smt::Op::NONE
       || static_cast<std::size_t>(kind) < smt::Op::num_kinds)
   {
-    return smt::to_string(kind);
+    return formatter<string_view>::format(smt::to_string(kind), ctx);
   }
-  return to_string(static_cast<int>(kind));
+  return formatter<string_view>::format(to_string(static_cast<int>(kind)), ctx);
+}
+
+format_context::iterator formatter<smt::Op>::format(smt::Op o,
+                                                    format_context & ctx) const
+{
+  return formatter<string_view>::format(o.to_string(), ctx);
 }
 
 }  // namespace std

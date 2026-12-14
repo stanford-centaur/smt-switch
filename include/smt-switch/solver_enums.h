@@ -82,14 +82,8 @@ namespace std {
 template <>
 struct formatter<smt::solvers::Kind> : formatter<string_view>
 {
-  template <class FormatContext>
-  auto format(smt::solvers::Kind kind, FormatContext & ctx) const
-  {
-    return formatter<string_view>::format(name_or_number(kind), ctx);
-  }
-
- private:
-  static string name_or_number(smt::solvers::Kind kind);
+  format_context::iterator format(smt::solvers::Kind kind,
+                                  format_context & ctx) const;
 };
 
 /** Formats an interpolator kind as its name, or as its number if it has none
@@ -97,14 +91,8 @@ struct formatter<smt::solvers::Kind> : formatter<string_view>
 template <>
 struct formatter<smt::interpolators::Kind> : formatter<string_view>
 {
-  template <class FormatContext>
-  auto format(smt::interpolators::Kind kind, FormatContext & ctx) const
-  {
-    return formatter<string_view>::format(name_or_number(kind), ctx);
-  }
-
- private:
-  static string name_or_number(smt::interpolators::Kind kind);
+  format_context::iterator format(smt::interpolators::Kind kind,
+                                  format_context & ctx) const;
 };
 
 }  // namespace std
