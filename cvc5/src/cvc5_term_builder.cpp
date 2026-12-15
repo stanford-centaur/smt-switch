@@ -462,18 +462,10 @@ catch (cvc5::CVC5ApiException & e)
 Term Cvc5TermBuilder::get_constructor(const Sort & s, std::string name) const
 try
 {
-  std::shared_ptr<Cvc5Sort> cs = backend::pointer_cast<Cvc5Sort>(s);
-  cvc5::Datatype dt = cs->get_cvc5_datatype();
-  for (std::size_t i = 0; i != dt.getNumConstructors(); i++)
-  {
-    cvc5::DatatypeConstructor ct = dt[i];
-    if (ct.getName() == name)
-    {
-      return std::make_shared<Cvc5Term>(ct.getTerm());
-    }
-  }
-  throw IncorrectUsageException(
-      std::format("{} is not a constructor of {}", name, s));
+  return std::make_shared<Cvc5Term>(backend::pointer_cast<Cvc5Sort>(s)
+                                        ->get_cvc5_datatype()
+                                        .getConstructor(name)
+                                        .getTerm());
 }
 catch (cvc5::CVC5ApiException & e)
 {
@@ -483,18 +475,10 @@ catch (cvc5::CVC5ApiException & e)
 Term Cvc5TermBuilder::get_tester(const Sort & s, std::string name) const
 try
 {
-  std::shared_ptr<Cvc5Sort> cs = backend::pointer_cast<Cvc5Sort>(s);
-  cvc5::Datatype dt = cs->get_cvc5_datatype();
-  for (std::size_t i = 0; i != dt.getNumConstructors(); i++)
-  {
-    cvc5::DatatypeConstructor ct = dt[i];
-    if (ct.getName() == name)
-    {
-      return std::make_shared<Cvc5Term>(ct.getTesterTerm());
-    }
-  }
-  throw IncorrectUsageException(
-      std::format("{} is not a constructor of {}", name, s));
+  return std::make_shared<Cvc5Term>(backend::pointer_cast<Cvc5Sort>(s)
+                                        ->get_cvc5_datatype()
+                                        .getConstructor(name)
+                                        .getTesterTerm());
 }
 catch (cvc5::CVC5ApiException & e)
 {
@@ -506,26 +490,11 @@ Term Cvc5TermBuilder::get_selector(const Sort & s,
                                    std::string name) const
 try
 {
-  std::shared_ptr<Cvc5Sort> cs = backend::pointer_cast<Cvc5Sort>(s);
-  cvc5::Datatype dt = cs->get_cvc5_datatype();
-  for (std::size_t i = 0; i != dt.getNumConstructors(); i++)
-  {
-    cvc5::DatatypeConstructor ct = dt[i];
-    if (ct.getName() != con)
-    {
-      continue;
-    }
-    for (std::size_t j = 0; j != ct.getNumSelectors(); j++)
-    {
-      cvc5::DatatypeSelector sel = ct[j];
-      if (sel.getName() == name)
-      {
-        return std::make_shared<Cvc5Term>(sel.getTerm());
-      }
-    }
-  }
-  throw IncorrectUsageException(std::format(
-      "{} is not a selector of constructor {} of {}", name, con, s));
+  return std::make_shared<Cvc5Term>(backend::pointer_cast<Cvc5Sort>(s)
+                                        ->get_cvc5_datatype()
+                                        .getConstructor(con)
+                                        .getSelector(name)
+                                        .getTerm());
 }
 catch (cvc5::CVC5ApiException & e)
 {
