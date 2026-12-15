@@ -484,6 +484,16 @@ TEST_P(UninterpretedSorts, NameAsMadePrintedInBars)
   EXPECT_EQ(sort->to_string(), "|my sort|");
 }
 
+TEST_P(UninterpretedSorts, ReservedWordNamePrintedInBars)
+{
+  if (s->get_kind() == solvers::GENERIC)
+  {
+    GTEST_SKIP() << "the generic solver declares a sort's name to the binary "
+                    "without SMT-LIB quoting";
+  }
+  EXPECT_EQ(s->make_sort("par", 0)->to_string(), "|par|");
+}
+
 GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(UninterpretedSortEquality);
 class UninterpretedSortEquality : public UninterpretedSorts
 {
@@ -519,6 +529,18 @@ class SortConstructors : public UnitSortTests
 
   Sort elem, list;
 };
+
+TEST_P(SortConstructors, ReservedWordNamePrintedInBars)
+{
+  if (s->get_kind() == solvers::GENERIC)
+  {
+    GTEST_SKIP() << "the generic solver declares a sort's name to the binary "
+                    "without SMT-LIB quoting";
+  }
+  Sort sort_con = s->make_sort("par", 1);
+  EXPECT_EQ(sort_con->to_string(), "|par|");
+  EXPECT_EQ(s->make_sort(sort_con, SortVec{ elem })->to_string(), "(|par| E)");
+}
 
 // the sort of a term is the applied sort, with its name and parameters
 TEST_P(SortConstructors, ConstructorOfArityFour)

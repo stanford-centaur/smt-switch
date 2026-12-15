@@ -23,7 +23,6 @@ class Cvc5Sort : public AbsSort
 {
  public:
   explicit Cvc5Sort(cvc5::Sort s);
-  std::string to_string() const override;
   std::size_t hash() const override;
   std::uint64_t get_width() const override;
   Sort get_indexsort() const override;
