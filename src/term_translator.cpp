@@ -560,15 +560,14 @@ Term TermTranslator::value_from_smt2(const std::string & val,
           std::format("Can't read {} as a bit-vector sort.", val));
     }
 
-    std::string prefix = val.substr(0, 2);
     std::string bvval;
-    if (prefix == "(_")
+    if (val.starts_with("(_"))
     {
       std::istringstream iss(val);
       std::vector<std::string> tokens(std::istream_iterator<std::string>{ iss },
                                       std::istream_iterator<std::string>());
       bvval = tokens[1];
-      if (tokens[1].substr(0, 2) != "bv")
+      if (!tokens[1].starts_with("bv"))
       {
         throw IncorrectUsageException(
             std::format("Can't read {} as a bit-vector sort.", val));
@@ -577,12 +576,12 @@ Term TermTranslator::value_from_smt2(const std::string & val,
       bvval = bvval.substr(2, bvval.length() - 2);
       return term_builder->make_term(bvval, sort, 10);
     }
-    else if (prefix == "#b")
+    else if (val.starts_with("#b"))
     {
       bvval = val.substr(2, val.length() - 2);
       return term_builder->make_term(bvval, sort, 2);
     }
-    else if (prefix == "#x")
+    else if (val.starts_with("#x"))
     {
       bvval = val.substr(2, val.length() - 2);
       return term_builder->make_term(bvval, sort, 16);

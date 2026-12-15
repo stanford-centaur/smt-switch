@@ -224,7 +224,7 @@ void SmtLibReader::set_logic(const std::string & logic)
     std::size_t len = 0;
     for (const auto & [abbreviation, theory] : abbreviations)
     {
-      if (rest.substr(0, abbreviation.size()) == abbreviation)
+      if (rest.starts_with(abbreviation))
       {
         add_theory(theory);
         len = abbreviation.size();

@@ -2057,7 +2057,7 @@ void GenericSolver::set_logic(const std::string & logic)
   // An empty name, or a prefix such as QF_ with no theory after it, is
   // never a logic, though the cvc5 executable reads it as propositional
   // logic.
-  if (logic.empty() || logic.back() == '_')
+  if (logic.empty() || logic.ends_with('_'))
   {
     throw IncorrectUsageException(logic + " is not a logic");
   }
