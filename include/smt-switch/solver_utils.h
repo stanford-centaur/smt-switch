@@ -199,6 +199,12 @@ inline auto has_sort_kind(SortKind sk)
   return [sk](const Term & term) { return has_sort_kind(sk, term); };
 }
 
+/** @return sort, then every sort it is built from at any depth: the index
+ *          and element sorts of an array, the domain and codomain sorts of
+ *          a function, and the arguments of an applied sort constructor
+ */
+SortVec component_sorts(const Sort & sort);
+
 }  // namespace smt::backend
 
 #endif  // SMT_SWITCH_SOLVER_UTILS_H
