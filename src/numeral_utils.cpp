@@ -356,7 +356,7 @@ std::vector<std::uint32_t> value_words(const std::string & val,
         std::format("Value {} does not fit in {} bits", val, width));
   }
   // as many words as width bits take
-  words.resize((width + 31) / 32, 0);
+  words.resize(width / 32 + (width % 32 == 0 ? 0 : 1), 0);
   if (negative)
   {
     // the two's complement inverts every bit, then adds one
