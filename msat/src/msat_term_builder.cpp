@@ -886,7 +886,13 @@ Term MsatTermBuilder::substitute(
 
   msat_term res = msat_apply_substitution(
       env->get(), mterm->term, to_subst.size(), to_subst.data(), values.data());
-
+  if (MSAT_ERROR_TERM(res))
+  {
+    throw IncorrectUsageException(
+        std::format("MathSAT failed to substitute into {}: {}",
+                    term,
+                    msat_last_error_message(env->get())));
+  }
   return Term(new MsatTerm(env, res));
 }
 
