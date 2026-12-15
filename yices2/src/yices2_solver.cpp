@@ -67,10 +67,10 @@ std::string get_yices2_error()
 // compare-exchange so that a check in another thread cannot take it over. The
 // context and the termination flag are lock-free atomics, so the handler can
 // use them safely on whichever thread takes the signal.
-std::atomic<context_t *> running_ctx{ nullptr };
+constinit std::atomic<context_t *> running_ctx{ nullptr };
 static_assert(std::atomic<context_t *>::is_always_lock_free,
               "the time limit handler reads the running context");
-std::atomic<bool> yices2_terminated{ false };
+constinit std::atomic<bool> yices2_terminated{ false };
 static_assert(std::atomic<bool>::is_always_lock_free,
               "the time limit handler sets the termination flag");
 
