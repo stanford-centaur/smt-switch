@@ -27,6 +27,7 @@
 #include "smt-switch/smt_defs.h"
 #include "smt-switch/solver.h"
 #include "smt-switch/solver_enums.h"
+#include "smt-switch/solver_utils.h"
 #include "smt-switch/sort.h"
 #include "smt-switch/term.h"
 #include "smt-switch/term_builder.h"
@@ -38,27 +39,22 @@ namespace {
 // Whether a sort is or contains an uninterpreted sort
 bool uses_uninterp_sort(const Sort & sort)
 {
-  bool res = false;
   SortKind sk = sort->get_kind();
   if (sk == SortKind::UNINTERPRETED)
   {
-    res = true;
+    return true;
   }
-  else if (sk == SortKind::FUNCTION)
+  if (sk == SortKind::FUNCTION)
   {
-    for (auto s : sort->get_domain_sorts())
-    {
-      res |= uses_uninterp_sort(s);
-    }
-    res |= uses_uninterp_sort(sort->get_codomain_sort());
+    return std::ranges::any_of(sort->get_domain_sorts(), uses_uninterp_sort)
+           || uses_uninterp_sort(sort->get_codomain_sort());
   }
-  else if (sk == SortKind::ARRAY)
+  if (sk == SortKind::ARRAY)
   {
-    res |= uses_uninterp_sort(sort->get_indexsort());
-    res |= uses_uninterp_sort(sort->get_elemsort());
+    return uses_uninterp_sort(sort->get_indexsort())
+           || uses_uninterp_sort(sort->get_elemsort());
   }
-
-  return res;
+  return false;
 }
 
 }  // namespace
@@ -212,12 +208,10 @@ Term TermTranslator::transfer_datatype_component(const Term & term)
   Datatype dt = dt_sort->get_datatype();
   for (const std::string & cons : dt->get_constructor_names())
   {
-    for (const std::string & sel : dt->get_selector_names(cons))
+    const std::vector<std::string> selectors = dt->get_selector_names(cons);
+    if (std::ranges::find(selectors, name) != selectors.end())
     {
-      if (sel == name)
-      {
-        return term_builder->get_selector(transferred, cons, sel);
-      }
+      return term_builder->get_selector(transferred, cons, name);
     }
   }
   throw InternalException(std::format(
@@ -654,14 +648,12 @@ Term TermTranslator::value_from_smt2(const std::string & val,
 
 void TermTranslator::widen_ints(TermVec & terms) const
 {
-  if (std::ranges::any_of(terms, [](const Term & t) {
-        return t->get_sort()->get_kind() == SortKind::REAL;
-      }))
+  if (std::ranges::any_of(terms, backend::has_sort_kind(SortKind::REAL)))
   {
     Sort realsort = term_builder->make_sort(SortKind::REAL);
     for (Term & t : terms)
     {
-      if (t->get_sort()->get_kind() == SortKind::INT)
+      if (backend::has_sort_kind(SortKind::INT, t))
       {
         t = term_builder->cast_term(t, realsort);
       }

@@ -21,10 +21,10 @@
 #include <sys/prctl.h>
 #endif
 
+#include <algorithm>
 #include <cerrno>
 #include <chrono>
 #include <compare>
-#include <concepts>
 #include <csignal>
 #include <cstdint>
 #include <cstdlib>
@@ -32,10 +32,10 @@
 #include <exception>
 #include <format>
 #include <fstream>
-#include <iterator>
 #include <limits>
 #include <memory>
 #include <optional>
+#include <ranges>
 #include <string>
 #include <string_view>
 #include <unordered_map>
@@ -1027,10 +1027,10 @@ std::string GenericSolver::query_text(const Term & term,
 
   // Bind them with nested lets, the first one outermost, since a let's
   // bindings cannot refer to one another.
-  for (auto it = used.rbegin(); it != used.rend(); ++it)
+  for (const Term & t : std::views::reverse(used))
   {
-    text = std::format(
-        "(let (({} {})) {})", term_name(*it), to_smtlib_def(*it), text);
+    text =
+        std::format("(let (({} {})) {})", term_name(t), to_smtlib_def(t), text);
   }
   return text;
 }
@@ -1361,19 +1361,9 @@ Term GenericSolver::get_constructor(const Sort & s, std::string name) const
 {
   std::shared_ptr<GenericDatatype> dt =
       backend::pointer_cast<GenericSort>(s)->get_generic_datatype();
-  bool found = false;
-  for (std::size_t i = 0; i < dt->get_num_constructors(); ++i)
-  {
-    if (std::static_pointer_cast<GenericDatatypeConstructorDecl>(
-            dt->get_cons_vector()[i])
-            ->get_name()
-        == name)
-    {
-      found = true;
-      break;
-    }
-  }
-  if (!found)
+  const std::vector<DatatypeConstructorDecl> cons = dt->get_cons_vector();
+  if (std::ranges::find(cons, name, &AbsDatatypeConstructorDecl::get_name)
+      == cons.end())
   {
     throw IncorrectUsageException("Constructor not in datatype");
   }
@@ -1390,19 +1380,9 @@ Term GenericSolver::get_tester(const Sort & s, std::string name) const
 {
   std::shared_ptr<GenericDatatype> dt =
       backend::pointer_cast<GenericSort>(s)->get_generic_datatype();
-  bool found = false;
-  for (std::size_t i = 0; i < dt->get_num_constructors(); ++i)
-  {
-    if (std::static_pointer_cast<GenericDatatypeConstructorDecl>(
-            dt->get_cons_vector()[i])
-            ->get_name()
-        == name)
-    {
-      found = true;
-      break;
-    }
-  }
-  if (!found)
+  const std::vector<DatatypeConstructorDecl> cons = dt->get_cons_vector();
+  if (std::ranges::find(cons, name, &AbsDatatypeConstructorDecl::get_name)
+      == cons.end())
   {
     throw IncorrectUsageException("Constructor not in datatype");
   }
@@ -1423,32 +1403,26 @@ Term GenericSolver::get_selector(const Sort & s,
 {
   std::shared_ptr<GenericDatatype> dt =
       backend::pointer_cast<GenericSort>(s)->get_generic_datatype();
-  bool found = false;
-  Sort cons_sort =
-      std::make_shared<DatatypeComponentSort>(SortKind::SELECTOR, name, s);
-  for (std::size_t i = 0; i < dt->get_num_constructors(); ++i)
+  const std::vector<DatatypeConstructorDecl> constructors =
+      dt->get_cons_vector();
+  const auto curr_con = std::ranges::find(
+      constructors, con, &AbsDatatypeConstructorDecl::get_name);
+  if (curr_con == constructors.end())
   {
-    std::shared_ptr<GenericDatatypeConstructorDecl> curr_con =
-        std::static_pointer_cast<GenericDatatypeConstructorDecl>(
-            dt->get_cons_vector()[i]);
-    if (curr_con->get_name() == con)
-    {
-      for (std::size_t f = 0; f < curr_con->get_selector_count(); ++f)
-      {
-        if (((curr_con->get_selector_vector())[f]).name == name)
-        {
-          found = true;
-          std::static_pointer_cast<DatatypeComponentSort>(cons_sort)
-              ->set_selector_sort(((curr_con->get_selector_vector())[f]).sort);
-          break;
-        }
-      }
-    }
+    throw IncorrectUsageException("Constructor not in datatype");
   }
-  if (!found)
+  const std::vector<SelectorComponents> selectors =
+      std::static_pointer_cast<GenericDatatypeConstructorDecl>(*curr_con)
+          ->get_selector_vector();
+  const auto selector =
+      std::ranges::find(selectors, name, &SelectorComponents::name);
+  if (selector == selectors.end())
   {
     throw IncorrectUsageException("Selector not in datatype");
   }
+  auto cons_sort =
+      std::make_shared<DatatypeComponentSort>(SortKind::SELECTOR, name, s);
+  cons_sort->set_selector_sort(selector->sort);
   std::string quoted_name = smtlib::quote_symbol(name);
   Term new_term =
       std::make_shared<GenericTerm>(cons_sort, Op(), TermVec{}, quoted_name);
@@ -2027,14 +2001,12 @@ void GenericSolver::set_opt(const std::string & option,
                             const std::string & value)
 {
   // options of a binary's own are left to the binary
-  for (std::string_view start_only : start_only_options)
+  if (std::ranges::find(start_only_options, option)
+      != std::ranges::end(start_only_options))
   {
-    if (option == start_only)
-    {
-      require_mode(Mode::START,
-                   std::format("The {} option", option),
-                   "only options may precede it");
-    }
+    require_mode(Mode::START,
+                 std::format("The {} option", option),
+                 "only options may precede it");
   }
   // Some binaries also take 1 and 0 for these, which SMT-LIB does not.
   if (option == "produce-models" || option == "produce-unsat-assumptions"
@@ -2132,13 +2104,12 @@ Result GenericSolver::check_sat()
 
 Result GenericSolver::do_check_sat_assuming(const TermVec & assumptions)
 {
-  for (const Term & t : assumptions)
+  const auto non_bool = std::ranges::find_if_not(
+      assumptions, backend::has_sort_kind(SortKind::BOOL));
+  if (non_bool != assumptions.end())
   {
-    if (t->get_sort()->get_kind() != SortKind::BOOL)
-    {
-      throw IncorrectUsageException(
-          std::format("Expecting Boolean assumptions but got: {}", t));
-    }
+    throw IncorrectUsageException(
+        std::format("Expecting Boolean assumptions but got: {}", *non_bool));
   }
 
   // send command to the solver and parse it

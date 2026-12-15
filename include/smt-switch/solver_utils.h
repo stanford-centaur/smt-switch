@@ -19,6 +19,7 @@
 #include "smt-switch/exceptions.h"
 #include "smt-switch/ops.h"
 #include "smt-switch/smt_defs.h"
+#include "smt-switch/sort.h"
 
 namespace smt::backend {
 
@@ -174,6 +175,28 @@ std::shared_ptr<T> pointer_cast(const std::shared_ptr<Base> & p)
     throw_bad_pointer(p);
   }
   return cast;
+}
+
+/** @return a predicate that is true for sorts whose kind is one of sks */
+template <class... SortKinds,
+          std::enable_if_t<sizeof...(SortKinds) != 0
+                               && (std::is_same_v<SortKinds, SortKind> && ...),
+                           int> = 0>
+auto has_kind(SortKinds... sks)
+{
+  return [=](const Sort & sort) {
+    const SortKind sk = sort->get_kind();
+    return ((sk == sks) || ...);
+  };
+}
+
+/** @return whether the sort of term has kind sk */
+bool has_sort_kind(SortKind sk, const Term & term);
+
+/** @return a predicate that is true for terms whose sort has kind sk */
+inline auto has_sort_kind(SortKind sk)
+{
+  return [sk](const Term & term) { return has_sort_kind(sk, term); };
 }
 
 }  // namespace smt::backend

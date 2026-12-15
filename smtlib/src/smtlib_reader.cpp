@@ -31,24 +31,12 @@
 #include "smt-switch/exceptions.h"
 #include "smt-switch/ops.h"
 #include "smt-switch/solver.h"
+#include "smt-switch/solver_utils.h"
 #include "smt-switch/sort.h"
 #include "smt-switch/term.h"
 #include "smtlib_parser.h"
 
 namespace smt {
-
-namespace {
-
-bool has_sort_kind(SortKind sk, const Term & t)
-{
-  return t->get_sort()->get_kind() == sk;
-}
-// Curried form of has_sort_kind(sk, t): returns a predicate on terms.
-auto has_sort_kind(SortKind sk)
-{
-  return [sk](const Term & t) { return has_sort_kind(sk, t); };
-}
-}  // namespace
 
 std::size_t UnorderedScopedSymbolMap::current_scope() const
 {
@@ -539,11 +527,11 @@ Term SmtLibReader::apply_op(const Op & op, TermVec args) const
           || (!strict_
               && (op.kind() == Op::Equal || op.kind() == Op::Distinct)))
       && (op.kind() == Op::Div
-          || std::ranges::any_of(args, has_sort_kind(SortKind::REAL))))
+          || std::ranges::any_of(args, backend::has_sort_kind(SortKind::REAL))))
   {
     for (Term & arg : args)
     {
-      if (has_sort_kind(SortKind::INT, arg))
+      if (backend::has_sort_kind(SortKind::INT, arg))
       {
         arg = solver_->make_term(Op::To_Real, arg);
       }

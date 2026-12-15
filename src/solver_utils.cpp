@@ -16,6 +16,7 @@
 #include "smt-switch/datatype.h"
 #include "smt-switch/exceptions.h"
 #include "smt-switch/ops.h"
+#include "smt-switch/term.h"
 
 namespace smt::backend {
 
@@ -99,6 +100,11 @@ void throw_bad_pointer(const Datatype & p)
   }
   throw IncorrectUsageException(
       std::format("Datatype {} was made by another solver", p->get_name()));
+}
+
+bool has_sort_kind(SortKind sk, const Term & term)
+{
+  return term->get_sort()->get_kind() == sk;
 }
 
 }  // namespace smt::backend

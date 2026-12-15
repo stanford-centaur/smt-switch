@@ -7,6 +7,7 @@
  */
 #include "smt-switch/logging_datatype.h"
 
+#include <algorithm>
 #include <cstddef>
 #include <format>
 #include <memory>
@@ -87,24 +88,21 @@ std::vector<std::string> LoggingDatatype::get_selector_names(
 Sort LoggingDatatype::get_selector_sort(const std::string & cons,
                                         const std::string & sel) const
 {
-  for (const std::shared_ptr<LoggingDatatypeConstructorDecl> & con :
-       decl->constructors)
+  const auto con = std::ranges::find(
+      decl->constructors, cons, &LoggingDatatypeConstructorDecl::name);
+  if (con == decl->constructors.end())
   {
-    if (con->name != cons)
-    {
-      continue;
-    }
-    for (const LoggingSelectorDecl & selector : con->selectors)
-    {
-      if (selector.name == sel)
-      {
-        return selector.sort ? selector.sort : sort;
-      }
-    }
+    throw IncorrectUsageException(
+        std::format("Constructor {} not found", cons));
+  }
+  const auto selector =
+      std::ranges::find((*con)->selectors, sel, &LoggingSelectorDecl::name);
+  if (selector == (*con)->selectors.end())
+  {
     throw IncorrectUsageException(
         std::format("Constructor {} has no selector {}", cons, sel));
   }
-  throw IncorrectUsageException(std::format("Constructor {} not found", cons));
+  return selector->sort ? selector->sort : sort;
 }
 
 std::string LoggingDatatype::get_name() const

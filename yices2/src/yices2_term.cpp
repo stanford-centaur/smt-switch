@@ -11,6 +11,7 @@
 #include <gmp.h>
 #include <yices.h>
 
+#include <algorithm>
 #include <cstdint>
 #include <format>
 #include <memory>
@@ -331,14 +332,7 @@ bool Yices2Term::is_value() const
   if (tc == YICES_UPDATE_TERM)
   {
     // SMT-LIB's ArraysEx makes a store of a value into an array value a value
-    for (const Term & c : *this)
-    {
-      if (!c->is_value())
-      {
-        return false;
-      }
-    }
-    return true;
+    return std::ranges::all_of(*this, &AbsTerm::is_value);
   }
 
   // a lambda is how make_term writes a constant array, which is a value

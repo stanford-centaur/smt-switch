@@ -470,13 +470,13 @@ void AbsTermBuilder::check_quantifier_binders(const Op & op,
     throw IncorrectUsageException(
         std::format("{} needs one or more params and a body", op));
   }
-  for (std::size_t i = 0; i + 1 < terms.size(); ++i)
+  const auto body = terms.end() - 1;
+  const auto non_param =
+      std::ranges::find_if_not(terms.begin(), body, &AbsTerm::is_param);
+  if (non_param != body)
   {
-    if (!terms[i]->is_param())
-    {
-      throw IncorrectUsageException(
-          std::format("{} can only bind a param, but got {}", op, terms[i]));
-    }
+    throw IncorrectUsageException(
+        std::format("{} can only bind a param, but got {}", op, *non_param));
   }
 }
 

@@ -16,8 +16,8 @@
 #include <cctype>
 #include <cstdint>
 #include <format>
-#include <iterator>
 #include <limits>
+#include <ranges>
 #include <string>
 #include <vector>
 
@@ -215,10 +215,10 @@ std::string digits_to_decimal(const std::string & digits, unsigned base)
     }
     // dec = dec * base + digit
     unsigned carry = digit;
-    for (auto it = dec.rbegin(); it != dec.rend(); ++it)
+    for (char & dec_digit : std::views::reverse(dec))
     {
-      unsigned current = static_cast<unsigned>(*it - '0') * base + carry;
-      *it = static_cast<char>('0' + current % 10);
+      unsigned current = static_cast<unsigned>(dec_digit - '0') * base + carry;
+      dec_digit = static_cast<char>('0' + current % 10);
       carry = current / 10;
     }
     while (carry > 0)

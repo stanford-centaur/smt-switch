@@ -15,7 +15,8 @@
 #include <cstddef>
 #include <cstdint>
 #include <format>
-#include <iterator>
+#include <functional>
+#include <ranges>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -152,19 +153,12 @@ constexpr std::array<KindInfo, Op::num_kinds - 1> kind_info = { {
       INT_MAX },
 } };
 
-constexpr bool rows_follow_enum()
-{
-  for (std::size_t i = 0; i < std::size(kind_info); ++i)
-  {
-    if (kind_info[i].kind != static_cast<Op::Kind>(i + 1))
-    {
-      return false;
-    }
-  }
-  return true;
-}
-static_assert(rows_follow_enum(),
-              "kind_info's rows must be in the order of Op::Kind");
+static_assert(
+    std::ranges::equal(kind_info,
+                       std::views::iota(1, static_cast<int>(Op::num_kinds)),
+                       {},
+                       &KindInfo::kind),
+    "kind_info's rows must be in the order of Op::Kind");
 
 /** The row of kind
  *  @param caller the public function asking, for the message

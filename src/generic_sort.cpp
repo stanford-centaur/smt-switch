@@ -137,45 +137,15 @@ bool GenericSort::compare(const Sort & s) const
              && (get_elemsort() == s->get_elemsort());
     }
     case FUNCTION: {
-      SortVec domain_sorts = get_domain_sorts();
-      SortVec other_domain_sorts = s->get_domain_sorts();
-      Sort return_sort = get_codomain_sort();
-      Sort other_return_sort = s->get_codomain_sort();
-
-      if (domain_sorts.size() != other_domain_sorts.size()
-          || return_sort != other_return_sort)
-      {
-        return false;
-      }
-
-      for (std::size_t i = 0; i < domain_sorts.size(); i++)
-      {
-        if (domain_sorts[i] != other_domain_sorts[i])
-        {
-          return false;
-        }
-      }
-
-      return true;
+      return get_codomain_sort() == s->get_codomain_sort()
+             && get_domain_sorts() == s->get_domain_sorts();
     }
     case UNINTERPRETED: {
       // every application of a constructor shares its name, so the
       // parameters tell them apart
-      SortVec param_sorts = get_uninterpreted_param_sorts();
-      SortVec other_param_sorts = s->get_uninterpreted_param_sorts();
-      if (get_uninterpreted_name() != s->get_uninterpreted_name()
-          || param_sorts.size() != other_param_sorts.size())
-      {
-        return false;
-      }
-      for (std::size_t i = 0; i < param_sorts.size(); i++)
-      {
-        if (param_sorts[i] != other_param_sorts[i])
-        {
-          return false;
-        }
-      }
-      return true;
+      return get_uninterpreted_name() == s->get_uninterpreted_name()
+             && get_uninterpreted_param_sorts()
+                    == s->get_uninterpreted_param_sorts();
     }
     case UNINTERPRETED_CONS: {
       return get_uninterpreted_name() == s->get_uninterpreted_name()

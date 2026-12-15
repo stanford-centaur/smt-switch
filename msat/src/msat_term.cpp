@@ -9,6 +9,7 @@
 
 #include <gmp.h>
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <format>
@@ -444,14 +445,7 @@ bool MsatTerm::is_value() const
   if (msat_term_is_array_write(env->get(), term))
   {
     // SMT-LIB's ArraysEx makes a store of a value into an array value a value
-    for (const Term & c : *this)
-    {
-      if (!c->is_value())
-      {
-        return false;
-      }
-    }
-    return true;
+    return std::ranges::all_of(*this, &AbsTerm::is_value);
   }
 
   // an abstract value, which an uninterpreted sort has, is a constant whose

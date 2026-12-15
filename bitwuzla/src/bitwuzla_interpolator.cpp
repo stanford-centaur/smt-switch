@@ -9,6 +9,7 @@
 
 #include <bitwuzla/cpp/bitwuzla.h>
 
+#include <algorithm>
 #include <cstddef>
 #include <exception>
 #include <format>
@@ -107,13 +108,12 @@ Result BzlaInterpolator::compute_seq_interpolants(
   }
   // count how many assertions can be reused; none when incremental is off,
   // so every formula the last query pushed is popped below
-  std::size_t num_reused = 0;
-  while (incremental_mode && num_reused < last_itp_query_assertions.size()
-         && num_reused < formulae.size()
-         && last_itp_query_assertions.at(num_reused) == formulae.at(num_reused))
-  {
-    ++num_reused;
-  }
+  const std::size_t num_reused =
+      incremental_mode
+          ? static_cast<std::size_t>(
+                std::ranges::mismatch(last_itp_query_assertions, formulae).in1
+                - last_itp_query_assertions.begin())
+          : 0;
 
   // pop formulas that cannot be reused
   get_bitwuzla().pop(

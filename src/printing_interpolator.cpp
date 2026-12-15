@@ -8,6 +8,7 @@
  */
 #include "smt-switch/printing_interpolator.h"
 
+#include <algorithm>
 #include <cstddef>
 #include <format>
 #include <functional>
@@ -111,14 +112,13 @@ Result PrintingInterpolator::print_query(const TermVec & formulae,
       bool msat = get_kind() == interpolators::MSAT;
       TermVec & asserted = record.asserted;
       std::vector<std::string> & asserted_names = record.asserted_names;
-      std::size_t num_reused = 0;
       // the mode of the wrapped interpolator
-      while (wrapped_interpolator->incremental_mode
-             && num_reused < asserted.size() && num_reused < formulae.size()
-             && asserted[num_reused] == formulae[num_reused])
-      {
-        ++num_reused;
-      }
+      const std::size_t num_reused =
+          wrapped_interpolator->incremental_mode
+              ? static_cast<std::size_t>(
+                    std::ranges::mismatch(asserted, formulae).in1
+                    - asserted.begin())
+              : 0;
       if (msat && num_reused == 0 && !asserted.empty())
       {
         out_stream.get() << "(" << smtlib::RESET_ASSERTIONS_STR << ")"

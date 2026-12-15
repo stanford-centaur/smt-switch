@@ -10,11 +10,14 @@
 
 #include <cvc5/cvc5.h>
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
 #include <format>
+#include <functional>
 #include <memory>
+#include <ranges>
 #include <string>
 #include <utility>
 
@@ -127,20 +130,13 @@ constexpr std::array<KindPair, 1> deprecated_kind_pairs = { {
     { Op::UBV_To_Int, cvc5::Kind::BITVECTOR_TO_NAT },
 } };
 
-constexpr bool rows_follow_enum()
-{
-  for (std::size_t i = 0; i < Op::num_kinds - 1; ++i)
-  {
-    if (kind_pairs[i].first != static_cast<Op::Kind>(i + 1))
-    {
-      return false;
-    }
-  }
-  return true;
-}
-static_assert(rows_follow_enum(),
-              "kind_pairs needs a row per kind but Op::NONE, in the order "
-              "of the enum");
+static_assert(
+    std::ranges::equal(kind_pairs,
+                       std::views::iota(1, static_cast<int>(Op::num_kinds)),
+                       {},
+                       &KindPair::first),
+    "kind_pairs needs a row per kind but Op::NONE, in the order "
+    "of the enum");
 
 // The cvc5 kinds, from INTERNAL_KIND up to LAST_KIND, as array indices
 constexpr int first_kind = static_cast<int>(cvc5::Kind::INTERNAL_KIND);
@@ -176,26 +172,12 @@ bool is_cvc5_value(const cvc5::Term & term)
   if (k == cvc5::Kind::APPLY_CONSTRUCTOR)
   {
     // The first child is the constructor itself.
-    for (std::size_t i = 1; i < term.getNumChildren(); ++i)
-    {
-      if (!is_cvc5_value(term[i]))
-      {
-        return false;
-      }
-    }
-    return true;
+    return std::ranges::all_of(std::views::drop(term, 1), is_cvc5_value);
   }
   if (k == cvc5::Kind::STORE)
   {
     // SMT-LIB's ArraysEx makes a store of a value into an array value a value
-    for (std::size_t i = 0; i < term.getNumChildren(); ++i)
-    {
-      if (!is_cvc5_value(term[i]))
-      {
-        return false;
-      }
-    }
-    return true;
+    return std::ranges::all_of(term, is_cvc5_value);
   }
   // checking all possible const types for future-proofing
   // not all these sorts are even supported at this time

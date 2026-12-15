@@ -8,6 +8,7 @@
  */
 #include "smt-switch/z3_sort.h"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <format>
@@ -254,18 +255,8 @@ bool Z3Sort::compare(const Sort & s) const
   }
 
   // compare function sorts by signature
-  if (domain.size() != zs->domain.size() || !z3::eq(range, zs->range))
-  {
-    return false;
-  }
-  for (std::size_t i = 0; i < domain.size(); i++)
-  {
-    if (!z3::eq(domain[i], zs->domain[i]))
-    {
-      return false;
-    }
-  }
-  return true;
+  return z3::eq(range, zs->range)
+         && std::ranges::equal(domain, zs->domain, z3::eq);
 }
 
 SortKind Z3Sort::get_kind() const

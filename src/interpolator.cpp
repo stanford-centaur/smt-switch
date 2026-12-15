@@ -76,13 +76,12 @@ Result AbsSmtInterpolator::get_sequence_interpolants(const TermVec & formulae,
         "Argument out_I should be empty before calling "
         "get_sequence_interpolants.");
   }
-  for (const Term & f : formulae)
+  if (std::ranges::find(formulae, Term{}) != formulae.end()
+      || !std::ranges::all_of(
+          formulae, &AbsSort::is_boolean, &AbsTerm::get_sort))
   {
-    if (!f || !f->get_sort()->is_boolean())
-    {
-      throw IncorrectUsageException(
-          "get_sequence_interpolants requires boolean terms");
-    }
+    throw IncorrectUsageException(
+        "get_sequence_interpolants requires boolean terms");
   }
   return compute_seq_interpolants(formulae, out_I);
 }

@@ -16,6 +16,7 @@
 #include <map>
 #include <memory>
 #include <optional>
+#include <ranges>
 #include <sstream>
 #include <string>
 #include <string_view>
@@ -468,9 +469,9 @@ void benchmark(std::ostream & out,
   DeclarationsVisitor visitor;
   // the last assertion first, which decides which of two sorts of the same
   // name keeps it
-  for (auto it = assertions.rbegin(); it != assertions.rend(); ++it)
+  for (const Term & assertion : std::views::reverse(assertions))
   {
-    visitor.visit(*it, declarations);
+    visitor.visit(assertion, declarations);
   }
   auto & [symbols, sorts, datatypes] = declarations;
 
@@ -481,7 +482,7 @@ void benchmark(std::ostream & out,
   for (const auto & [name, named] : sorts)
   {
     declared.emplace(name, named.front());
-    for (std::size_t i = 1; i < named.size(); ++i)
+    for (const Sort & duplicate : std::views::drop(named, 1))
     {
       std::uint64_t k = 0;
       std::string fresh;
@@ -490,8 +491,8 @@ void benchmark(std::ostream & out,
         fresh = std::format("{}_{}", name, ++k);
       } while (sorts.contains(fresh) || datatypes.contains(fresh)
                || declared.contains(fresh));
-      renamed.emplace(named[i], fresh);
-      declared.emplace(fresh, named[i]);
+      renamed.emplace(duplicate, fresh);
+      declared.emplace(fresh, duplicate);
     }
   }
   // without renamed sorts, everything is written by its to_string
@@ -564,15 +565,11 @@ bool is_logic(const std::string & name)
       rest.remove_prefix(theory.size());
     }
   }
-  for (std::string_view arithmetic :
-       { "IDL", "RDL", "LIA", "LRA", "LIRA", "NIA", "NRA", "NIRA", "EIA" })
-  {
-    if (rest == arithmetic)
-    {
-      return true;
-    }
-  }
-  return rest.empty();
+  constexpr std::string_view arithmetic[] = { "IDL", "RDL",  "LIA",
+                                              "LRA", "LIRA", "NIA",
+                                              "NRA", "NIRA", "EIA" };
+  return std::ranges::find(arithmetic, rest) != std::ranges::end(arithmetic)
+         || rest.empty();
 }
 
 }  // namespace smtlib
