@@ -474,11 +474,6 @@ TEST_P(UninterpretedSorts, AssertedEqualityIsUsed)
 
 TEST_P(UninterpretedSorts, NameAsMadePrintedInBars)
 {
-  if (s->get_kind() == solvers::GENERIC)
-  {
-    GTEST_SKIP() << "the generic solver declares a sort's name to the binary "
-                    "without SMT-LIB quoting";
-  }
   Sort sort = s->make_sort("my sort", 0);
   EXPECT_EQ(sort->get_uninterpreted_name(), "my sort");
   EXPECT_EQ(sort->to_string(), "|my sort|");
@@ -486,11 +481,6 @@ TEST_P(UninterpretedSorts, NameAsMadePrintedInBars)
 
 TEST_P(UninterpretedSorts, ReservedWordNamePrintedInBars)
 {
-  if (s->get_kind() == solvers::GENERIC)
-  {
-    GTEST_SKIP() << "the generic solver declares a sort's name to the binary "
-                    "without SMT-LIB quoting";
-  }
   EXPECT_EQ(s->make_sort("par", 0)->to_string(), "|par|");
 }
 
@@ -532,11 +522,6 @@ class SortConstructors : public UnitSortTests
 
 TEST_P(SortConstructors, ReservedWordNamePrintedInBars)
 {
-  if (s->get_kind() == solvers::GENERIC)
-  {
-    GTEST_SKIP() << "the generic solver declares a sort's name to the binary "
-                    "without SMT-LIB quoting";
-  }
   Sort sort_con = s->make_sort("par", 1);
   EXPECT_EQ(sort_con->to_string(), "|par|");
   EXPECT_EQ(s->make_sort(sort_con, SortVec{ elem })->to_string(), "(|par| E)");

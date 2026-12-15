@@ -929,7 +929,8 @@ bool GenericSolver::uses_held_back_sort(const Sort & sort) const
     case UNINTERPRETED:
     case UNINTERPRETED_CONS:
       // an applied constructor keeps the constructor's name
-      if (pending_sort_names_.contains(sort->get_uninterpreted_name()))
+      if (pending_sort_names_.contains(
+              smtlib::quote_symbol(sort->get_uninterpreted_name())))
       {
         return true;
       }
@@ -1121,18 +1122,19 @@ Sort GenericSolver::make_sort(const Sort & sort_con,
 Sort GenericSolver::make_sort(const std::string & name,
                               std::uint64_t arity) const
 {
-  // when creating a new uninterpreted sort, the name
-  // must be new.
-  if (!name_sort_map.contains(name))
+  // the sort is known by its name as SMT-LIB writes it, which must be new
+  std::string quoted_name = smtlib::quote_symbol(name);
+  if (!name_sort_map.contains(quoted_name))
   {
     // create the sort
     Sort sort = std::make_shared<UninterpretedGenericSort>(name, arity);
     // store the sort and the name in the maps
-    name_sort_map[name] = sort;
+    name_sort_map[quoted_name] = sort;
     // declare the sort to the binary of the solver
-    if (send_or_hold(smtlib::DECLARE_SORT_STR, name, std::to_string(arity)))
+    if (send_or_hold(
+            smtlib::DECLARE_SORT_STR, quoted_name, std::to_string(arity)))
     {
-      pending_sort_names_.insert(name);
+      pending_sort_names_.insert(quoted_name);
     }
     return sort;
   }
@@ -1229,14 +1231,14 @@ SortVec GenericSolver::make_datatype_sorts(
     {
       backend::throw_bad_pointer(d);
     }
-    auto name = gdt_decl->get_name();
+    std::string name = smtlib::quote_symbol(gdt_decl->get_name());
     if (name_sort_map.contains(name) || !seen_names.insert(name).second)
     {
       throw IncorrectUsageException(
-          std::format("sort name: {} already taken", name));
+          std::format("sort name: {} already taken", gdt_decl->get_name()));
     }
     datatypes.push_back(dt_it->second);
-    dt_names.push_back(name);
+    dt_names.push_back(std::move(name));
   }
 
   SortVec dt_sorts;
@@ -1314,7 +1316,7 @@ void GenericSolver::add_constructor(DatatypeDecl & dt,
   // a sort the datatype was used for holds this same datatype, and the
   // binary has its declaration already
   auto name = gdt_decl->get_name();
-  if (name_sort_map.contains(name))
+  if (name_sort_map.contains(smtlib::quote_symbol(name)))
   {
     throw IncorrectUsageException(
         std::format("Datatype {} cannot change, since a sort of that name "
@@ -1377,9 +1379,10 @@ Term GenericSolver::get_constructor(const Sort & s, std::string name) const
   }
   Sort cons_sort =
       std::make_shared<DatatypeComponentSort>(SortKind::CONSTRUCTOR, name, s);
+  std::string quoted_name = smtlib::quote_symbol(name);
   Term new_term =
-      std::make_shared<GenericTerm>(cons_sort, Op(), TermVec{}, name);
-  term_name_map[new_term] = name;
+      std::make_shared<GenericTerm>(cons_sort, Op(), TermVec{}, quoted_name);
+  term_name_map[new_term] = quoted_name;
   return new_term;
 }
 
@@ -1446,9 +1449,10 @@ Term GenericSolver::get_selector(const Sort & s,
   {
     throw IncorrectUsageException("Selector not in datatype");
   }
+  std::string quoted_name = smtlib::quote_symbol(name);
   Term new_term =
-      std::make_shared<GenericTerm>(cons_sort, Op(), TermVec{}, name);
-  term_name_map[new_term] = name;
+      std::make_shared<GenericTerm>(cons_sort, Op(), TermVec{}, quoted_name);
+  term_name_map[new_term] = quoted_name;
   return new_term;
 }
 

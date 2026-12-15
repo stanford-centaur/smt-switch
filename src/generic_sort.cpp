@@ -71,12 +71,12 @@ std::string GenericSort::compute_string() const
   {
     if (get_arity() == 0)
     {
-      return get_uninterpreted_name();
+      return smtlib::quote_symbol(get_uninterpreted_name());
     }
     else
     {
       return std::format("({} {})",
-                         get_uninterpreted_name(),
+                         smtlib::quote_symbol(get_uninterpreted_name()),
                          join(get_uninterpreted_param_sorts(), " "));
     }
   }
@@ -87,16 +87,16 @@ std::string GenericSort::compute_string() const
     // a datatype to return.
     if (!datatype_name.empty())
     {
-      return datatype_name;
+      return smtlib::quote_symbol(datatype_name);
     }
-    return get_generic_datatype()->get_name();
+    return smtlib::quote_symbol(get_generic_datatype()->get_name());
   }
   else if (get_kind() == SortKind::UNINTERPRETED_CONS
            || get_kind() == SortKind::CONSTRUCTOR
            || get_kind() == SortKind::SELECTOR
            || get_kind() == SortKind::TESTER)
   {
-    return get_uninterpreted_name();
+    return smtlib::quote_symbol(get_uninterpreted_name());
   }
   else
   {
@@ -185,8 +185,7 @@ bool GenericSort::compare(const Sort & s) const
       std::shared_ptr<GenericDatatypeSort> other_type_cast =
           std::dynamic_pointer_cast<GenericDatatypeSort>(s);
       return other_type_cast
-             && get_generic_datatype()->get_name()
-                    == other_type_cast->to_string();
+             && compute_string() == other_type_cast->to_string();
     }
     case CONSTRUCTOR:
     case SELECTOR:
@@ -367,7 +366,7 @@ std::shared_ptr<GenericDatatype> GenericDatatypeSort::get_generic_datatype()
 
 std::string GenericDatatypeSort::compute_string() const
 {
-  return gdt->get_name();
+  return smtlib::quote_symbol(gdt->get_name());
 }
 
 bool GenericDatatypeSort::compare(const Sort & s) const

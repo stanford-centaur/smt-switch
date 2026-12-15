@@ -318,11 +318,6 @@ TEST_P(Datatypes, ConstructorAndSelectorNames)
 // each name as declared, though SMT-LIB quotes these
 TEST_P(Datatypes, QuotedConstructorAndSelectorNames)
 {
-  if (s->get_kind() == solvers::GENERIC)
-  {
-    GTEST_SKIP() << "the generic solver declares a datatype's names to the "
-                    "binary without SMT-LIB quoting";
-  }
   DatatypeDecl listdecl = s->make_datatype_decl("list");
   DatatypeConstructorDecl nildecl = s->make_datatype_constructor_decl("nil");
   DatatypeConstructorDecl consdecl =
@@ -343,6 +338,35 @@ TEST_P(Datatypes, QuotedConstructorAndSelectorNames)
   EXPECT_EQ(s->get_constructor(listsort, "my cons")->to_string(), "|my cons|");
   EXPECT_EQ(s->get_selector(listsort, "my cons", "my head")->to_string(),
             "|my head|");
+}
+
+TEST_P(Datatypes, QuotedNamesInAssertions)
+{
+  DatatypeDecl listdecl = s->make_datatype_decl("my list");
+  DatatypeConstructorDecl nildecl = s->make_datatype_constructor_decl("nil");
+  DatatypeConstructorDecl consdecl =
+      s->make_datatype_constructor_decl("my cons");
+  s->add_selector(consdecl, "my head", intsort);
+  s->add_selector_self(consdecl, "tail");
+  s->add_constructor(listdecl, nildecl);
+  s->add_constructor(listdecl, consdecl);
+  Sort listsort = s->make_sort(listdecl);
+
+  Term one = s->make_term(1, intsort);
+  Term list1 = s->make_term(
+      Op::Apply_Constructor,
+      s->get_constructor(listsort, "my cons"),
+      one,
+      s->make_term(Op::Apply_Constructor, s->get_constructor(listsort, "nil")));
+  Term x = s->make_symbol("x", listsort);
+  s->assert_formula(s->make_term(Op::Equal, x, list1));
+  s->assert_formula(
+      s->make_term(Op::Distinct,
+                   s->make_term(Op::Apply_Selector,
+                                s->get_selector(listsort, "my cons", "my head"),
+                                x),
+                   one));
+  EXPECT_TRUE(s->check_sat().is_unsat());
 }
 
 TEST_P(Datatypes, ConstructorAndSelectorNamesOfOtherTerms)
@@ -495,12 +519,6 @@ TEST_P(Datatypes, ComponentSortsPrintAsFunctionSorts)
 
 TEST_P(Datatypes, ReservedWordNamePrintedInBars)
 {
-  if (s->get_kind() == solvers::GENERIC)
-  {
-    GTEST_SKIP() << "the generic solver prints a datatype's name without "
-                    "bars";
-  }
-
   DatatypeDecl decl = s->make_datatype_decl("par");
   DatatypeConstructorDecl nildecl = s->make_datatype_constructor_decl("nil");
   s->add_constructor(decl, nildecl);

@@ -1304,11 +1304,6 @@ TEST_P(SmtLibBenchmarkDeclarations, DeclaresSortsThenSymbolsByName)
 
 TEST_P(SmtLibBenchmarkDeclarations, QuotesSortNames)
 {
-  if (s->get_kind() == solvers::GENERIC)
-  {
-    GTEST_SKIP() << "the generic solver declares a sort's name to the binary "
-                    "without SMT-LIB quoting";
-  }
   Sort usort = s->make_sort("my sort", 0);
   Term u = s->make_symbol("u", usort);
   Term v = s->make_symbol("v", usort);
