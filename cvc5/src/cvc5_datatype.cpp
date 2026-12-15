@@ -10,7 +10,6 @@
 
 #include <compare>
 #include <cstddef>
-#include <format>
 #include <memory>
 #include <string>
 #include <tuple>
@@ -85,17 +84,13 @@ std::size_t Cvc5Datatype::get_num_constructors() const
 }
 
 std::size_t Cvc5Datatype::get_num_selectors(std::string cons) const
+try
 {
-  for (std::size_t i = 0; i != datatype.getNumConstructors(); i++)
-  {
-    cvc5::DatatypeConstructor ct = datatype[i];
-    if (ct.getName() == cons)
-    {
-      return ct.getNumSelectors();
-    }
-  }
-  throw IncorrectUsageException(
-      std::format("{}.{} not found", datatype.getName(), cons));
+  return datatype.getConstructor(cons).getNumSelectors();
+}
+catch (const cvc5::CVC5ApiException & e)
+{
+  throw IncorrectUsageException(e.what());
 }
 
 std::vector<std::string> Cvc5Datatype::get_constructor_names() const
@@ -110,46 +105,31 @@ std::vector<std::string> Cvc5Datatype::get_constructor_names() const
 
 std::vector<std::string> Cvc5Datatype::get_selector_names(
     const std::string & cons) const
+try
 {
-  for (std::size_t i = 0; i != datatype.getNumConstructors(); i++)
+  cvc5::DatatypeConstructor ct = datatype.getConstructor(cons);
+  std::vector<std::string> names;
+  for (std::size_t j = 0; j != ct.getNumSelectors(); j++)
   {
-    cvc5::DatatypeConstructor ct = datatype[i];
-    if (ct.getName() == cons)
-    {
-      std::vector<std::string> names;
-      for (std::size_t j = 0; j != ct.getNumSelectors(); j++)
-      {
-        names.push_back(ct[j].getName());
-      }
-      return names;
-    }
+    names.push_back(ct[j].getName());
   }
-  throw IncorrectUsageException(
-      std::format("{}.{} not found", datatype.getName(), cons));
+  return names;
+}
+catch (const cvc5::CVC5ApiException & e)
+{
+  throw IncorrectUsageException(e.what());
 }
 
 Sort Cvc5Datatype::get_selector_sort(const std::string & cons,
                                      const std::string & sel) const
+try
 {
-  for (std::size_t i = 0; i != datatype.getNumConstructors(); i++)
-  {
-    cvc5::DatatypeConstructor ct = datatype[i];
-    if (ct.getName() != cons)
-    {
-      continue;
-    }
-    for (std::size_t j = 0; j != ct.getNumSelectors(); j++)
-    {
-      if (ct[j].getName() == sel)
-      {
-        return std::make_shared<Cvc5Sort>(ct[j].getCodomainSort());
-      }
-    }
-    throw IncorrectUsageException(
-        std::format("{}.{}.{} not found", datatype.getName(), cons, sel));
-  }
-  throw IncorrectUsageException(
-      std::format("{}.{} not found", datatype.getName(), cons));
+  return std::make_shared<Cvc5Sort>(
+      datatype.getConstructor(cons).getSelector(sel).getCodomainSort());
+}
+catch (const cvc5::CVC5ApiException & e)
+{
+  throw IncorrectUsageException(e.what());
 }
 
 std::string Cvc5Datatype::get_name() const { return datatype.getName(); }

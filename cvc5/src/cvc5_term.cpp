@@ -403,18 +403,12 @@ std::wstring Cvc5Term::getStringValue() const
 
 std::string Cvc5Term::get_constructor_name() const
 {
-  // a constructor or tester is found among its datatype's
+  // a constructor carries its name as its symbol, while a tester is found
+  // among its datatype's
   cvc5::Sort sort = term.getSort();
   if (sort.isDatatypeConstructor())
   {
-    cvc5::Datatype dt = sort.getDatatypeConstructorCodomainSort().getDatatype();
-    for (std::size_t i = 0; i != dt.getNumConstructors(); i++)
-    {
-      if (dt[i].getTerm() == term)
-      {
-        return dt[i].getName();
-      }
-    }
+    return term.getSymbol();
   }
   if (sort.isDatatypeTester())
   {
@@ -442,21 +436,10 @@ std::string Cvc5Term::get_param_name() const
 
 std::string Cvc5Term::get_selector_name() const
 {
-  // a selector is found among its datatype's
-  cvc5::Sort sort = term.getSort();
-  if (sort.isDatatypeSelector())
+  // a selector carries its name as its symbol
+  if (term.getSort().isDatatypeSelector())
   {
-    cvc5::Datatype dt = sort.getDatatypeSelectorDomainSort().getDatatype();
-    for (std::size_t i = 0; i != dt.getNumConstructors(); i++)
-    {
-      for (std::size_t j = 0; j != dt[i].getNumSelectors(); j++)
-      {
-        if (dt[i][j].getTerm() == term)
-        {
-          return dt[i][j].getName();
-        }
-      }
-    }
+    return term.getSymbol();
   }
   throw IncorrectUsageException("Only a selector has a selector name");
 }
