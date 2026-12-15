@@ -473,12 +473,6 @@ TEST_P(Datatypes, ComponentsPrintAsSmtlib)
 
 TEST_P(Datatypes, ComponentSortsPrintAsFunctionSorts)
 {
-  if (s->get_kind() == solvers::GENERIC)
-  {
-    GTEST_SKIP() << "the generic solver prints a component's sort as the "
-                    "component's name";
-  }
-
   DatatypeDecl listdecl = s->make_datatype_decl("list");
   DatatypeConstructorDecl nildecl = s->make_datatype_constructor_decl("nil");
   DatatypeConstructorDecl consdecl = s->make_datatype_constructor_decl("cons");

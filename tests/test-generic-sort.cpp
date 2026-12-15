@@ -123,13 +123,12 @@ TEST(GenericSort, DatatypeSortNotMadeYet)
   EXPECT_THROW(placeholder->get_datatype(), IncorrectUsageException);
 }
 
-// a selector prints as its name, but that name is not an uninterpreted one
+// a selector has a name, but not an uninterpreted one
 TEST(GenericSort, SelectorHasNoUninterpretedName)
 {
   Sort int_sort = std::make_shared<GenericSort>(SortKind::INT);
   Sort selector = std::make_shared<DatatypeComponentSort>(
       SortKind::SELECTOR, "head", int_sort);
-  EXPECT_EQ(selector->to_string(), "head");
   EXPECT_THROW(selector->get_uninterpreted_name(), IncorrectUsageException);
 }
 
