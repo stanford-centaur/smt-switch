@@ -316,7 +316,7 @@ Sort Cvc5TermBuilder::make_sort(const Sort & sort_con,
     throw IncorrectUsageException(
         std::format("Expected {} sort arguments to {} but got {}",
                     arity,
-                    csort_con.toString(),
+                    sort_con,
                     numsorts));
   }
 
@@ -473,7 +473,7 @@ try
     }
   }
   throw IncorrectUsageException(
-      std::format("{} is not a constructor of {}", name, cs->sort.toString()));
+      std::format("{} is not a constructor of {}", name, s));
 }
 catch (cvc5::CVC5ApiException & e)
 {
@@ -494,7 +494,7 @@ try
     }
   }
   throw IncorrectUsageException(
-      std::format("{} is not a constructor of {}", name, cs->sort.toString()));
+      std::format("{} is not a constructor of {}", name, s));
 }
 catch (cvc5::CVC5ApiException & e)
 {
@@ -524,11 +524,8 @@ try
       }
     }
   }
-  throw IncorrectUsageException(
-      std::format("{} is not a selector of constructor {} of {}",
-                  name,
-                  con,
-                  cs->sort.toString()));
+  throw IncorrectUsageException(std::format(
+      "{} is not a selector of constructor {} of {}", name, con, s));
 }
 catch (cvc5::CVC5ApiException & e)
 {

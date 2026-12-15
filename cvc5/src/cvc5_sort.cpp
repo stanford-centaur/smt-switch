@@ -28,8 +28,6 @@ std::hash<cvc5::Sort> sorthash;
 
 Cvc5Sort::Cvc5Sort(cvc5::Sort s) : sort(s) {}
 
-std::string Cvc5Sort::to_string() const { return sort.toString(); }
-
 std::size_t Cvc5Sort::hash() const { return sorthash(sort); }
 
 std::uint64_t Cvc5Sort::get_width() const
@@ -259,7 +257,7 @@ SortKind Cvc5Sort::get_kind() const
   else
   {
     throw NotImplementedException(
-        "smt-switch has no SortKind for the cvc5 sort " + to_string());
+        "smt-switch has no SortKind for the cvc5 sort " + sort.toString());
   }
 }
 

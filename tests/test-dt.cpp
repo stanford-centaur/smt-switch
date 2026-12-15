@@ -471,6 +471,48 @@ TEST_P(Datatypes, ComponentsPrintAsSmtlib)
   EXPECT_EQ(s->get_tester(listsort, "nil")->to_string(), "(_ is nil)");
 }
 
+TEST_P(Datatypes, ComponentSortsPrintAsFunctionSorts)
+{
+  if (s->get_kind() == solvers::GENERIC)
+  {
+    GTEST_SKIP() << "the generic solver prints a component's sort as the "
+                    "component's name";
+  }
+
+  DatatypeDecl listdecl = s->make_datatype_decl("list");
+  DatatypeConstructorDecl nildecl = s->make_datatype_constructor_decl("nil");
+  DatatypeConstructorDecl consdecl = s->make_datatype_constructor_decl("cons");
+  s->add_selector(consdecl, "head", intsort);
+  s->add_selector_self(consdecl, "tail");
+  s->add_constructor(listdecl, nildecl);
+  s->add_constructor(listdecl, consdecl);
+  Sort listsort = s->make_sort(listdecl);
+
+  EXPECT_EQ(s->get_constructor(listsort, "cons")->get_sort()->to_string(),
+            "(-> Int list list)");
+  // a constructor of no arguments is a constant
+  EXPECT_EQ(s->get_constructor(listsort, "nil")->get_sort()->to_string(),
+            "list");
+  EXPECT_EQ(s->get_selector(listsort, "cons", "head")->get_sort()->to_string(),
+            "(-> list Int)");
+  EXPECT_EQ(s->get_tester(listsort, "nil")->get_sort()->to_string(),
+            "(-> list Bool)");
+}
+
+TEST_P(Datatypes, ReservedWordNamePrintedInBars)
+{
+  if (s->get_kind() == solvers::GENERIC)
+  {
+    GTEST_SKIP() << "the generic solver prints a datatype's name without "
+                    "bars";
+  }
+
+  DatatypeDecl decl = s->make_datatype_decl("par");
+  DatatypeConstructorDecl nildecl = s->make_datatype_constructor_decl("nil");
+  s->add_constructor(decl, nildecl);
+  EXPECT_EQ(s->make_sort(decl)->to_string(), "|par|");
+}
+
 TEST_P(Datatypes, PrintsAsSmtlib)
 {
   if (s->get_kind() == solvers::GENERIC && !GetParam().is_logging_solver)

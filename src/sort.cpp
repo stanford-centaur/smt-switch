@@ -154,10 +154,17 @@ std::string AbsSort::to_string() const
   {
     return std::format("(Array {} {})", get_indexsort(), get_elemsort());
   }
-  else if (sk == SortKind::FUNCTION)
+  else if (sk == SortKind::FUNCTION || sk == SortKind::CONSTRUCTOR
+           || sk == SortKind::SELECTOR || sk == SortKind::TESTER)
   {
-    return std::format(
-        "(-> {} {})", join(get_domain_sorts(), " "), get_codomain_sort());
+    // constructors, selectors and testers are functions on the datatype; a
+    // constructor of no arguments is a constant of the datatype
+    SortVec domain = get_domain_sorts();
+    if (domain.empty())
+    {
+      return get_codomain_sort()->to_string();
+    }
+    return std::format("(-> {} {})", join(domain, " "), get_codomain_sort());
   }
   else if (sk == SortKind::UNINTERPRETED)
   {
@@ -177,7 +184,7 @@ std::string AbsSort::to_string() const
   }
   else if (sk == SortKind::DATATYPE)
   {
-    return get_datatype()->get_name();
+    return smtlib::quote_symbol(get_datatype()->get_name());
   }
   else
   {
