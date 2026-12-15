@@ -941,9 +941,11 @@ std::string GenericSolver::query_text(const Term & term,
   // ones it uses. A term the binary already has a name for needs nothing
   // underneath it; a term with bound variables has no definition of its
   // own, but its text can name held-back ones.
-  TermVec used;
+  std::vector<std::shared_ptr<GenericTerm>> used;
   UnorderedTermSet visited;
-  std::vector<std::pair<Term, bool>> to_visit = { { term, false } };
+  std::vector<std::pair<std::shared_ptr<GenericTerm>, bool>> to_visit = {
+    { backend::pointer_cast<GenericTerm>(term), false }
+  };
   while (!to_visit.empty())
   {
     auto [t, children_done] = to_visit.back();
@@ -970,7 +972,7 @@ std::string GenericSolver::query_text(const Term & term,
                       "since the last check",
                       operation,
                       term,
-                      t));
+                      t->to_string()));
     }
     if (!pending_sort_names_.empty())
     {
@@ -987,21 +989,23 @@ std::string GenericSolver::query_text(const Term & term,
                         t->get_sort()));
       }
     }
-    std::shared_ptr<GenericTerm> gt = backend::pointer_cast<GenericTerm>(t);
-    if (!pending && gt->is_ground())
+    if (!pending && t->is_ground())
     {
       continue;
     }
     to_visit.push_back({ t, true });
-    for (const Term & c : gt->get_children())
+    if (t->children)
     {
-      to_visit.push_back({ c, false });
+      for (const std::shared_ptr<GenericTerm> & c : *t->children)
+      {
+        to_visit.push_back({ c, false });
+      }
     }
   }
 
   // Bind them with nested lets, the first one outermost, since a let's
   // bindings cannot refer to one another.
-  for (const Term & t : std::views::reverse(used))
+  for (const std::shared_ptr<GenericTerm> & t : std::views::reverse(used))
   {
     text =
         std::format("(let (({} {})) {})", term_name(t), to_smtlib_def(t), text);
@@ -1021,7 +1025,7 @@ void GenericSolver::close_solver() const
 void GenericSolver::define_fun(std::string name,
                                SortVec args_sorts,
                                Sort res_sort,
-                               Term defining_term) const
+                               std::shared_ptr<GenericTerm> defining_term) const
 {
   // The command below writes an empty parameter list, so arguments would be
   // dropped rather than declared: only define-const style definitions work.
@@ -1066,17 +1070,17 @@ std::string GenericSolver::term_name(const Term & term) const
   return it->second;
 }
 
-std::string GenericSolver::to_smtlib_def(Term term) const
+std::string GenericSolver::to_smtlib_def(
+    const std::shared_ptr<GenericTerm> & term) const
 {
-  std::shared_ptr<GenericTerm> gt = backend::pointer_cast<GenericTerm>(term);
   // a term without an op is its name
-  if (gt->get_op().is_null())
+  if (term->get_op().is_null())
   {
-    return gt->to_string();
+    return term->to_string();
   }
   // the children by the names the binary knows them by
-  return smtlib::application(gt->get_op(),
-                             gt->get_children(),
+  return smtlib::application(term->get_op(),
+                             term->get_children(),
                              [this](const Term & t) { return term_name(t); });
 }
 
@@ -1404,12 +1408,10 @@ Term GenericSolver::get_selector(const Sort & s,
   return new_term;
 }
 
-Term GenericSolver::store_term(Term term) const
+Term GenericSolver::store_term(std::shared_ptr<GenericTerm> term) const
 {
-  // cast the term to a GenericTerm
-  std::shared_ptr<GenericTerm> gterm = backend::pointer_cast<GenericTerm>(term);
   // store the term in the maps in case it is not there already
-  auto it = term_name_map.find(gterm);
+  auto it = term_name_map.find(term);
   if (it == term_name_map.end())
   {
     std::string name;
@@ -1434,22 +1436,22 @@ Term GenericSolver::store_term(Term term) const
     // out is in the middle of. For the same reason, a term made in the sat
     // or unsat mode is defined only by the next command that leaves it,
     // and a query before then binds it with a let (see query_text).
-    if (!gterm->is_value() && gterm->is_ground())
+    if (!term->is_value() && term->is_ground())
     {
       // an internal name with a running index. The binary keeps these for
       // good, so they are names no user can take: make_symbol and
       // make_param refuse them.
       term_counter++;
       name = backend::internal_name("term", term_counter);
-      define_fun(name, SortVec{}, gterm->get_sort(), gterm);
+      define_fun(name, SortVec{}, term->get_sort(), term);
       // The binary can name the definition back, in an unsat core.
-      name_term_map[name] = gterm;
+      name_term_map[name] = term;
     }
     else
     {
-      name = to_smtlib_def(gterm);
+      name = to_smtlib_def(term);
     }
-    it = term_name_map.insert_or_assign(gterm, name).first;
+    it = term_name_map.insert_or_assign(term, name).first;
   }
   // The term stored first, which an equal term made later stands for
   return it->first;
@@ -1460,8 +1462,8 @@ Term GenericSolver::make_non_negative_bv_const(std::string abs_decimal,
 {
   Sort bvsort = make_sort(SortKind::BV, width);
   std::string repr = "#b" + bv_value_to_bits(abs_decimal, 10, bvsort);
-  Term term = std::make_shared<GenericTerm>(bvsort, Op(), TermVec{}, repr);
-  return store_term(term);
+  return store_term(
+      std::make_shared<GenericTerm>(bvsort, Op(), TermVec{}, repr));
 }
 
 Term GenericSolver::make_non_negative_bv_const(std::int64_t abs_value,
@@ -1478,26 +1480,24 @@ Term GenericSolver::make_negative_bv_const(std::string abs_decimal,
 
 Term GenericSolver::make_term(bool b) const
 {
-  Term value_term = make_value(b);
-  return store_term(value_term);
+  return store_term(make_value(b));
 }
 
-Term GenericSolver::make_value(bool b) const
+std::shared_ptr<GenericTerm> GenericSolver::make_value(bool b) const
 {
   // create a generic term that represents `b`.
   Sort boolsort = make_sort(SortKind::BOOL);
-  Term term = std::make_shared<GenericTerm>(
+  return std::make_shared<GenericTerm>(
       boolsort, Op(), TermVec{}, b ? "true" : "false");
-  return term;
 }
 
 Term GenericSolver::make_term(std::int64_t i, const Sort & sort) const
 {
-  Term value_term = make_value(i, sort);
-  return store_term(value_term);
+  return store_term(make_value(i, sort));
 }
 
-Term GenericSolver::make_value(std::int64_t i, const Sort & sort) const
+std::shared_ptr<GenericTerm> GenericSolver::make_value(std::int64_t i,
+                                                       const Sort & sort) const
 {
   SortKind sk = sort->get_kind();
   check_value_sort_kind(sk);
@@ -1518,13 +1518,12 @@ Term GenericSolver::make_term(const std::string & val,
                               const Sort & sort,
                               std::uint64_t base) const
 {
-  Term value_term = make_value(val, sort, base);
-  return store_term(value_term);
+  return store_term(make_value(val, sort, base));
 }
 
-Term GenericSolver::make_value(const std::string & val,
-                               const Sort & sort,
-                               std::uint64_t base) const
+std::shared_ptr<GenericTerm> GenericSolver::make_value(const std::string & val,
+                                                       const Sort & sort,
+                                                       std::uint64_t base) const
 {
   SortKind sk = sort->get_kind();
   check_value_sort_kind(sk);
@@ -1570,8 +1569,8 @@ Term GenericSolver::make_term(const Term & val, const Sort & sort) const
                     val->get_sort()));
   }
   std::string repr = smtlib::const_array(sort_name(sort), term_name(val));
-  Term term = std::make_shared<GenericTerm>(sort, Op(), TermVec{ val }, repr);
-  return store_term(term);
+  return store_term(
+      std::make_shared<GenericTerm>(sort, Op(), TermVec{ val }, repr));
 }
 
 Term GenericSolver::make_symbol(const std::string & name,
@@ -1696,7 +1695,7 @@ Term GenericSolver::make_term(const Op op, const TermVec & terms) const
       std::format("({} {})", op, join(terms, " ", [this](const Term & t) {
                     return term_name(t);
                   }));
-  Term term = std::make_shared<GenericTerm>(sort, op, terms, repr);
+  auto term = std::make_shared<GenericTerm>(sort, op, terms, repr);
   try
   {
     return store_term(term);
@@ -1749,11 +1748,11 @@ Term GenericSolver::get_value(const Term & t) const
   return value_from_string(value, sort);
 }
 
-Term GenericSolver::value_from_string(const std::string & value,
-                                      const Sort & sort) const
+std::shared_ptr<GenericTerm> GenericSolver::value_from_string(
+    const std::string & value, const Sort & sort) const
 {
   const SortKind sk = sort->get_kind();
-  Term resulting_term;
+  std::shared_ptr<GenericTerm> resulting_term;
   if (sk == SortKind::BV)
   {
     std::string bits;
@@ -2039,11 +2038,8 @@ void GenericSolver::set_logic(const std::string & logic)
 
 void GenericSolver::do_assert(const Term & t)
 {
-  // cast to generic term, as we need to print it to the solver
-  std::shared_ptr<GenericTerm> lt = backend::pointer_cast<GenericTerm>(t);
-
   // obtain the name of the term from the internal map
-  std::string name = term_name(lt);
+  std::string name = term_name(t);
 
   // communicate the assertion to the binary of the solver
   run_command(CommandKind::ASSERTION, smtlib::ASSERT_STR, name);

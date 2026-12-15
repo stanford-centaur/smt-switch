@@ -22,6 +22,7 @@
 #include "smt-switch/numeral_utils.h"
 #include "smt-switch/ops.h"
 #include "smt-switch/smt_defs.h"
+#include "smt-switch/solver_utils.h"
 #include "smt-switch/sort.h"
 #include "smt-switch/term.h"
 #include "smt-switch/text_utils.h"
@@ -46,6 +47,24 @@ SortKind int_convertible_sort_kind(const GenericTerm & term,
   return sk;
 }
 
+/** @return the children as generic terms, or null for none
+ *  @throws IncorrectUsageException if a child is null or not a generic term
+ */
+std::shared_ptr<const std::vector<std::shared_ptr<GenericTerm>>>
+generic_children(const TermVec & c)
+{
+  if (c.empty())
+  {
+    return nullptr;
+  }
+  auto children = std::make_shared<std::vector<std::shared_ptr<GenericTerm>>>();
+  children->reserve(c.size());
+  std::ranges::transform(c,
+                         std::back_inserter(*children),
+                         backend::pointer_cast<GenericTerm, AbsTerm>);
+  return children;
+}
+
 }  // namespace
 
 /* GenericTerm */
@@ -53,8 +72,7 @@ SortKind int_convertible_sort_kind(const GenericTerm & term,
 GenericTerm::GenericTerm(Sort s, Op o, TermVec c, std::string r)
     : sort(std::move(s)),
       op(o),
-      children(c.empty() ? nullptr
-                         : std::make_shared<const TermVec>(std::move(c))),
+      children(generic_children(c)),
       repr(std::move(r))
 {
   if (repr.empty() && op.is_null())
@@ -68,8 +86,7 @@ GenericTerm::GenericTerm(Sort s, Op o, TermVec c, std::string r)
 GenericTerm::GenericTerm(Sort s, Op o, TermVec c, std::string r, bool symbol)
     : sort(std::move(s)),
       op(o),
-      children(c.empty() ? nullptr
-                         : std::make_shared<const TermVec>(std::move(c))),
+      children(generic_children(c)),
       repr(std::move(r)),
       is_sym(symbol),
       is_par(!symbol)
@@ -84,33 +101,18 @@ GenericTerm::GenericTerm(Sort s, Op o, TermVec c, std::string r, bool symbol)
 
 bool GenericTerm::compute_ground()
 {
-  // parameters are not ground terms
-  if (is_param())
-  {
-    return false;
-  }
-  // if one of the children is not ground, then the term
-  // is not ground.
-  for (Term child : get_children())
-  {
-    std::shared_ptr<GenericTerm> gc =
-        std::static_pointer_cast<GenericTerm>(child);
-    // This is not a recursive call -- is_ground is
-    // just a getter. Their `ground` member
-    // was initialized upon their construction.
-    if (!gc->is_ground())
-    {
-      return false;
-    }
-  }
-  return true;
+  // A parameter is not ground, and neither is a term with a child that is
+  // not, which each child knew when it was made.
+  return !is_param()
+         && (!children
+             || std::ranges::all_of(*children, &GenericTerm::is_ground));
 }
 
 Op GenericTerm::get_op() const { return op; }
 
 TermVec GenericTerm::get_children() const
 {
-  return children ? *children : TermVec{};
+  return children ? TermVec(children->begin(), children->end()) : TermVec{};
 }
 
 Sort GenericTerm::get_sort() const { return sort; }
@@ -145,7 +147,7 @@ std::string GenericTerm::compute_string() const
   {
     return std::format("({})", op);
   }
-  return std::format("({} {})", op, join(*children, " "));
+  return std::format("({} {})", op, join(get_children(), " "));
 }
 
 bool GenericTerm::is_symbol() const

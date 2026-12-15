@@ -12,6 +12,7 @@
 #include <cstdint>
 #include <memory>
 #include <string>
+#include <vector>
 
 #include "smt-switch/ops.h"
 #include "smt-switch/smt_defs.h"
@@ -88,7 +89,7 @@ class GenericTerm : public AbsTerm
   Op op;
 
   // Immediate children of the term, null for a leaf
-  std::shared_ptr<const TermVec> children;
+  std::shared_ptr<const std::vector<std::shared_ptr<GenericTerm>>> children;
 
   // A string representation of the term
   mutable std::string repr;
