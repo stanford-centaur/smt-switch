@@ -11,6 +11,7 @@
 #include <gmp.h>
 #include <mathsat.h>
 
+#include <bit>
 #include <cstddef>
 #include <cstdint>
 #include <format>
@@ -361,11 +362,7 @@ msat_term unary_term(msat_env e, const Op & op, msat_term a)
       }
       // MathSAT has no repeat, so double the copies for each bit of count
       // after the highest and add one more where the bit is set.
-      std::uint64_t bit = 1ULL << 63U;
-      while ((count & bit) == 0)
-      {
-        bit >>= 1U;
-      }
+      std::uint64_t bit = std::bit_floor(count);
       msat_term res = a;
       for (bit >>= 1U; bit != 0; bit >>= 1U)
       {

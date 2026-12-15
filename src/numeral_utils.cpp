@@ -12,10 +12,11 @@
 #include "smt-switch/numeral_utils.h"
 
 #include <algorithm>
+#include <bit>
 #include <cctype>
-#include <cstddef>
 #include <cstdint>
 #include <format>
+#include <iterator>
 #include <limits>
 #include <string>
 #include <vector>
@@ -251,15 +252,11 @@ std::vector<std::uint32_t> value_words(const std::string & val,
   // width, after which it is no longer computed
   bool too_wide = false;
   // a power of two
-  if ((base & (base - 1)) == 0)
+  if (std::has_single_bit(base))
   {
     // each digit is a whole number of bits, so shift them in from the last
     // digit on
-    unsigned digit_bits = 0;
-    while ((1ULL << digit_bits) < base)
-    {
-      ++digit_bits;
-    }
+    const auto digit_bits = static_cast<unsigned>(std::countr_zero(base));
     // bits read but not yet a whole word, lowest first
     std::uint64_t pending = 0;
     unsigned pending_bits = 0;
@@ -343,20 +340,17 @@ std::vector<std::uint32_t> value_words(const std::string & val,
   std::uint64_t magnitude_bits = 0;
   if (!words.empty())
   {
-    magnitude_bits = 32 * (words.size() - 1);
-    for (std::uint32_t top = words.back(); top; top >>= 1U)
-    {
-      ++magnitude_bits;
-    }
+    magnitude_bits = 32 * (words.size() - 1)
+                     + static_cast<std::uint64_t>(std::bit_width(words.back()));
   }
   // a magnitude of all of a positive width's bits only fits negated, as
   // -2^(width - 1): a single bit in the last word, and every word below it
   // zero
   if (too_wide || magnitude_bits > width
       || (negative && width > 0 && magnitude_bits == width
-          && ((words.back() & (words.back() - 1)) != 0
-              || std::count(words.begin(), words.end() - 1, 0u)
-                     != static_cast<std::ptrdiff_t>(words.size() - 1))))
+          && (!std::has_single_bit(words.back())
+              || std::count(words.begin(), words.end() - 1, 0U)
+                     != std::ssize(words) - 1)))
   {
     throw IncorrectUsageException(
         std::format("Value {} does not fit in {} bits", val, width));
