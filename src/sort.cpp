@@ -157,7 +157,7 @@ std::string AbsSort::to_string() const
   else if (sk == SortKind::FUNCTION)
   {
     return std::format(
-        "({}) -> ({})", join(get_domain_sorts(), " "), get_codomain_sort());
+        "(-> {} {})", join(get_domain_sorts(), " "), get_codomain_sort());
   }
   else if (sk == SortKind::UNINTERPRETED)
   {
