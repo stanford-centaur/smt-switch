@@ -163,7 +163,7 @@ void BzlaSolver::check_logic(const std::string & logic)
   std::string_view rest = theories;
   for (std::string_view theory : { "A", "UF", "BV" })
   {
-    if (rest.substr(0, theory.size()) == theory)
+    if (rest.starts_with(theory))
     {
       rest.remove_prefix(theory.size());
     }

@@ -102,7 +102,7 @@ void Cvc5Solver::set_cvc5_logic(cvc5::Solver & solver,
   // cvc5 reads an empty name, or a prefix such as QF_ with no theory after
   // it, as propositional logic, which no logic name means. Its other names
   // beyond SMT-LIB's, such as HORN, are its own extensions.
-  if (logic.empty() || logic.back() == '_')
+  if (logic.empty() || logic.ends_with('_'))
   {
     throw IncorrectUsageException(logic + " is not a logic");
   }

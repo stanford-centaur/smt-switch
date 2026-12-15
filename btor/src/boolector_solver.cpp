@@ -335,7 +335,7 @@ void BoolectorSolver::set_logic(const std::string & logic)
     rest.remove_prefix(3);
     for (std::string_view theory : { "A", "UF" })
     {
-      if (rest.substr(0, theory.size()) == theory)
+      if (rest.starts_with(theory))
       {
         rest.remove_prefix(theory.size());
       }

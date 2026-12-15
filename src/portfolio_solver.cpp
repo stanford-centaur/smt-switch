@@ -141,7 +141,7 @@ void kill_all(const std::vector<Worker> & workers)
 std::string failure(const Worker & worker)
 {
   std::string reason;
-  if (!worker.report.empty() && worker.report[0] == error_tag)
+  if (worker.report.starts_with(error_tag))
   {
     reason = worker.report.substr(1);
   }
@@ -255,7 +255,7 @@ Result PortfolioSolver::portfolio_solve()
       // The worker is done, with or without a report.
       worker.from_solver.reset();
       --running;
-      if (worker.report.size() >= 2 && worker.report[0] == answer_tag)
+      if (worker.report.size() >= 2 && worker.report.starts_with(answer_tag))
       {
         kill_all(workers);
         switch (worker.report[1])

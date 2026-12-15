@@ -308,7 +308,7 @@ std::string quote_symbol(const std::string & s)
 
 std::string unquote_symbol(const std::string & s)
 {
-  if (s.size() >= 2 && s.front() == '|' && s.back() == '|')
+  if (s.size() >= 2 && s.starts_with('|') && s.ends_with('|'))
   {
     return s.substr(1, s.size() - 2);
   }
@@ -540,7 +540,7 @@ bool is_logic(const std::string & name)
   std::string_view rest = name;
   for (std::string_view prefix : { "QF_", "HO_" })
   {
-    if (rest.substr(0, prefix.size()) == prefix)
+    if (rest.starts_with(prefix))
     {
       rest.remove_prefix(prefix.size());
     }
@@ -559,7 +559,7 @@ bool is_logic(const std::string & name)
   }
   for (std::string_view theory : { "UF", "BV", "FP", "DT", "S" })
   {
-    if (rest.substr(0, theory.size()) == theory)
+    if (rest.starts_with(theory))
     {
       rest.remove_prefix(theory.size());
     }
