@@ -32,6 +32,7 @@
 #include <exception>
 #include <format>
 #include <fstream>
+#include <functional>
 #include <limits>
 #include <memory>
 #include <optional>
@@ -292,6 +293,28 @@ Term make_power(const GenericSolver & solver,
   Term half = make_power(solver, base, exponent / 2);
   Term square = solver.make_term(Op::Mult, half, half);
   return exponent % 2 == 0 ? square : solver.make_term(Op::Mult, square, base);
+}
+
+/**
+ * the name the binary knows a sort's own declaration by, or the empty
+ * string if the sort has no declaration of its own
+ */
+std::string declared_sort_name(const Sort & sort)
+{
+  switch (sort->get_kind())
+  {
+    case SortKind::UNINTERPRETED:
+    case SortKind::UNINTERPRETED_CONS:
+      // an applied constructor keeps the constructor's name
+      return smtlib::quote_symbol(sort->get_uninterpreted_name());
+    // a datatype whose selectors use a held-back sort is declared after
+    // it, so is held back itself
+    case SortKind::DATATYPE: return sort->to_string();
+    // builtin sorts are not declared; an application of a datatype
+    // component has the datatype's sort, or takes a term of it, so the
+    // term or its child is what is caught
+    default: return {};
+  }
 }
 
 }  // namespace
@@ -905,61 +928,6 @@ bool GenericSolver::send_or_hold(const std::string & cmd) const
   return false;
 }
 
-bool GenericSolver::uses_held_back_sort(const Sort & sort) const
-{
-  if (pending_sort_names_.empty())
-  {
-    return false;
-  }
-  using enum SortKind;
-  switch (sort->get_kind())
-  {
-    case ARRAY:
-      return uses_held_back_sort(sort->get_indexsort())
-             || uses_held_back_sort(sort->get_elemsort());
-    case FUNCTION:
-      for (const Sort & d : sort->get_domain_sorts())
-      {
-        if (uses_held_back_sort(d))
-        {
-          return true;
-        }
-      }
-      return uses_held_back_sort(sort->get_codomain_sort());
-    case UNINTERPRETED:
-    case UNINTERPRETED_CONS:
-      // an applied constructor keeps the constructor's name
-      if (pending_sort_names_.contains(
-              smtlib::quote_symbol(sort->get_uninterpreted_name())))
-      {
-        return true;
-      }
-      for (const Sort & p : sort->get_uninterpreted_param_sorts())
-      {
-        if (uses_held_back_sort(p))
-        {
-          return true;
-        }
-      }
-      return false;
-    case DATATYPE:
-      // a datatype whose selectors use a held-back sort is declared after
-      // it, so is held back itself
-      return pending_sort_names_.contains(sort->to_string());
-    // an application of a datatype component has the datatype's sort, or
-    // takes a term of it, so the term or its child is what is caught
-    case CONSTRUCTOR:
-    case SELECTOR:
-    case TESTER:
-    case BOOL:
-    case BV:
-    case INT:
-    case REAL:
-    case STRING: return false;
-  }
-  return false;
-}
-
 std::string GenericSolver::query_text(const Term & term,
                                       const std::string & operation) const
 {
@@ -995,23 +963,29 @@ std::string GenericSolver::query_text(const Term & term,
     }
     // The model was found before these were declared, so it has nothing
     // to say about them; the binary does not even know them yet.
-    std::string unknown;
     if (pending_symbols_.contains(t))
     {
-      unknown = std::format("the symbol {}", t);
-    }
-    else if (uses_held_back_sort(t->get_sort()))
-    {
-      unknown = std::format("the sort {}", t->get_sort());
-    }
-    if (!unknown.empty())
-    {
       throw IncorrectUsageException(
-          std::format("{} can't read {}: it uses {}, declared since the last "
-                      "check",
+          std::format("{} can't read {}: it uses the symbol {}, declared "
+                      "since the last check",
                       operation,
                       term,
-                      unknown));
+                      t));
+    }
+    if (!pending_sort_names_.empty())
+    {
+      const SortVec sorts = backend::component_sorts(t->get_sort());
+      if (std::ranges::find_first_of(
+              sorts, pending_sort_names_, {}, declared_sort_name)
+          != sorts.end())
+      {
+        throw IncorrectUsageException(
+            std::format("{} can't read {}: it uses the sort {}, declared "
+                        "since the last check",
+                        operation,
+                        term,
+                        t->get_sort()));
+      }
     }
     std::shared_ptr<GenericTerm> gt = backend::pointer_cast<GenericTerm>(t);
     if (!pending && gt->is_ground())

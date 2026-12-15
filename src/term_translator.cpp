@@ -34,31 +34,6 @@
 
 namespace smt {
 
-namespace {
-
-// Whether a sort is or contains an uninterpreted sort
-bool uses_uninterp_sort(const Sort & sort)
-{
-  SortKind sk = sort->get_kind();
-  if (sk == SortKind::UNINTERPRETED)
-  {
-    return true;
-  }
-  if (sk == SortKind::FUNCTION)
-  {
-    return std::ranges::any_of(sort->get_domain_sorts(), uses_uninterp_sort)
-           || uses_uninterp_sort(sort->get_codomain_sort());
-  }
-  if (sk == SortKind::ARRAY)
-  {
-    return uses_uninterp_sort(sort->get_indexsort())
-           || uses_uninterp_sort(sort->get_elemsort());
-  }
-  return false;
-}
-
-}  // namespace
-
 TermTranslator::TermTranslator(const std::shared_ptr<const AbsTermBuilder> & s)
     : term_builder(s)
 {
@@ -316,8 +291,12 @@ Term TermTranslator::transfer_term(const Term & term)
         // makes a new one of the same name, and two that both use one are
         // let through.
         else if (s == sym->get_sort()
-                 || (uses_uninterp_sort(s)
-                     && uses_uninterp_sort(sym->get_sort())))
+                 || (std::ranges::any_of(
+                         backend::component_sorts(s),
+                         backend::has_kind(SortKind::UNINTERPRETED))
+                     && std::ranges::any_of(
+                         backend::component_sorts(sym->get_sort()),
+                         backend::has_kind(SortKind::UNINTERPRETED))))
         {
           cache[t] = sym;
         }

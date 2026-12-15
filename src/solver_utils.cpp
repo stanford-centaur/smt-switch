@@ -8,14 +8,18 @@
  */
 #include "smt-switch/solver_utils.h"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <format>
+#include <iterator>
 #include <string>
+#include <vector>
 
 #include "smt-switch/datatype.h"
 #include "smt-switch/exceptions.h"
 #include "smt-switch/ops.h"
+#include "smt-switch/sort.h"
 #include "smt-switch/term.h"
 
 namespace smt::backend {
@@ -105,6 +109,38 @@ void throw_bad_pointer(const Datatype & p)
 bool has_sort_kind(SortKind sk, const Term & term)
 {
   return term->get_sort()->get_kind() == sk;
+}
+
+SortVec component_sorts(const Sort & sort)
+{
+  SortVec sorts{ sort };
+  // each sort's components go after it, so the loop reaches theirs too
+  for (std::size_t i = 0; i < sorts.size(); ++i)
+  {
+    // a copy, as adding to sorts can move its elements
+    const Sort s = sorts[i];
+    using enum SortKind;
+    switch (s->get_kind())
+    {
+      case ARRAY:
+        sorts.push_back(s->get_indexsort());
+        sorts.push_back(s->get_elemsort());
+        break;
+      case FUNCTION:
+        std::ranges::copy(s->get_domain_sorts(), std::back_inserter(sorts));
+        sorts.push_back(s->get_codomain_sort());
+        break;
+      case UNINTERPRETED:
+        std::ranges::copy(s->get_uninterpreted_param_sorts(),
+                          std::back_inserter(sorts));
+        break;
+      // builtin sorts have no components; a sort constructor, a datatype
+      // and its components are not built from other sorts in the way a
+      // sort expression is
+      default: break;
+    }
+  }
+  return sorts;
 }
 
 }  // namespace smt::backend

@@ -183,13 +183,6 @@ class GenericSolver : public AbsSmtSolver
   template <class... Args>
   bool send_or_hold(std::string_view name, const Args &... args) const;
 
-  /** whether a sort is, or is built from, one whose declaration is held
-   * back
-   * @param sort the sort to check
-   * @return true if the sort mentions a held-back sort
-   */
-  bool uses_held_back_sort(const Sort & sort) const;
-
   /** the text standing for `term` in a get-value command: its name, or,
    * if it depends on definitions that are being held back, a let that
    * binds them first
