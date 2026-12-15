@@ -8,8 +8,11 @@
  * It defines AbsSmtSolver::get_theory_atoms and
  * AbsSmtSolver::get_justifying_symbols.
  */
+#include <algorithm>
 #include <cstddef>
+#include <functional>
 #include <memory>
+#include <ranges>
 #include <string>
 #include <vector>
 
@@ -129,60 +132,45 @@ class JustificationVisitor : public TermVisitor<UnorderedTermSet>
             out);
       return VisitResult::Skip;
     }
-    Term decider;
+    // the children's values, each asked for when the search reaches it
+    const auto values = std::views::transform(
+        children, std::bind_front(&AbsSmtSolver::get_value, solver_));
+    auto decider = values.end();
     if (op == Op::And || op == Op::Or)
     {
       // a false conjunct or a true disjunct
-      bool deciding_value = op == Op::Or;
-      for (const Term & c : children)
-      {
-        if (solver_->get_value(c)->to_bool() == deciding_value)
-        {
-          decider = c;
-          break;
-        }
-      }
+      decider = std::ranges::find(values, op == Op::Or, &AbsTerm::to_bool);
     }
     else if (op == Op::Implies)
     {
       // a false premise, else a true conclusion
-      for (std::size_t i = 0; i + 1 < children.size() && !decider; ++i)
+      const auto conclusion = values.end() - 1;
+      decider = std::ranges::find(
+          values.begin(), conclusion, false, &AbsTerm::to_bool);
+      if (decider == conclusion && !(*conclusion)->to_bool())
       {
-        if (!solver_->get_value(children[i])->to_bool())
-        {
-          decider = children[i];
-        }
-      }
-      if (!decider && solver_->get_value(children.back())->to_bool())
-      {
-        decider = children.back();
+        decider = values.end();
       }
     }
     else if (op == Op::BVAnd || op == Op::BVNand || op == Op::BVMul)
     {
-      for (const Term & c : children)
-      {
-        if (solver_->get_value(c)->to_bits().find('1') == std::string::npos)
-        {
-          decider = c;
-          break;
-        }
-      }
+      // a zero
+      decider = std::ranges::find(
+          values,
+          std::string(children[0]->get_sort()->get_width(), '0'),
+          &AbsTerm::to_bits);
     }
     else if (op == Op::BVOr || op == Op::BVNor)
     {
-      for (const Term & c : children)
-      {
-        if (solver_->get_value(c)->to_bits().find('0') == std::string::npos)
-        {
-          decider = c;
-          break;
-        }
-      }
+      // all ones
+      decider = std::ranges::find(
+          values,
+          std::string(children[0]->get_sort()->get_width(), '1'),
+          &AbsTerm::to_bits);
     }
-    if (decider)
+    if (decider != values.end())
     {
-      visit(decider, out);
+      visit(*decider.base(), out);
       return VisitResult::Skip;
     }
     return VisitResult::Continue;

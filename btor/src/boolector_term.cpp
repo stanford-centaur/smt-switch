@@ -16,6 +16,7 @@ extern "C" {
 #include <utils/btornodeiter.h>
 }
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
@@ -324,14 +325,7 @@ bool BoolectorTerm::is_value() const
   if (btor_node_real_addr(simplified)->kind == BTOR_UPDATE_NODE)
   {
     // SMT-LIB's ArraysEx makes a store of a value into an array value a value
-    for (const Term & c : *this)
-    {
-      if (!c->is_value())
-      {
-        return false;
-      }
-    }
-    return true;
+    return std::ranges::all_of(*this, &AbsTerm::is_value);
   }
   bool res = btor_node_is_bv_const(simplified);
   // constant arrays are considered values

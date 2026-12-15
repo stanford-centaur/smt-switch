@@ -10,10 +10,12 @@
 
 #include <cvc5/cvc5.h>
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <format>
 #include <memory>
+#include <ranges>
 #include <string>
 #include <utility>
 #include <vector>
@@ -617,19 +619,20 @@ Term Cvc5TermBuilder::substitute(
     const Term & term, const UnorderedTermMap & substitution_map) const
 try
 {
+  // cvc5 keeps a constant array as one constant, so a value inside one is
+  // only reached by walking the term
+  if (std::ranges::any_of(std::views::keys(substitution_map),
+                          &AbsTerm::is_value))
+  {
+    return AbsTermBuilder::substitute(term, substitution_map);
+  }
+
   std::vector<cvc5::Term> keys;
   std::vector<cvc5::Term> values;
   keys.reserve(substitution_map.size());
   values.reserve(substitution_map.size());
-
   for (const auto & elem : substitution_map)
   {
-    // cvc5 keeps a constant array as one constant, so a value inside one is
-    // only reached by walking the term
-    if (elem.first->is_value())
-    {
-      return AbsTermBuilder::substitute(term, substitution_map);
-    }
     keys.push_back(backend::pointer_cast<Cvc5Term>(elem.first)->term);
     values.push_back(backend::pointer_cast<Cvc5Term>(elem.second)->term);
   }

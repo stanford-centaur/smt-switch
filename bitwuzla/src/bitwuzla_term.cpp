@@ -96,12 +96,9 @@ constexpr std::initializer_list<KindPair> kind_pairs = {
  */
 constexpr std::size_t table_kinds()
 {
-  std::size_t n = 0;
-  for (const KindPair & row : kind_pairs)
-  {
-    n = std::max(n, static_cast<std::size_t>(row.second) + 1);
-  }
-  return n;
+  return static_cast<std::size_t>(
+             std::ranges::max(kind_pairs, {}, &KindPair::second).second)
+         + 1;
 }
 constexpr std::size_t num_kinds = table_kinds();
 
@@ -259,14 +256,7 @@ bool BzlaTerm::is_value() const
   if (term.kind() == bitwuzla::Kind::ARRAY_STORE)
   {
     // SMT-LIB's ArraysEx makes a store of a value into an array value a value
-    for (const Term & c : *this)
-    {
-      if (!c->is_value())
-      {
-        return false;
-      }
-    }
-    return true;
+    return std::ranges::all_of(*this, &AbsTerm::is_value);
   }
   return term.is_value() || term.kind() == bitwuzla::Kind::CONST_ARRAY;
 }

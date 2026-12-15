@@ -9,6 +9,7 @@
  */
 #include "smt-switch/logging_solver.h"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <format>
@@ -189,19 +190,20 @@ Term LoggingSolver::get_selector(const Sort & s,
 {
   Term wrapped = wrapped_solver->get_selector(
       backend::pointer_cast<LoggingSort>(s)->wrapped_sort, con, name);
-  for (const LoggingSelectorDecl & sel : find_constructor(s, con)->selectors)
+  const std::shared_ptr<LoggingDatatypeConstructorDecl> cons =
+      find_constructor(s, con);
+  const auto sel =
+      std::ranges::find(cons->selectors, name, &LoggingSelectorDecl::name);
+  if (sel == cons->selectors.end())
   {
-    if (sel.name == name)
-    {
-      return make_component(wrapped,
-                            SortKind::SELECTOR,
-                            SortVec{ s },
-                            sel.sort ? sel.sort : s,
-                            smtlib::quote_symbol(name));
-    }
+    throw IncorrectUsageException(
+        std::format("Constructor {} has no selector {}", con, name));
   }
-  throw IncorrectUsageException(
-      std::format("Constructor {} has no selector {}", con, name));
+  return make_component(wrapped,
+                        SortKind::SELECTOR,
+                        SortVec{ s },
+                        sel->sort ? sel->sort : s,
+                        smtlib::quote_symbol(name));
 }
 
 SortVec LoggingSolver::make_datatype_sorts(
@@ -230,15 +232,16 @@ SortVec LoggingSolver::make_datatype_sorts(
 std::shared_ptr<LoggingDatatypeConstructorDecl> LoggingSolver::find_constructor(
     const Sort & s, const std::string & name) const
 {
-  for (const std::shared_ptr<LoggingDatatypeConstructorDecl> & con :
-       std::static_pointer_cast<DatatypeLoggingSort>(s)->decl->constructors)
+  const auto & constructors =
+      std::static_pointer_cast<DatatypeLoggingSort>(s)->decl->constructors;
+  const auto con = std::ranges::find(
+      constructors, name, &LoggingDatatypeConstructorDecl::name);
+  if (con == constructors.end())
   {
-    if (con->name == name)
-    {
-      return con;
-    }
+    throw IncorrectUsageException(
+        std::format("Constructor {} not found", name));
   }
-  throw IncorrectUsageException(std::format("Constructor {} not found", name));
+  return *con;
 }
 
 std::shared_ptr<LoggingDatatypeDecl> LoggingSolver::copy_for_sort(

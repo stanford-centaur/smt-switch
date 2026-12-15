@@ -9,6 +9,7 @@
 
 #include <mathsat.h>
 
+#include <algorithm>
 #include <chrono>
 #include <cstddef>
 #include <format>
@@ -147,14 +148,12 @@ Result MsatInterpolator::compute_seq_interpolants(const TermVec & formulae,
   }
 
   // count how many assertions can be reused, unless reuse is off
-  std::size_t num_reused = 0;
-  while (incremental_mode && num_reused < last_itp_query_assertions_.size()
-         && num_reused < formulae.size()
-         && last_itp_query_assertions_.at(num_reused)
-                == formulae.at(num_reused))
-  {
-    ++num_reused;
-  }
+  const std::size_t num_reused =
+      incremental_mode
+          ? static_cast<std::size_t>(
+                std::ranges::mismatch(last_itp_query_assertions_, formulae).in1
+                - last_itp_query_assertions_.begin())
+          : 0;
 
   // pop formulas that cannot be reused
   if (num_reused == 0)

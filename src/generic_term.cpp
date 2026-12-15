@@ -7,10 +7,12 @@
  */
 #include "smt-switch/generic_term.h"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <format>
 #include <memory>
+#include <ranges>
 #include <string>
 #include <utility>
 #include <vector>
@@ -184,14 +186,8 @@ bool GenericTerm::is_value() const
   if (op.kind() == Op::Apply_Constructor)
   {
     // The first child is the constructor itself.
-    for (std::size_t i = 1; i < children->size(); ++i)
-    {
-      if (!(*children)[i]->is_value())
-      {
-        return false;
-      }
-    }
-    return true;
+    return std::ranges::all_of(std::views::drop(*children, 1),
+                               &AbsTerm::is_value);
   }
   if (!op.is_null() || is_symbol())
   {

@@ -7,6 +7,7 @@
  */
 #include "smt-switch/sorting_network.h"
 
+#include <algorithm>
 #include <cstddef>
 #include <format>
 #include <iterator>
@@ -51,15 +52,14 @@ TermVec SortingNetwork::sorting_network(const TermVec & unsorted) const
   }
 
   // check that all the terms in unsorted are boolean sorted
-  Sort sort;
-  for (const auto & tt : unsorted)
+  const auto non_bool = std::ranges::find_if_not(
+      unsorted, &AbsSort::is_boolean, &AbsTerm::get_sort);
+  if (non_bool != unsorted.end())
   {
-    sort = tt->get_sort();
-    if (!tt->get_sort()->is_boolean())
-    {
-      throw IncorrectUsageException(
-          std::format("Expected all boolean sorts but got {}:{}", tt, sort));
-    }
+    throw IncorrectUsageException(
+        std::format("Expected all boolean sorts but got {}:{}",
+                    *non_bool,
+                    (*non_bool)->get_sort()));
   }
 
   return sorting_network_rec(unsorted);

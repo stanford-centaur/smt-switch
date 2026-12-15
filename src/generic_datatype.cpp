@@ -91,14 +91,12 @@ bool GenericDatatypeConstructorDecl::less(
 void GenericDatatypeConstructorDecl::add_new_selector(
     const SelectorComponents & newSelector)
 {
-  for (unsigned int i = 0; i < selector_vector.size(); ++i)
+  if (std::ranges::find(
+          selector_vector, newSelector.name, &SelectorComponents::name)
+      != selector_vector.end())
   {
-    // Checks if the selector has already been added
-    if (selector_vector[i].name == (newSelector).name)
-    {
-      throw SolverException(
-          "Can't add selector. It already exists in this datatype!");
-    }
+    throw SolverException(
+        "Can't add selector. It already exists in this datatype!");
   }
   selector_vector.push_back(newSelector);
 }
@@ -137,30 +135,14 @@ std::size_t GenericDatatype::get_num_constructors() const
 
 std::size_t GenericDatatype::get_num_selectors(std::string cons) const
 {
-  // Used to keep track of the number of selectors in the constructor
-  std::size_t num_selectors = 0;
-  bool found = false;
-  for (unsigned int i = 0; i < cons_decl_vector.size(); ++i)
-  // Searches for a matching constructor
-  {
-    if (std::static_pointer_cast<GenericDatatypeConstructorDecl>(
-            cons_decl_vector[i])
-            ->get_name()
-        == cons)
-    {
-      found = true;
-      // Calls the constructor's get_selector_count() function
-      num_selectors = std::static_pointer_cast<GenericDatatypeConstructorDecl>(
-                          cons_decl_vector[i])
-                          ->get_selector_count();
-      break;
-    }
-  }
-  if (!found)
+  const auto con = std::ranges::find(
+      cons_decl_vector, cons, &AbsDatatypeConstructorDecl::get_name);
+  if (con == cons_decl_vector.end())
   {
     throw IncorrectUsageException("Constructor not found");
   }
-  return num_selectors;
+  return std::static_pointer_cast<GenericDatatypeConstructorDecl>(*con)
+      ->get_selector_count();
 }
 
 std::vector<std::string> GenericDatatype::get_constructor_names() const
@@ -176,44 +158,41 @@ std::vector<std::string> GenericDatatype::get_constructor_names() const
 std::vector<std::string> GenericDatatype::get_selector_names(
     const std::string & cons) const
 {
-  for (const DatatypeConstructorDecl & con : cons_decl_vector)
+  const auto con = std::ranges::find(
+      cons_decl_vector, cons, &AbsDatatypeConstructorDecl::get_name);
+  if (con == cons_decl_vector.end())
   {
-    if (con->get_name() == cons)
-    {
-      std::vector<std::string> names;
-      for (const SelectorComponents & sel :
-           std::static_pointer_cast<GenericDatatypeConstructorDecl>(con)
-               ->get_selector_vector())
-      {
-        names.push_back(sel.name);
-      }
-      return names;
-    }
+    throw IncorrectUsageException("Constructor not found");
   }
-  throw IncorrectUsageException("Constructor not found");
+  std::vector<std::string> names;
+  for (const SelectorComponents & sel :
+       std::static_pointer_cast<GenericDatatypeConstructorDecl>(*con)
+           ->get_selector_vector())
+  {
+    names.push_back(sel.name);
+  }
+  return names;
 }
 
 Sort GenericDatatype::get_selector_sort(const std::string & cons,
                                         const std::string & sel) const
 {
-  for (const DatatypeConstructorDecl & con : cons_decl_vector)
+  const auto con = std::ranges::find(
+      cons_decl_vector, cons, &AbsDatatypeConstructorDecl::get_name);
+  if (con == cons_decl_vector.end())
   {
-    if (con->get_name() != cons)
-    {
-      continue;
-    }
-    for (const SelectorComponents & selector :
-         std::static_pointer_cast<GenericDatatypeConstructorDecl>(con)
-             ->get_selector_vector())
-    {
-      if (selector.name == sel)
-      {
-        return selector.sort;
-      }
-    }
+    throw IncorrectUsageException("Constructor not found");
+  }
+  const std::vector<SelectorComponents> selectors =
+      std::static_pointer_cast<GenericDatatypeConstructorDecl>(*con)
+          ->get_selector_vector();
+  const auto selector =
+      std::ranges::find(selectors, sel, &SelectorComponents::name);
+  if (selector == selectors.end())
+  {
     throw IncorrectUsageException("Selector not found");
   }
-  throw IncorrectUsageException("Constructor not found");
+  return selector->sort;
 }
 
 std::string GenericDatatype::get_name() const { return dt_decl->get_name(); }
@@ -241,26 +220,14 @@ void GenericDatatype::add_constructor(
 void GenericDatatype::add_selector(const DatatypeConstructorDecl & dt_cons_decl,
                                    const SelectorComponents & newSelector)
 {
-  // Boolean used to keep track of if a successful match was found.
-  bool success = false;
-  for (unsigned int i = 0; i < cons_decl_vector.size(); ++i)
-  {
-    // If the constructor is associated with the datatype
-    if (cons_decl_vector[i] == dt_cons_decl)
-    {
-      // Adds the selector to the correct constructor
-      std::static_pointer_cast<GenericDatatypeConstructorDecl>(
-          cons_decl_vector[i])
-          ->add_new_selector(newSelector);
-      success = true;
-      break;
-    }
-  }
-  if (!success)
+  const auto con = std::ranges::find(cons_decl_vector, dt_cons_decl);
+  if (con == cons_decl_vector.end())
   {
     throw SolverException(
         "Can't add selector. The constructor is not a member of the datatype!");
   }
+  std::static_pointer_cast<GenericDatatypeConstructorDecl>(*con)
+      ->add_new_selector(newSelector);
 }
 
 std::vector<DatatypeConstructorDecl> GenericDatatype::get_cons_vector() const

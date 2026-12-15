@@ -7,8 +7,10 @@
  */
 #include "smt-switch/cnf.h"
 
+#include <algorithm>
 #include <cstddef>
 #include <format>
+#include <iterator>
 #include <map>
 #include <memory>
 #include <string>
@@ -379,19 +381,13 @@ class EliminateBooleanConstants : public IdentityWalker
       return solver_->make_term(Op::Implies, lhs_cached, rhs_cached);
     };
     auto simplify_and = [&](const TermVec & conjuncts) -> Term {
-      std::vector<Term> vec;  // contains all children which are neither
-                              // "true" nor "false"
-      for (const Term & cached_term : conjuncts)
-      {
-        if (cached_term == false_term_)
-        {  // if any child is false, the entire expression is false
-          return false_term_;
-        }
-        if (cached_term != true_term_)
-        {
-          vec.push_back(cached_term);
-        }
+      if (std::ranges::find(conjuncts, false_term_) != conjuncts.end())
+      {  // if any child is false, the entire expression is false
+        return false_term_;
       }
+      // all children which are neither "true" nor "false"
+      TermVec vec;
+      std::ranges::remove_copy(conjuncts, std::back_inserter(vec), true_term_);
       if (vec.empty())
       {  // if all children are true, the expression is true
         return true_term_;

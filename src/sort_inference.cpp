@@ -15,11 +15,10 @@
 #include <cstdint>
 #include <format>
 #include <functional>
-#include <iterator>
 #include <limits>
 #include <memory>
+#include <ranges>
 #include <string>
-#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -27,6 +26,7 @@
 #include "smt-switch/ops.h"
 #include "smt-switch/smt_defs.h"
 #include "smt-switch/solver.h"
+#include "smt-switch/solver_utils.h"
 #include "smt-switch/sort.h"
 #include "smt-switch/term.h"
 
@@ -91,41 +91,6 @@ bool check_ite_sorts(const SortVec & sorts)
   return sorts.size() == 3 && sorts[0]->is_boolean() && sorts[1] == sorts[2];
 }
 
-/** Returns true iff all the sorts have SortKind sk
- *  @param sk the expected SortKind
- *  @param sorts the vector of Sorts to check
- *  @return true iff all SortKinds have sort sk
- */
-bool check_sortkind_matches(SortKind sk, const SortVec & sorts)
-{
-  for (auto sort : sorts)
-  {
-    if (sk != sort->get_kind())
-    {
-      return false;
-    }
-  }
-  return true;
-}
-
-/** Returns true iff all the sorts have SortKind in sks
- *  @param sks the set of possible SortKinds
- *  @param sorts the vector of Sorts to check
- *  @return true iff all sorts have SortKind in sks
- */
-bool check_one_of_sortkinds(const std::unordered_set<SortKind> & sks,
-                            const SortVec & sorts)
-{
-  for (auto sort : sorts)
-  {
-    if (!sks.contains(sort->get_kind()))
-    {
-      return false;
-    }
-  }
-  return true;
-}
-
 /** Checks if the sorts are well-sorted for an apply operator
  *  @param sorts the vector of sorts
  *  @return true iff the first sort is a function sort and the rest of the sorts
@@ -143,21 +108,9 @@ bool check_apply_sorts(const SortVec & sorts)
     return false;
   }
 
-  SortVec domain_sorts = funsort->get_domain_sorts();
-  if (domain_sorts.size() + 1 != sorts.size())
-  {
-    // expecting same number of arguments to function as arity
-    return false;
-  }
-
-  for (std::size_t i = 0; i < domain_sorts.size(); ++i)
-  {
-    if (domain_sorts[i] != sorts[i + 1])
-    {
-      return false;
-    }
-  }
-  return true;
+  // the arguments must match the domain, as many as the arity
+  return std::ranges::equal(funsort->get_domain_sorts(),
+                            std::views::drop(sorts, 1));
 }
 
 /** Checks if the sorts are well-sorted for a select operator
@@ -300,19 +253,12 @@ bool check_indexof_sorts(const SortVec & sorts)
 
 bool bool_sorts(const SortVec & sorts)
 {
-  for (const Sort & sort : sorts)
-  {
-    if (!sort->is_boolean())
-    {
-      return false;
-    }
-  }
-  return true;
+  return std::ranges::all_of(sorts, &AbsSort::is_boolean);
 }
 
 bool bv_sorts(const SortVec & sorts)
 {
-  return check_sortkind_matches(SortKind::BV, sorts);
+  return std::ranges::all_of(sorts, backend::has_kind(SortKind::BV));
 }
 
 bool eq_bv_sorts(const SortVec & sorts)
@@ -323,22 +269,23 @@ bool eq_bv_sorts(const SortVec & sorts)
 
 bool real_sorts(const SortVec & sorts)
 {
-  return check_sortkind_matches(SortKind::REAL, sorts);
+  return std::ranges::all_of(sorts, backend::has_kind(SortKind::REAL));
 }
 
 bool int_sorts(const SortVec & sorts)
 {
-  return check_sortkind_matches(SortKind::INT, sorts);
+  return std::ranges::all_of(sorts, backend::has_kind(SortKind::INT));
 }
 
 bool string_sorts(const SortVec & sorts)
 {
-  return check_sortkind_matches(SortKind::STRING, sorts);
+  return std::ranges::all_of(sorts, backend::has_kind(SortKind::STRING));
 }
 
 bool arithmetic_sorts(const SortVec & sorts)
 {
-  return check_one_of_sortkinds({ SortKind::INT, SortKind::REAL }, sorts);
+  return std::ranges::all_of(sorts,
+                             backend::has_kind(SortKind::INT, SortKind::REAL));
 }
 
 /** Weaker version of equal_sorts
@@ -362,14 +309,9 @@ Sort same_sort(Op, const SolverPtr &, const SortVec & sorts)
 Sort arithmetic_sort(Op, const SolverPtr &, const SortVec & sorts)
 {
   // over an Int and a Real, every solver of both makes the term a Real
-  for (const Sort & sort : sorts)
-  {
-    if (sort->get_kind() == SortKind::REAL)
-    {
-      return sort;
-    }
-  }
-  return sorts[0];
+  const auto real =
+      std::ranges::find(sorts, SortKind::REAL, &AbsSort::get_kind);
+  return real != sorts.end() ? *real : sorts[0];
 }
 
 Sort bool_sort(Op, const SolverPtr & solver, const SortVec &)
@@ -661,19 +603,12 @@ constexpr std::array<KindSortInfo, Op::num_kinds - 1> kind_sort_info = { {
       SortComputation::CONSTRUCTOR },
 } };
 
-constexpr bool rows_follow_enum()
-{
-  for (std::size_t i = 0; i < std::size(kind_sort_info); ++i)
-  {
-    if (kind_sort_info[i].kind != static_cast<Op::Kind>(i + 1))
-    {
-      return false;
-    }
-  }
-  return true;
-}
-static_assert(rows_follow_enum(),
-              "kind_sort_info's rows must be in the order of Op::Kind");
+static_assert(
+    std::ranges::equal(kind_sort_info,
+                       std::views::iota(1, static_cast<int>(Op::num_kinds)),
+                       {},
+                       &KindSortInfo::kind),
+    "kind_sort_info's rows must be in the order of Op::Kind");
 
 /** The sort rules of kind
  *  @param caller the public function asking, for the message

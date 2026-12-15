@@ -8,10 +8,13 @@
  */
 #include "smt-switch/logging_term.h"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <format>
+#include <functional>
 #include <memory>
+#include <ranges>
 #include <utility>
 #include <vector>
 
@@ -120,27 +123,10 @@ bool LoggingTerm::compare(const Term & t) const
   {
     return !children && !lt->children;
   }
-  if (children->size() != lt->children->size())
-  {
-    return false;
-  }
-  else
-  {
-    for (std::size_t i = 0; i < children->size(); i++)
-    {
-      // because of hash-consing, we can compare the pointers
-      // otherwise would recursively call compare on the LoggingTerm children
-      // Note: calling get() instead of comparing the Term shared_ptrs directly
-      // because operator== is overloaded for Terms such that it uses the
-      // compare method of the underlying object (i.e. it would be a recursive
-      // call to compare)
-      if ((*children)[i].get() != (*lt->children)[i].get())
-      {
-        return false;
-      }
-    }
-  }
-  return true;
+  // Hash-consing gives each term a unique id. Comparing ids avoids the
+  // recursive compare that Term's == would make on every child.
+  return std::ranges::equal(
+      *children, *lt->children, {}, &AbsTerm::get_id, &AbsTerm::get_id);
 }
 
 Op LoggingTerm::get_op() const { return op; }
@@ -208,26 +194,13 @@ bool LoggingTerm::is_value() const
   if (op.kind() == Op::Apply_Constructor)
   {
     // The first child is the constructor itself.
-    for (std::size_t i = 1; i < children->size(); ++i)
-    {
-      if (!(*children)[i]->is_value())
-      {
-        return false;
-      }
-    }
-    return true;
+    return std::ranges::all_of(std::views::drop(*children, 1),
+                               &AbsTerm::is_value);
   }
   if (op.kind() == Op::Store)
   {
     // SMT-LIB's ArraysEx makes a store of a value into an array value a value
-    for (const Term & c : *children)
-    {
-      if (!c->is_value())
-      {
-        return false;
-      }
-    }
-    return true;
+    return std::ranges::all_of(*children, &AbsTerm::is_value);
   }
   return op.is_null() && wrapped_term->is_value();
 }
