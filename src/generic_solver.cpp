@@ -793,15 +793,16 @@ void GenericSolver::require_mode(Mode needed,
 std::string GenericSolver::run_command(const std::string & cmd,
                                        CommandKind kind) const
 {
+  using enum CommandKind;
   switch (kind)
   {
-    case CommandKind::LOGIC:
-    case CommandKind::RESET_ASSERTIONS:
-    case CommandKind::ASSERTION:
-    case CommandKind::CHECK: send_pending_commands(); break;
-    case CommandKind::OPTION:
-    case CommandKind::RESET:
-    case CommandKind::GET: break;
+    case LOGIC:
+    case RESET_ASSERTIONS:
+    case ASSERTION:
+    case CHECK: send_pending_commands(); break;
+    case OPTION:
+    case RESET:
+    case GET: break;
   }
   std::string reply = send_command(cmd);
   // SMT-LIB permits neither kind before set-logic, which callers of the
@@ -809,14 +810,14 @@ std::string GenericSolver::run_command(const std::string & cmd,
   // picks ALL itself, but Yices2 knows no theory at all without one, and
   // its refusals do not always say so. Whether or not the binary takes
   // ALL, it is past the start mode afterwards, so it is tried once.
-  if ((kind == CommandKind::ASSERTION || kind == CommandKind::CHECK)
-      && mode_ == Mode::START && is_error_response(reply))
+  if ((kind == ASSERTION || kind == CHECK) && mode_ == Mode::START
+      && is_error_response(reply))
   {
     mode_ = Mode::ASSERT;
     bool all_set = false;
     try
     {
-      run_command(CommandKind::LOGIC, smtlib::SET_LOGIC_STR, "ALL");
+      run_command(LOGIC, smtlib::SET_LOGIC_STR, "ALL");
       all_set = true;
     }
     catch (Exception &)
@@ -830,15 +831,14 @@ std::string GenericSolver::run_command(const std::string & cmd,
   }
   switch (kind)
   {
-    case CommandKind::OPTION:
-    case CommandKind::LOGIC:
-    case CommandKind::RESET:
-    case CommandKind::RESET_ASSERTIONS:
-    case CommandKind::ASSERTION:
+    case OPTION:
+    case LOGIC:
+    case RESET:
+    case RESET_ASSERTIONS:
+    case ASSERTION:
       // SMT-LIB has a binary answer this to an option or a logic it does not
       // support.
-      if ((kind == CommandKind::OPTION || kind == CommandKind::LOGIC)
-          && reply == "unsupported")
+      if ((kind == OPTION || kind == LOGIC) && reply == "unsupported")
       {
         throw NotImplementedException(
             "The solver does not support the "
@@ -854,8 +854,8 @@ std::string GenericSolver::run_command(const std::string & cmd,
       }
       accepted_commands_.push_back(cmd);
       break;
-    case CommandKind::CHECK: break;
-    case CommandKind::GET:
+    case CHECK: break;
+    case GET:
       // print-success does not cover a command that answers with a result
       if (is_error_response(reply))
       {
@@ -865,22 +865,22 @@ std::string GenericSolver::run_command(const std::string & cmd,
   }
   switch (kind)
   {
-    case CommandKind::LOGIC:
-    case CommandKind::ASSERTION: mode_ = Mode::ASSERT; break;
-    case CommandKind::RESET: mode_ = Mode::START; break;
-    case CommandKind::RESET_ASSERTIONS:
+    case LOGIC:
+    case ASSERTION: mode_ = Mode::ASSERT; break;
+    case RESET: mode_ = Mode::START; break;
+    case RESET_ASSERTIONS:
       if (mode_ != Mode::START)
       {
         mode_ = Mode::ASSERT;
       }
       break;
-    case CommandKind::CHECK:
+    case CHECK:
       // sat and unknown both leave a model to read (SMT-LIB 2.6 Section
       // 4.2.5)
       mode_ = str_to_result(reply).is_unsat() ? Mode::UNSAT : Mode::SAT;
       break;
-    case CommandKind::OPTION:
-    case CommandKind::GET: break;
+    case OPTION:
+    case GET: break;
   }
   return reply;
 }

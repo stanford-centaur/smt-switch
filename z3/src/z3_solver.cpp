@@ -267,14 +267,15 @@ Term variadic_term(const std::shared_ptr<Z3Context> & ctx,
 {
   const unsigned n = backend::narrow_num_args(args.size());
   Z3_ast res;
+  using enum Op::Kind;
   switch (op.kind())
   {
-    case Op::And: res = Z3_mk_and(*ctx, n, args.data()); break;
-    case Op::Or: res = Z3_mk_or(*ctx, n, args.data()); break;
-    case Op::Distinct: res = Z3_mk_distinct(*ctx, n, args.data()); break;
-    case Op::Plus: res = Z3_mk_add(*ctx, n, args.data()); break;
-    case Op::Minus: res = Z3_mk_sub(*ctx, n, args.data()); break;
-    case Op::Mult: res = Z3_mk_mul(*ctx, n, args.data()); break;
+    case And: res = Z3_mk_and(*ctx, n, args.data()); break;
+    case Or: res = Z3_mk_or(*ctx, n, args.data()); break;
+    case Distinct: res = Z3_mk_distinct(*ctx, n, args.data()); break;
+    case Plus: res = Z3_mk_add(*ctx, n, args.data()); break;
+    case Minus: res = Z3_mk_sub(*ctx, n, args.data()); break;
+    case Mult: res = Z3_mk_mul(*ctx, n, args.data()); break;
     default: return nullptr;
   }
   return std::make_shared<Z3Term>(ctx, to_expr(*ctx, res));
