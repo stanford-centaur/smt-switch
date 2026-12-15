@@ -41,6 +41,7 @@
 #include <vector>
 
 #include "smt-switch/generic_datatype.h"
+#include "smt-switch/generic_term.h"
 #include "smt-switch/process_utils.h"
 #include "smt-switch/result.h"
 #include "smt-switch/smt_defs.h"
@@ -199,14 +200,15 @@ class GenericSolver : public AbsSmtSolver
    * functions with the same arguments.
    * Also used to parse get_value responses.
    */
-  Term make_value(bool b) const;
-  Term make_value(std::int64_t i, const Sort & sort) const;
-  Term make_value(const std::string & val,
-                  const Sort & sort,
-                  std::uint64_t base = 10) const;
+  std::shared_ptr<GenericTerm> make_value(bool b) const;
+  std::shared_ptr<GenericTerm> make_value(std::int64_t i,
+                                          const Sort & sort) const;
+  std::shared_ptr<GenericTerm> make_value(const std::string & val,
+                                          const Sort & sort,
+                                          std::uint64_t base = 10) const;
 
   // returns a string representation of a term in smtlib
-  std::string to_smtlib_def(Term term) const;
+  std::string to_smtlib_def(const std::shared_ptr<GenericTerm> & term) const;
 
   /** The name a sort is written under in the binary's input, its to_string
    *  @throws IncorrectUsageException if this solver did not make it
@@ -230,7 +232,7 @@ class GenericSolver : public AbsSmtSolver
    * For example, if a term with the same content has already been stored,
    * the old term is returned.
    */
-  Term store_term(Term term) const;
+  Term store_term(std::shared_ptr<GenericTerm> term) const;
 
   // parse result (sat, unsat, unknown) from solver's output
   Result str_to_result(std::string result) const;
@@ -243,7 +245,8 @@ class GenericSolver : public AbsSmtSolver
    * @param sort the sort the value is read at
    * @return the term the string denotes
    */
-  Term value_from_string(const std::string & value, const Sort & sort) const;
+  std::shared_ptr<GenericTerm> value_from_string(const std::string & value,
+                                                 const Sort & sort) const;
 
   /** helper function for bv constant
    * abs_decimal is the decimal string of the desired bv value.
@@ -295,7 +298,7 @@ class GenericSolver : public AbsSmtSolver
   void define_fun(std::string name,
                   SortVec args_sorts,
                   Sort res_sort,
-                  Term defining_term) const;
+                  std::shared_ptr<GenericTerm> defining_term) const;
 
   // internal function to read solver's response; `cmd` names it in errors
   std::string read_internal(const std::string & cmd) const;

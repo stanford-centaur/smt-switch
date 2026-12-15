@@ -49,6 +49,13 @@ TEST(GenericTerm, NeedsOpOrRepresentation)
                IncorrectUsageException);
 }
 
+TEST(GenericTerm, RefusesNullChild)
+{
+  Sort int_sort = std::make_shared<GenericSort>(SortKind::INT);
+  EXPECT_THROW(GenericTerm(int_sort, Op(Op::Negate), { Term() }, ""),
+               IncorrectUsageException);
+}
+
 }  // namespace
 
 }  // namespace smt::tests
