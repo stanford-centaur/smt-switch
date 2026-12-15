@@ -1643,11 +1643,14 @@ Term GenericSolver::make_symbol(const std::string & name,
   name_term_map[quoted_name] = term;
   term_name_map[term] = quoted_name;
 
-  // communicate the creation of the symbol to the binary of the solver.
-  // When the sort is not a function, we specify an empty domain.
-  // Otherwise, the name of the sort includes the domain.
+  // communicate the creation of the symbol to the binary of the solver: a
+  // function sort gives declare-fun its arguments and result, any other sort
+  // is the result of no arguments
   if (sort->get_kind() == SortKind::FUNCTION
-          ? send_or_hold(smtlib::DECLARE_FUN_STR, quoted_name, sort_str)
+          ? send_or_hold(smtlib::DECLARE_FUN_STR,
+                         quoted_name,
+                         '(' + join(sort->get_domain_sorts(), " ") + ')',
+                         sort->get_codomain_sort()->to_string())
           : send_or_hold(smtlib::DECLARE_FUN_STR, quoted_name, "()", sort_str))
   {
     pending_symbols_.insert(term);

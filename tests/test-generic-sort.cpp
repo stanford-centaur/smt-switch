@@ -93,13 +93,13 @@ TEST(GenericSort, SortProperties)
 
 TEST(GenericSort, FunctionSortString)
 {
-  // the string is the sort's signature in a declare-fun, and the generic
-  // solver also looks the sort up by it
+  // the generic solver looks the sort up by its string, so sorts that differ
+  // print differently
   Sort int_sort = std::make_shared<GenericSort>(SortKind::INT);
   Sort bool_sort = std::make_shared<GenericSort>(SortKind::BOOL);
   Sort int_int_to_bool = std::make_shared<FunctionGenericSort>(
       SortVec{ int_sort, int_sort }, bool_sort);
-  EXPECT_EQ(int_int_to_bool->to_string(), "(Int Int) Bool");
+  EXPECT_EQ(int_int_to_bool->to_string(), "(-> Int Int Bool)");
 
   Sort a = std::make_shared<UninterpretedGenericSort>("A", 0);
   Sort b = std::make_shared<UninterpretedGenericSort>("B", 0);

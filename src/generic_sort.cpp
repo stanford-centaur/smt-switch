@@ -64,8 +64,8 @@ std::string GenericSort::compute_string() const
   }
   else if (get_kind() == SortKind::FUNCTION)
   {
-    return std::format(
-        "({}) {}", join(get_domain_sorts(), " "), get_codomain_sort());
+    // never sent to the binary, so it prints as every backend's does
+    return AbsSort::to_string();
   }
   else if (get_kind() == SortKind::UNINTERPRETED)
   {

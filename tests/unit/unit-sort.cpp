@@ -221,6 +221,16 @@ TEST_P(UnitSortTests, FunctionSortDomainAndCodomain)
   EXPECT_EQ(binsort->get_codomain_sort(), bvsort);
 }
 
+TEST_P(UnitSortTests, FunctionSortPrintsWithArrow)
+{
+  // no Bool: Boolector and MathSAT make it a bit-vector of width one
+  Sort bvsort8 = s->make_sort(SortKind::BV, 8);
+  EXPECT_EQ(funsort->to_string(), "(-> (_ BitVec 4) (_ BitVec 4))");
+  EXPECT_EQ(s->make_sort(SortKind::FUNCTION, SortVec{ bvsort, bvsort8, bvsort })
+                ->to_string(),
+            "(-> (_ BitVec 4) (_ BitVec 8) (_ BitVec 4))");
+}
+
 TEST_P(UnitSortTests, FunctionSortArrayDomain)
 {
   if (s->get_kind() == solvers::BTOR)
