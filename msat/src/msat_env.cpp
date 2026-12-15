@@ -143,7 +143,8 @@ msat_result MsatEnv::solve(const std::vector<msat_term> & labels,
                            bool & timed_out)
 {
   const bool limited = time_limit > 0s;
-  Deadline deadline{ std::chrono::steady_clock::now() + time_limit, false };
+  Deadline deadline{ .time = std::chrono::steady_clock::now() + time_limit,
+                     .reached = false };
   // installed for this query only, as the environment can outlive the
   // solver or interpolator, which owns the time limit
   if (limited && msat_set_termination_test(env, reached_deadline, &deadline))

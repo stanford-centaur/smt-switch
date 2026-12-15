@@ -280,7 +280,9 @@ class TseitinTraversal : public IdentityWalker
       for (std::size_t i = 1; i + 1 < children.size(); ++i)
       {
         Term step = give_symbolic_name();
-        reduced.push_back({ step, Op::Xor, { acc, children[i] } });
+        reduced.push_back({ .name = step,
+                            .connective = Op::Xor,
+                            .children = { acc, children[i] } });
         acc = step;
       }
       children = { acc, children.back() };
@@ -289,7 +291,8 @@ class TseitinTraversal : public IdentityWalker
     Term term_name = give_symbolic_name();  // making a new symbol
     save_in_cache(term, term_name);
 
-    reduced.push_back({ term_name, connective, children });
+    reduced.push_back(
+        { .name = term_name, .connective = connective, .children = children });
     return VisitResult::Continue;
   }
 
