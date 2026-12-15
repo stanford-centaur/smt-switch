@@ -415,7 +415,11 @@ std::size_t DatatypeComponentSort::hash() const
   return h;
 }
 
-std::string DatatypeComponentSort::compute_string() const { return name; }
+std::string DatatypeComponentSort::compute_string() const
+{
+  // never sent to the binary, so it prints as every backend's does
+  return AbsSort::to_string();
+}
 
 std::string DatatypeComponentSort::to_string() const
 {
