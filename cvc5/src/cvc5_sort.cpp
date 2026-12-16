@@ -19,16 +19,9 @@
 
 namespace smt {
 
-namespace {
-
-// struct for hashing
-std::hash<cvc5::Sort> sorthash;
-
-}  // namespace
-
 Cvc5Sort::Cvc5Sort(cvc5::Sort s) : sort(s) {}
 
-std::size_t Cvc5Sort::hash() const { return sorthash(sort); }
+std::size_t Cvc5Sort::hash() const { return std::hash<cvc5::Sort>{}(sort); }
 
 std::uint64_t Cvc5Sort::get_width() const
 {
