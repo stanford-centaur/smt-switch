@@ -572,9 +572,7 @@ bool is_logic(const std::string & name)
          || rest.empty();
 }
 
-}  // namespace smtlib
-
-std::string backend::trim(std::string_view s)
+std::string trim(std::string_view s)
 {
   constexpr std::string_view white_space = " \t\n\r";
   const std::string_view::size_type begin = s.find_first_not_of(white_space);
@@ -585,5 +583,7 @@ std::string backend::trim(std::string_view s)
   const std::string_view::size_type end = s.find_last_not_of(white_space);
   return std::string(s.substr(begin, end - begin + 1));
 }
+
+}  // namespace smtlib
 
 }  // namespace smt
