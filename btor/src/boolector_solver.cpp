@@ -44,27 +44,6 @@ using namespace std::chrono_literals;
 
 namespace {
 
-/** Refuses op applied to num_args arguments, which Boolector has no operator
- *  for
- *  @throws IncorrectUsageException where SMT-LIB does not allow that many
- *          arguments
- *  @throws NotImplementedException otherwise
- */
-[[noreturn]] void throw_unsupported(const Op & op, std::size_t num_args)
-{
-  const auto arity = op.arity();
-  if (num_args < arity.first || num_args > arity.second)
-  {
-    throw IncorrectUsageException(
-        std::format("Can't apply {} to {} {}",
-                    op,
-                    num_args,
-                    num_args == 1 ? "term" : "terms"));
-  }
-  throw NotImplementedException(
-      std::format("Boolector does not support the operator {}", op));
-}
-
 /** The node of op applied to one argument in a single Boolector call
  *  @throws as throw_unsupported where Boolector has none
  */
@@ -96,7 +75,7 @@ BoolectorNode * unary_op(Btor * btor, const Op & op, BoolectorNode * a)
       return boolector_roli(btor, a, backend::narrow_index(op, op.indices[0]));
     case Rotate_Right:
       return boolector_rori(btor, a, backend::narrow_index(op, op.indices[0]));
-    default: throw_unsupported(op, 1);
+    default: backend::throw_unsupported(op, 1);
   }
 }
 
@@ -145,7 +124,7 @@ BoolectorNode * binary_op(Btor * btor,
     case BVSgt: return boolector_sgt(btor, a, b);
     case BVSge: return boolector_sgte(btor, a, b);
     case Select: return boolector_read(btor, a, b);
-    default: throw_unsupported(op, 2);
+    default: backend::throw_unsupported(op, 2);
   }
 }
 

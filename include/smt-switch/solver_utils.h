@@ -152,6 +152,16 @@ T from_solver(U value, const char * what)
   return static_cast<T>(value);
 }
 
+/** Refuses op applied to num_args arguments, which the solver has no
+ *  operator for
+ *  @param op the operator, named in the message
+ *  @param num_args the number of arguments op was applied to
+ *  @throws IncorrectUsageException where SMT-LIB does not allow that many
+ *          arguments
+ *  @throws NotImplementedException otherwise
+ */
+[[noreturn]] void throw_unsupported(const Op & op, std::size_t num_args);
+
 /** Throws the IncorrectUsageException that pointer_cast raises for
  *  a null pointer or one made by another solver
  *  @param p the pointer, named in the message unless null

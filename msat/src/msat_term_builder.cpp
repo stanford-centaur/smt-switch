@@ -291,27 +291,6 @@ msat_term make_bv_value(msat_env e,
   return res;
 }
 
-/** Refuses op applied to num_args arguments, which MathSAT has no operator
- *  for
- *  @throws IncorrectUsageException where SMT-LIB does not allow that many
- *          arguments
- *  @throws NotImplementedException otherwise
- */
-[[noreturn]] void throw_unsupported(const Op & op, std::size_t num_args)
-{
-  const auto arity = op.arity();
-  if (num_args < arity.first || num_args > arity.second)
-  {
-    throw IncorrectUsageException(
-        std::format("Can't apply {} to {} {}",
-                    op,
-                    num_args,
-                    num_args == 1 ? "term" : "terms"));
-  }
-  throw NotImplementedException(
-      std::format("MathSAT does not support the operator {}", op));
-}
-
 /** The term of op applied to one argument
  *  @throws as throw_unsupported where MathSAT has no such op
  */
@@ -379,7 +358,7 @@ msat_term unary_term(msat_env e, const Op & op, msat_term a)
     case UBV_To_Int: return msat_make_int_from_ubv(e, a);
     case SBV_To_Int: return msat_make_int_from_sbv(e, a);
     case Int_To_BV: return msat_make_int_to_bv(e, op.indices[0], a);
-    default: throw_unsupported(op, 1);
+    default: backend::throw_unsupported(op, 1);
   }
 }
 
@@ -438,7 +417,7 @@ msat_term binary_term(msat_env e, const Op & op, msat_term a, msat_term b)
     case BVSgt: return msat_make_not(e, msat_make_bv_sleq(e, a, b));
     case BVSge: return msat_make_not(e, msat_make_bv_slt(e, a, b));
     case Select: return msat_make_array_read(e, a, b);
-    default: throw_unsupported(op, 2);
+    default: backend::throw_unsupported(op, 2);
   }
 }
 
