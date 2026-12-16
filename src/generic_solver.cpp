@@ -229,25 +229,6 @@ std::optional<std::vector<std::string>> split_sexpr(const std::string & s)
   return parts;
 }
 
-/** Length of the first complete response in `buf`, including any leading
- * whitespace, or std::string::npos if `buf` does not hold a whole one
- * yet. Exactness matters: over- or under-reading by a byte slips the
- * command and response streams out of step for good.
- */
-std::size_t response_length(const std::string & buf)
-{
-  std::size_t i = 0;
-  while (i < buf.size() && is_white_space(buf[i]))
-  {
-    i++;
-  }
-  if (i == buf.size())
-  {
-    return std::string::npos;
-  }
-  return sexpr_end(buf, i);
-}
-
 /** Throws unless a value of sort kind sk can be made from a number */
 void check_value_sort_kind(SortKind sk)
 {
@@ -532,7 +513,16 @@ void GenericSolver::write_internal(std::string str) const
 
 bool GenericSolver::take_response(std::string & response) const
 {
-  std::string::size_type length = response_length(response_buffer);
+  // A response is taken exactly, with any whitespace before it, since
+  // over- or under-reading by a byte slips the command and response streams
+  // out of step for good.
+  const std::string::size_type start =
+      response_buffer.find_first_not_of(" \t\n\r");
+  if (start == std::string::npos)
+  {
+    return false;
+  }
+  const std::string::size_type length = sexpr_end(response_buffer, start);
   if (length == std::string::npos)
   {
     return false;
