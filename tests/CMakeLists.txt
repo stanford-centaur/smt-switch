@@ -203,7 +203,7 @@ if(_smt_switch_type STREQUAL "STATIC_LIBRARY")
 else()
   target_link_libraries(test-solver-factory PRIVATE smt-switch)
 endif()
-target_link_libraries(test-solver-factory PRIVATE GTest::gtest_main)
+target_link_libraries(test-solver-factory PRIVATE GTest::gmock GTest::gtest_main)
 add_test(NAME test-solver-factory_test COMMAND test-solver-factory)
 
 if(BUILD_SMTLIB_READER)

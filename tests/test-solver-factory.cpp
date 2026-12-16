@@ -8,9 +8,9 @@
  * With a shared libsmt-switch this program links no backend, so every
  * backend it reaches is one create_solver loaded.
  */
+#include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
-#include <algorithm>
 #include <memory>
 #include <string>
 #include <tuple>
@@ -28,17 +28,9 @@ namespace smt::tests {
 
 namespace {
 
-std::vector<solvers::Kind> sorted(std::vector<solvers::Kind> kinds)
-{
-  std::sort(kinds.begin(), kinds.end());
-  return kinds;
-}
-
-bool contains(const std::vector<interpolators::Kind> & kinds,
-              interpolators::Kind kind)
-{
-  return std::find(kinds.begin(), kinds.end(), kind) != kinds.end();
-}
+using testing::Contains;
+using testing::Not;
+using testing::UnorderedElementsAreArray;
 
 TEST(AvailableSolverKinds, ListsTheConfiguredBackends)
 {
@@ -61,38 +53,37 @@ TEST(AvailableSolverKinds, ListsTheConfiguredBackends)
 #ifdef BUILD_Z3
   expected.push_back(solvers::Z3);
 #endif
-  EXPECT_EQ(sorted(solvers::available()), sorted(expected));
+  EXPECT_THAT(solvers::available(), UnorderedElementsAreArray(expected));
 }
 
 TEST(AvailableInterpolatorKinds, ListsTheConfiguredInterpolators)
 {
   std::vector<interpolators::Kind> available = interpolators::available();
 #ifdef SMT_SWITCH_BITWUZLA_HAS_INTERPOLANTS
-  EXPECT_TRUE(contains(available, interpolators::BZLA));
+  EXPECT_THAT(available, Contains(interpolators::BZLA));
 #else
-  EXPECT_FALSE(contains(available, interpolators::BZLA));
+  EXPECT_THAT(available, Not(Contains(interpolators::BZLA)));
 #endif
 #ifdef BUILD_CVC5
-  EXPECT_TRUE(contains(available, interpolators::CVC5));
+  EXPECT_THAT(available, Contains(interpolators::CVC5));
 #else
-  EXPECT_FALSE(contains(available, interpolators::CVC5));
+  EXPECT_THAT(available, Not(Contains(interpolators::CVC5)));
 #endif
 #ifdef BUILD_MSAT
-  EXPECT_TRUE(contains(available, interpolators::MSAT));
+  EXPECT_THAT(available, Contains(interpolators::MSAT));
 #else
-  EXPECT_FALSE(contains(available, interpolators::MSAT));
+  EXPECT_THAT(available, Not(Contains(interpolators::MSAT)));
 #endif
   // only a Yices2 built with MCSAT interpolates, which only Yices2 can say
-  bool yices2_interpolates = true;
   try
   {
     interpolators::create(interpolators::YICES2);
+    EXPECT_THAT(available, Contains(interpolators::YICES2));
   }
   catch (const NotImplementedException &)
   {
-    yices2_interpolates = false;
+    EXPECT_THAT(available, Not(Contains(interpolators::YICES2)));
   }
-  EXPECT_EQ(contains(available, interpolators::YICES2), yices2_interpolates);
 }
 
 TEST(CreateSolverRefusals, GenericSolver)
