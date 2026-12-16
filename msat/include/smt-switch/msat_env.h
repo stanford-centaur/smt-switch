@@ -65,6 +65,10 @@ class MsatEnv
    *  @throws SolverException if MathSAT cannot print it
    */
   std::string to_smtlib2_term(msat_term t) const;
+  /** MathSAT's representation of `t`
+   *  @throws SolverException if MathSAT cannot print it
+   */
+  static std::string type_repr(msat_type t);
   /** Runs a query under a time limit, if one is set
    *  @param labels the assumption labels for msat_solve_with_assumptions,
    *         or none for msat_solve

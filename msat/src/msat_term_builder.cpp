@@ -83,21 +83,6 @@ msat_term ext_msat_make_divisible(msat_env e, std::uint64_t n, msat_term t)
   return res;
 }
 
-/** The text MathSAT gives a type
- *  @throws SolverException if MathSAT cannot print it
- */
-std::string type_repr(msat_type t)
-{
-  char * repr = msat_type_repr(t);
-  if (!repr)
-  {
-    throw SolverException("MathSAT failed to print a sort");
-  }
-  std::string res(repr);
-  msat_free(repr);
-  return res;
-}
-
 msat_term ext_msat_make_ite(const MsatEnv & env,
                             msat_term i,
                             msat_term t,
@@ -131,8 +116,8 @@ msat_term ext_msat_make_ite(const MsatEnv & env,
   {
     throw IncorrectUsageException(std::format(
         "Expecting ITE branches of matching sorts but got {} and {}",
-        type_repr(ttype),
-        type_repr(eltype)));
+        MsatEnv::type_repr(ttype),
+        MsatEnv::type_repr(eltype)));
   }
   return res;
 }
