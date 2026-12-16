@@ -253,21 +253,10 @@ static_assert(
                        &KindSortInfo::kind),
     "kind_sort_info's rows must be in the order of Op::Kind");
 
-/** The sort rules of kind
- *  @param caller the public function asking, for the message
- *  @throws IncorrectUsageException for Op::NONE or an out-of-range value
- */
-const KindSortInfo & sort_info(Op::Kind kind, const char * caller)
+/** The sort rules of kind, which must be an operator, as Op::arity checks */
+const KindSortInfo & sort_info(Op::Kind kind)
 {
-  auto i = static_cast<std::size_t>(kind);
-  if (kind == Op::NONE || i >= Op::num_kinds)
-  {
-    throw IncorrectUsageException(
-        std::format("{} got a kind that is not an operator: {}",
-                    caller,
-                    static_cast<int>(kind)));
-  }
-  return kind_sort_info[i - 1];
+  return kind_sort_info[static_cast<std::size_t>(kind) - 1];
 }
 
 bool check_sorts(SortCheck check, const SortVec & sorts)
@@ -408,7 +397,7 @@ bool Op::check_sortedness(const SortVec & sorts) const
     return false;
   }
 
-  return check_sorts(sort_info(kind_, "check_sortedness").check, sorts);
+  return check_sorts(sort_info(kind_).check, sorts);
 }
 
 Sort Op::compute_sort(const std::shared_ptr<const AbsSmtSolver> & solver,
@@ -436,8 +425,7 @@ Sort Op::compute_sort(const std::shared_ptr<const AbsSmtSolver> & solver,
                     min_arity,
                     sorts.size()));
   }
-  return result_sort(
-      sort_info(kind_, "compute_sort").computation, *this, solver, sorts);
+  return result_sort(sort_info(kind_).computation, *this, solver, sorts);
 }
 
 }  // namespace smt
