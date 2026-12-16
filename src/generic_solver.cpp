@@ -1457,27 +1457,6 @@ Term GenericSolver::store_term(std::shared_ptr<GenericTerm> term) const
   return it->first;
 }
 
-Term GenericSolver::make_non_negative_bv_const(std::string abs_decimal,
-                                               std::uint64_t width) const
-{
-  Sort bvsort = make_sort(SortKind::BV, width);
-  std::string repr = "#b" + bv_value_to_bits(abs_decimal, 10, bvsort);
-  return store_term(
-      std::make_shared<GenericTerm>(bvsort, Op(), TermVec{}, repr));
-}
-
-Term GenericSolver::make_non_negative_bv_const(std::int64_t abs_value,
-                                               std::uint64_t width) const
-{
-  return make_non_negative_bv_const(std::to_string(abs_value), width);
-}
-
-Term GenericSolver::make_negative_bv_const(std::string abs_decimal,
-                                           std::uint64_t width) const
-{
-  return make_non_negative_bv_const("-" + abs_decimal, width);
-}
-
 Term GenericSolver::make_term(bool b) const
 {
   return store_term(make_value(b));

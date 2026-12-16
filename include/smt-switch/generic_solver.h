@@ -248,33 +248,6 @@ class GenericSolver : public AbsSmtSolver
   std::shared_ptr<GenericTerm> value_from_string(const std::string & value,
                                                  const Sort & sort) const;
 
-  /** helper function for bv constant
-   * abs_decimal is the decimal string of the desired bv value.
-   * returns the stored bv value of width `width` whose value is
-   * abs_decimal, written as a binary literal of that width.
-   * throws IncorrectUsageException if the value does not fit.
-   * */
-  Term make_non_negative_bv_const(std::string abs_decimal,
-                                  std::uint64_t width) const;
-
-  /** helper function for bv constant
-   * abs_value is the desired bv value, which must not be negative.
-   * returns the stored bv value of width `width` whose value is
-   * abs_value, written as a binary literal of that width.
-   * */
-  Term make_non_negative_bv_const(std::int64_t abs_value,
-                                  std::uint64_t width) const;
-
-  /** helper function for bv constant
-   * abs_decimal is the decimal string of the absolute value of the
-   * desired bv value.
-   * returns the stored bv value of width `width` whose value is
-   * -abs_decimal, written in two's complement as a binary literal of that
-   * width. throws IncorrectUsageException if the value does not fit.
-   * */
-  Term make_negative_bv_const(std::string abs_decimal,
-                              std::uint64_t width) const;
-
   // start the binary and set the options every command relies on
   void start_solver();
   // start the binary and connect to it by pipes, setting nothing
