@@ -102,7 +102,7 @@ Sort BzlaTermBuilder::make_sort(const Sort & sort_con,
   std::string symbol =
       std::format("({} {})",
                   smtlib::quote_symbol(bcon->get_uninterpreted_name()),
-                  join(sorts, " "));
+                  backend::join(sorts, " "));
   std::vector<bitwuzla::Sort> params;
   params.reserve(sorts.size());
   for (const Sort & s : sorts)

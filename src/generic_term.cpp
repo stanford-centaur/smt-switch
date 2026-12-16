@@ -147,7 +147,7 @@ std::string GenericTerm::compute_string() const
   {
     return std::format("({})", op);
   }
-  return std::format("({} {})", op, join(get_children(), " "));
+  return std::format("({} {})", op, backend::join(get_children(), " "));
 }
 
 bool GenericTerm::is_symbol() const

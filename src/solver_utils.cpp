@@ -143,4 +143,41 @@ SortVec component_sorts(const Sort & sort)
   return sorts;
 }
 
+namespace {
+
+// Joins the elements with a separator, each written by text or, where text
+// is empty, as it prints
+template <class T>
+std::string join_text(const std::vector<T> & elements,
+                      std::string_view separator,
+                      const std::function<std::string(const T &)> & text)
+{
+  std::string res;
+  for (std::size_t i = 0; i < elements.size(); ++i)
+  {
+    if (i > 0)
+    {
+      res += separator;
+    }
+    res += text ? text(elements[i]) : elements[i]->to_string();
+  }
+  return res;
+}
+
+}  // namespace
+
+std::string join(const SortVec & sorts,
+                 std::string_view separator,
+                 const std::function<std::string(const Sort &)> & text)
+{
+  return join_text(sorts, separator, text);
+}
+
+std::string join(const TermVec & terms,
+                 std::string_view separator,
+                 const std::function<std::string(const Term &)> & text)
+{
+  return join_text(terms, separator, text);
+}
+
 }  // namespace smt::backend

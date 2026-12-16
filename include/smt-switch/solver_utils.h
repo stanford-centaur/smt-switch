@@ -11,9 +11,11 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <limits>
 #include <memory>
 #include <string>
+#include <string_view>
 #include <type_traits>
 
 #include "smt-switch/exceptions.h"
@@ -204,6 +206,26 @@ inline auto has_sort_kind(SortKind sk)
  *          a function, and the arguments of an applied sort constructor
  */
 SortVec component_sorts(const Sort & sort);
+
+/** Joins the text of sorts with a separator
+ *  @param sorts the sorts
+ *  @param separator the text between two sorts
+ *  @param text how a sort is written, or as it prints where empty
+ *  @return the joined text, empty for no sorts
+ */
+std::string join(const SortVec & sorts,
+                 std::string_view separator,
+                 const std::function<std::string(const Sort &)> & text = {});
+
+/** Joins the text of terms with a separator
+ *  @param terms the terms
+ *  @param separator the text between two terms
+ *  @param text how a term is written, or as it prints where empty
+ *  @return the joined text, empty for no terms
+ */
+std::string join(const TermVec & terms,
+                 std::string_view separator,
+                 const std::function<std::string(const Term &)> & text = {});
 
 }  // namespace smt::backend
 

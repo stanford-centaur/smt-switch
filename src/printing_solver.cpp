@@ -349,7 +349,7 @@ Result PrintingSolver::check_sat()
 Result PrintingSolver::do_check_sat_assuming(const TermVec & assumptions)
 {
   out_stream.get() << "(" << smtlib::CHECK_SAT_ASSUMING_STR << " ("
-                   << join(assumptions, " ") << "))" << std::endl;
+                   << backend::join(assumptions, " ") << "))" << std::endl;
   return wrapped_solver->check_sat_assuming(assumptions);
 }
 
