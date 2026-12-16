@@ -34,326 +34,44 @@ namespace smt {
 
 namespace {
 
-// The solver a rule makes the computed sort with
-using SolverPtr = std::shared_ptr<const AbsSmtSolver>;
-
-/** Checks that terms match expected form for quantifiers
- *  To make term traversal easier considering the different
- *  handlings of quantifiers in the API's of underlying
- *  smt-switch requires that quantified terms take the form:
- *  <Forall/Exists> bound_param . body
- *  thus it takes two arguments, the parameter and a formula
- *  containing that parameter
- *  this does not limit expressivity because you can nest them
- *  @param terms the vector of terms
- *  @return true iff the terms match the expected pattern
- *  Note: this is applied directly in check_sortedness because it must
- *  be over terms
- */
-bool check_quantifier_terms(const TermVec & terms)
-{
-  return terms.size() == 2 && terms[0]->is_param()
-         && terms[1]->get_sort()->is_boolean();
-}
-
-/* helpers for sort checking */
-
-/** Checks that sorts are expected for a quantified term
- *  e.g. that the second argument is of sort Bool
- *  similar to check_quantifier_terms but doesn't check that
- *  first argument is a parameter
- *  @param sorts the vector of sorts
- *  @return true iff the terms match the expected pattern
- *  Note: this is applied directly in compute_sort because it must
- *  be over terms
- */
-bool check_quantifier_sorts(const SortVec & sorts)
-{
-  return sorts.size() == 2 && sorts[1]->is_boolean();
-}
-
-/** Checks that the sorts are equivalent
- *  @param sorts a vector of sorts
- *  @return true iff they're all equal, so true for none
- */
-bool equal_sorts(const SortVec & sorts)
+/** @return true iff the sorts are all the same, so true for none */
+bool all_equal(const SortVec & sorts)
 {
   return std::ranges::adjacent_find(sorts, std::ranges::not_equal_to{})
          == sorts.end();
 }
 
-/** Checks that Ite arguments are well-sorted
- *  @param sorts a vector of sorts
- *  @return true iff only the sorts are valid for an ite
+/** @return true iff the sorts have exactly these kinds, in this order */
+bool kinds_are(const SortVec & sorts, std::initializer_list<SortKind> kinds)
+{
+  return std::ranges::equal(sorts, kinds, {}, &AbsSort::get_kind);
+}
+
+/** @return the first sort, the one an operator like Select or Apply reads
+ *          its result sort from
+ *  @throws IncorrectUsageException if it is not of kind sk
  */
-bool check_ite_sorts(const SortVec & sorts)
+Sort first_sort_of_kind(Op op, const SortVec & sorts, SortKind sk)
 {
-  return sorts.size() == 3 && sorts[0]->is_boolean() && sorts[1] == sorts[2];
-}
-
-/** Checks if the sorts are well-sorted for an apply operator
- *  @param sorts the vector of sorts
- *  @return true iff the first sort is a function sort and the rest of the sorts
- *          match the domain of the function
- */
-bool check_apply_sorts(const SortVec & sorts)
-{
-  if (sorts.empty())
+  if (sorts[0]->get_kind() != sk)
   {
-    return false;
+    throw IncorrectUsageException(
+        std::format("{} needs a first argument of sort kind {}, but got {}",
+                    op,
+                    sk,
+                    sorts[0]));
   }
-  Sort funsort = sorts[0];
-  if (funsort->get_kind() != SortKind::FUNCTION)
-  {
-    return false;
-  }
-
-  // the arguments must match the domain, as many as the arity
-  return std::ranges::equal(funsort->get_domain_sorts(),
-                            std::views::drop(sorts, 1));
-}
-
-/** Checks if the sorts are well-sorted for a select operator
- *  @param sorts the vector of sorts
- *  @return true iff the first sort is an array sort and the second sort is the
- *          index sort
- */
-bool check_select_sorts(const SortVec & sorts)
-{
-  if (sorts.size() != 2)
-  {
-    return false;
-  }
-
-  Sort arrsort = sorts[0];
-  if (arrsort->get_kind() != SortKind::ARRAY)
-  {
-    return false;
-  }
-
-  if (sorts[1] != arrsort->get_indexsort())
-  {
-    return false;
-  }
-
-  return true;
-}
-
-// the selector, then the datatype term it reads
-bool check_selector_sorts(const SortVec & sorts)
-{
-  return sorts.size() == 2 && sorts[0]->get_kind() == SortKind::SELECTOR
-         && sorts[1]->get_kind() == SortKind::DATATYPE;
-}
-
-// the constructor, then its arguments, which only the backend checks
-bool check_constructor_sorts(const SortVec & sorts)
-{
-  return !sorts.empty() && sorts[0]->get_kind() == SortKind::CONSTRUCTOR;
-}
-
-// the tester, then the datatype term it tests
-bool check_tester_sorts(const SortVec & sorts)
-{
-  return sorts.size() == 2 && sorts[0]->get_kind() == SortKind::TESTER
-         && sorts[1]->get_kind() == SortKind::DATATYPE;
-}
-
-/** Checks if the sorts are well-sorted for a store operator
- *  @param sorts the vector of sorts
- *  @return true iff the first sort is an array sort and the next two match the
- *          index and element sort
- */
-bool check_store_sorts(const SortVec & sorts)
-{
-  if (sorts.size() != 3)
-  {
-    return false;
-  }
-
-  Sort arrsort = sorts[0];
-  if (arrsort->get_kind() != SortKind::ARRAY)
-  {
-    return false;
-  }
-
-  return sorts[1] == arrsort->get_indexsort()
-         && sorts[2] == arrsort->get_elemsort();
-}
-
-/** Checks if the sorts are well-sorted for a substring operator
- *  @param sorts the vector of sorts
- *  @return true iff the first sort is the string sort and the next two match
- *          the int sort
- */
-bool check_substr_sorts(const SortVec & sorts)
-{
-  if (sorts.size() != 3)
-  {
-    return false;
-  }
-
-  Sort strsort = sorts[0];
-  if (strsort->get_kind() != SortKind::STRING)
-  {
-    return false;
-  }
-
-  return sorts[1]->get_kind() == SortKind::INT
-         && sorts[2]->get_kind() == SortKind::INT;
-}
-
-/** Checks if the sorts are well-sorted for a char at operator
- *  @param sorts the vector of sorts
- *  @return true iff the first sort is the string sort and the second is the int
- *          sort
- */
-bool check_charat_sorts(const SortVec & sorts)
-{
-  if (sorts.size() != 2)
-  {
-    return false;
-  }
-
-  Sort strsort = sorts[0];
-  if (strsort->get_kind() != SortKind::STRING)
-  {
-    return false;
-  }
-
-  if (sorts[1]->get_kind() != SortKind::INT)
-  {
-    return false;
-  }
-
-  return true;
-}
-
-/** Checks if the sorts are well-sorted for an index of operator
- *  @param sorts the vector of sorts
- *  @return true iff the first two sorts are the string sort and the third is
- *          the int sort
- */
-bool check_indexof_sorts(const SortVec & sorts)
-{
-  if (sorts.size() != 3)
-  {
-    return false;
-  }
-
-  Sort strsort = sorts[0];
-  if (strsort->get_kind() != SortKind::STRING)
-  {
-    return false;
-  }
-
-  return sorts[1]->get_kind() == SortKind::STRING
-         && sorts[2]->get_kind() == SortKind::INT;
-}
-
-bool bool_sorts(const SortVec & sorts)
-{
-  return std::ranges::all_of(sorts, &AbsSort::is_boolean);
-}
-
-bool bv_sorts(const SortVec & sorts)
-{
-  return std::ranges::all_of(sorts, backend::has_kind(SortKind::BV));
-}
-
-bool eq_bv_sorts(const SortVec & sorts)
-{
-  return !sorts.empty() && sorts[0]->get_kind() == SortKind::BV
-         && equal_sorts(sorts);
-}
-
-bool real_sorts(const SortVec & sorts)
-{
-  return std::ranges::all_of(sorts, backend::has_kind(SortKind::REAL));
-}
-
-bool int_sorts(const SortVec & sorts)
-{
-  return std::ranges::all_of(sorts, backend::has_kind(SortKind::INT));
-}
-
-bool string_sorts(const SortVec & sorts)
-{
-  return std::ranges::all_of(sorts, backend::has_kind(SortKind::STRING));
-}
-
-bool arithmetic_sorts(const SortVec & sorts)
-{
-  return std::ranges::all_of(sorts,
-                             backend::has_kind(SortKind::INT, SortKind::REAL));
-}
-
-/** Weaker version of equal_sorts
- *  Checks that the sorts are either equivalent
- *  or at least all arithmetic sorts (e.g. real
- *  and integer).
- *  @return true iff they're all arithmetic sorts or exactly the same sort
- */
-bool arith_equal_sorts(const SortVec & sorts)
-{
-  return equal_sorts(sorts) || arithmetic_sorts(sorts);
-}
-
-Sort same_sort(Op, const SolverPtr &, const SortVec & sorts)
-{
   return sorts[0];
 }
 
-/** @return the Real sort if one of the sorts is the Real sort, and the first
- *  sort otherwise, for an arithmetic operator over Ints and Reals */
-Sort arithmetic_sort(Op, const SolverPtr &, const SortVec & sorts)
+/** @return the width of an Extract op's result from an argument of width
+ *          width
+ *  @throws IncorrectUsageException unless width > upper >= lower
+ */
+std::uint64_t extract_width(Op op, std::uint64_t width)
 {
-  // over an Int and a Real, every solver of both makes the term a Real
-  const auto real =
-      std::ranges::find(sorts, SortKind::REAL, &AbsSort::get_kind);
-  return real != sorts.end() ? *real : sorts[0];
-}
-
-Sort bool_sort(Op, const SolverPtr & solver, const SortVec &)
-{
-  return solver->make_sort(SortKind::BOOL);
-}
-
-Sort single_bit_sort(Op, const SolverPtr & solver, const SortVec &)
-{
-  return solver->make_sort(SortKind::BV, 1);
-}
-
-Sort real_sort(Op, const SolverPtr & solver, const SortVec &)
-{
-  return solver->make_sort(SortKind::REAL);
-}
-
-Sort int_sort(Op, const SolverPtr & solver, const SortVec &)
-{
-  return solver->make_sort(SortKind::INT);
-}
-
-Sort string_sort(Op, const SolverPtr & solver, const SortVec &)
-{
-  return solver->make_sort(SortKind::STRING);
-}
-
-Sort ite_sort(Op, const SolverPtr &, const SortVec & sorts)
-{
-  if (sorts[1] != sorts[2])
-  {
-    throw IncorrectUsageException(std::format(
-        "Ite element sorts don't match: {}, {}", sorts[1], sorts[2]));
-  }
-  return sorts[1];
-}
-
-Sort extract_sort(Op op, const SolverPtr & solver, const SortVec & sorts)
-{
-  std::uint64_t upper = op.indices[0];
-  std::uint64_t lower = op.indices[1];
-  std::uint64_t width = sorts[0]->get_width();
+  const std::uint64_t upper = op.indices[0];
+  const std::uint64_t lower = op.indices[1];
   if (lower > upper || upper >= width)
   {
     throw IncorrectUsageException(std::format(
@@ -361,99 +79,26 @@ Sort extract_sort(Op op, const SolverPtr & solver, const SortVec & sorts)
         op,
         width));
   }
-  return solver->make_sort(SortKind::BV, upper - lower + 1);
+  return upper - lower + 1;
 }
 
-Sort concat_sort(Op op, const SolverPtr & solver, const SortVec & sorts)
-{
-  constexpr std::uint64_t max = std::numeric_limits<std::uint64_t>::max();
-  std::uint64_t width0 = sorts[0]->get_width();
-  std::uint64_t width1 = sorts[1]->get_width();
-  if (width1 > max - width0)
-  {
-    throw IncorrectUsageException(
-        std::format("{} would be wider than {} bits", op, max));
-  }
-  return solver->make_sort(SortKind::BV, width0 + width1);
-}
-
-Sort extend_sort(Op op, const SolverPtr & solver, const SortVec & sorts)
-{
-  constexpr std::uint64_t max = std::numeric_limits<std::uint64_t>::max();
-  std::uint64_t width = sorts[0]->get_width();
-  if (op.indices[0] > max - width)
-  {
-    throw IncorrectUsageException(
-        std::format("{} would be wider than {} bits", op, max));
-  }
-  return solver->make_sort(SortKind::BV, op.indices[0] + width);
-}
-
-Sort repeat_sort(Op op, const SolverPtr & solver, const SortVec & sorts)
-{
-  constexpr std::uint64_t max = std::numeric_limits<std::uint64_t>::max();
-  std::uint64_t width = sorts[0]->get_width();
-  if (width != 0 && op.indices[0] > max / width)
-  {
-    throw IncorrectUsageException(
-        std::format("{} would be wider than {} bits", op, max));
-  }
-  return solver->make_sort(SortKind::BV, op.indices[0] * width);
-}
-
-Sort int_to_bv_sort(Op op, const SolverPtr & solver, const SortVec &)
-{
-  return solver->make_sort(SortKind::BV, op.indices[0]);
-}
-
-Sort apply_sort(Op, const SolverPtr &, const SortVec & sorts)
-{
-  Sort funsort = sorts[0];
-  if (funsort->get_kind() != SortKind::FUNCTION)
-  {
-    throw IncorrectUsageException(std::format(
-        "Expecting first argument to Apply to be a function but got {}",
-        funsort));
-  }
-  return funsort->get_codomain_sort();
-}
-
-Sort select_sort(Op, const SolverPtr &, const SortVec & sorts)
-{
-  Sort arraysort = sorts[0];
-  if (arraysort->get_kind() != SortKind::ARRAY)
-  {
-    throw IncorrectUsageException(std::format(
-        "Expecting first argument of Select to be an array but got: {}",
-        arraysort));
-  }
-  return arraysort->get_elemsort();
-}
-
-Sort store_sort(Op, const SolverPtr &, const SortVec & sorts)
-{
-  Sort arraysort = sorts[0];
-  if (arraysort->get_kind() != SortKind::ARRAY)
-  {
-    throw IncorrectUsageException(std::format(
-        "Expecting first argument of Store to be an array but got: {}",
-        arraysort));
-  }
-  return arraysort;
-}
-
-Sort selector_sort(Op, const SolverPtr &, const SortVec & sorts)
-{
-  return (sorts[0])->get_codomain_sort();
-}
-Sort constructor_sort(Op, const SolverPtr &, const SortVec & sorts)
-{
-  return (sorts[0])->get_codomain_sort();
-}
-
-/** How check_sortedness checks an operator's argument sorts, by the
- *  function it calls
+/** @return the width of op's bit-vector result: a * b for Repeat, and
+ *          a + b for Concat and the extensions
+ *  @throws IncorrectUsageException if it does not fit in 64 bits
  */
+std::uint64_t result_width(Op op, std::uint64_t a, std::uint64_t b)
+{
+  constexpr std::uint64_t max = std::numeric_limits<std::uint64_t>::max();
+  const bool product = op.kind() == Op::Repeat;
+  if (product ? a != 0 && b > max / a : b > max - a)
+  {
+    throw IncorrectUsageException(
+        std::format("{} would be wider than {} bits", op, max));
+  }
+  return product ? a * b : a + b;
+}
+
+/** How check_sortedness checks an operator's argument sorts */
 enum class SortCheck
 {
   BOOL,
@@ -477,9 +122,7 @@ enum class SortCheck
   CONSTRUCTOR,
 };
 
-/** How compute_sort computes the sort of an operator's application, by
- *  the function it calls
- */
+/** How compute_sort computes the sort of an operator's application */
 enum class SortComputation
 {
   BOOL,
@@ -632,57 +275,106 @@ bool check_sorts(SortCheck check, const SortVec & sorts)
   using enum SortCheck;
   switch (check)
   {
-    case BOOL: return bool_sorts(sorts);
-    case ITE: return check_ite_sorts(sorts);
-    case ARITH_EQUAL: return arith_equal_sorts(sorts);
-    case APPLY: return check_apply_sorts(sorts);
-    case ARITHMETIC: return arithmetic_sorts(sorts);
-    case INT: return int_sorts(sorts);
-    case REAL: return real_sorts(sorts);
-    case BV: return bv_sorts(sorts);
-    case EQ_BV: return eq_bv_sorts(sorts);
-    case STRING: return string_sorts(sorts);
-    case SUBSTR: return check_substr_sorts(sorts);
-    case CHARAT: return check_charat_sorts(sorts);
-    case INDEXOF: return check_indexof_sorts(sorts);
-    case SELECT: return check_select_sorts(sorts);
-    case STORE: return check_store_sorts(sorts);
-    case QUANTIFIER: return check_quantifier_sorts(sorts);
-    case SELECTOR: return check_selector_sorts(sorts);
-    case TESTER: return check_tester_sorts(sorts);
-    case CONSTRUCTOR: return check_constructor_sorts(sorts);
+    case BOOL: return std::ranges::all_of(sorts, &AbsSort::is_boolean);
+    case ITE:
+      return sorts.size() == 3 && sorts[0]->is_boolean()
+             && sorts[1] == sorts[2];
+    case ARITH_EQUAL:
+      // the same sort, or Ints and Reals mixed
+      return all_equal(sorts)
+             || std::ranges::all_of(
+                 sorts, backend::has_kind(SortKind::INT, SortKind::REAL));
+    case APPLY:
+      // the function, then as many arguments as its domain has, matching it
+      return !sorts.empty() && sorts[0]->get_kind() == SortKind::FUNCTION
+             && std::ranges::equal(sorts[0]->get_domain_sorts(),
+                                   std::views::drop(sorts, 1));
+    case ARITHMETIC:
+      return std::ranges::all_of(
+          sorts, backend::has_kind(SortKind::INT, SortKind::REAL));
+    case INT:
+      return std::ranges::all_of(sorts, backend::has_kind(SortKind::INT));
+    case REAL:
+      return std::ranges::all_of(sorts, backend::has_kind(SortKind::REAL));
+    case BV: return std::ranges::all_of(sorts, backend::has_kind(SortKind::BV));
+    case EQ_BV:
+      return !sorts.empty() && sorts[0]->get_kind() == SortKind::BV
+             && all_equal(sorts);
+    case STRING:
+      return std::ranges::all_of(sorts, backend::has_kind(SortKind::STRING));
+    case SUBSTR:
+      return kinds_are(sorts,
+                       { SortKind::STRING, SortKind::INT, SortKind::INT });
+    case CHARAT: return kinds_are(sorts, { SortKind::STRING, SortKind::INT });
+    case INDEXOF:
+      return kinds_are(sorts,
+                       { SortKind::STRING, SortKind::STRING, SortKind::INT });
+    case SELECT:
+      return sorts.size() == 2 && sorts[0]->get_kind() == SortKind::ARRAY
+             && sorts[1] == sorts[0]->get_indexsort();
+    case STORE:
+      return sorts.size() == 3 && sorts[0]->get_kind() == SortKind::ARRAY
+             && sorts[1] == sorts[0]->get_indexsort()
+             && sorts[2] == sorts[0]->get_elemsort();
+    case QUANTIFIER:
+      // the bound variable, then a Bool body; unlike check_sortedness over
+      // terms, this cannot check that the first argument is a parameter
+      return sorts.size() == 2 && sorts[1]->is_boolean();
+    case SELECTOR:
+      // the selector, then the datatype term it reads
+      return kinds_are(sorts, { SortKind::SELECTOR, SortKind::DATATYPE });
+    case TESTER:
+      // the tester, then the datatype term it tests
+      return kinds_are(sorts, { SortKind::TESTER, SortKind::DATATYPE });
+    case CONSTRUCTOR:
+      // the constructor, then its arguments, which only the backend checks
+      return !sorts.empty() && sorts[0]->get_kind() == SortKind::CONSTRUCTOR;
   }
-  throw InternalException("check_sortedness got an out-of-range SortCheck");
+  throw InternalException("check_sorts got an out-of-range SortCheck");
 }
 
-Sort compute(SortComputation computation,
-             Op op,
-             const SolverPtr & solver,
-             const SortVec & sorts)
+Sort result_sort(SortComputation computation,
+                 Op op,
+                 const std::shared_ptr<const AbsSmtSolver> & solver,
+                 const SortVec & sorts)
 {
   using enum SortComputation;
   switch (computation)
   {
-    case BOOL: return bool_sort(op, solver, sorts);
-    case ITE: return ite_sort(op, solver, sorts);
-    case APPLY: return apply_sort(op, solver, sorts);
-    case ARITHMETIC: return arithmetic_sort(op, solver, sorts);
-    case SAME: return same_sort(op, solver, sorts);
-    case REAL: return real_sort(op, solver, sorts);
-    case INT: return int_sort(op, solver, sorts);
-    case CONCAT: return concat_sort(op, solver, sorts);
-    case EXTRACT: return extract_sort(op, solver, sorts);
-    case SINGLE_BIT: return single_bit_sort(op, solver, sorts);
-    case EXTEND: return extend_sort(op, solver, sorts);
-    case REPEAT: return repeat_sort(op, solver, sorts);
-    case INT_TO_BV: return int_to_bv_sort(op, solver, sorts);
-    case STRING: return string_sort(op, solver, sorts);
-    case SELECT: return select_sort(op, solver, sorts);
-    case STORE: return store_sort(op, solver, sorts);
-    case SELECTOR: return selector_sort(op, solver, sorts);
-    case CONSTRUCTOR: return constructor_sort(op, solver, sorts);
+    case BOOL: return solver->make_sort(SortKind::BOOL);
+    case ITE: return sorts[1];
+    case APPLY:
+      return first_sort_of_kind(op, sorts, SortKind::FUNCTION)
+          ->get_codomain_sort();
+    case ARITHMETIC:
+      // over an Int and a Real, every solver of both makes the term a Real
+      return std::ranges::any_of(sorts, backend::has_kind(SortKind::REAL))
+                 ? solver->make_sort(SortKind::REAL)
+                 : sorts[0];
+    case SAME: return sorts[0];
+    case REAL: return solver->make_sort(SortKind::REAL);
+    case INT: return solver->make_sort(SortKind::INT);
+    case CONCAT:
+      return solver->make_sort(
+          SortKind::BV,
+          result_width(op, sorts[0]->get_width(), sorts[1]->get_width()));
+    case EXTRACT:
+      return solver->make_sort(SortKind::BV,
+                               extract_width(op, sorts[0]->get_width()));
+    case SINGLE_BIT: return solver->make_sort(SortKind::BV, 1);
+    case EXTEND:
+    case REPEAT:
+      return solver->make_sort(
+          SortKind::BV, result_width(op, sorts[0]->get_width(), op.indices[0]));
+    case INT_TO_BV: return solver->make_sort(SortKind::BV, op.indices[0]);
+    case STRING: return solver->make_sort(SortKind::STRING);
+    case SELECT:
+      return first_sort_of_kind(op, sorts, SortKind::ARRAY)->get_elemsort();
+    case STORE: return first_sort_of_kind(op, sorts, SortKind::ARRAY);
+    case SELECTOR:
+    case CONSTRUCTOR: return sorts[0]->get_codomain_sort();
   }
-  throw InternalException("compute_sort got an out-of-range SortComputation");
+  throw InternalException("result_sort got an out-of-range SortComputation");
 }
 
 }  // namespace
@@ -691,10 +383,10 @@ bool Op::check_sortedness(const TermVec & terms) const
 {
   if (kind_ == Op::Forall || kind_ == Op::Exists)
   {
-    // special-case check terms for quantified ops
-    // will check that first term is a parameter
-    // this info is not available over sorts
-    return check_quantifier_terms(terms);
+    // A quantifier binds one parameter in a Boolean body. Whether the first
+    // argument is a parameter is not visible from the sorts.
+    return terms.size() == 2 && terms[0]->is_param()
+           && terms[1]->get_sort()->is_boolean();
   }
 
   SortVec sorts;
@@ -744,7 +436,7 @@ Sort Op::compute_sort(const std::shared_ptr<const AbsSmtSolver> & solver,
                     min_arity,
                     sorts.size()));
   }
-  return compute(
+  return result_sort(
       sort_info(kind_, "compute_sort").computation, *this, solver, sorts);
 }
 
