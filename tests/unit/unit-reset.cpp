@@ -16,7 +16,6 @@
 #include "smt-switch/result.h"
 #include "smt-switch/smt_defs.h"
 #include "smt-switch/solver.h"
-#include "smt-switch/solver_enums.h"
 #include "smt-switch/sort.h"
 #include "smt-switch/term.h"
 
@@ -140,24 +139,10 @@ TEST_P(UnitResetTests, FunctionNameReusedByNextSolver)
   EXPECT_EQ(s->make_term(Op::Select, f, x)->get_op(), Op::Select);
 }
 
-std::vector<SolverConfiguration> working_reset_configurations()
-{
-  std::vector<SolverConfiguration> result;
-  for (const SolverConfiguration & sc :
-       available_solver_configurations_with_generic())
-  {
-    // reset() times out on the generic solver
-    if (sc.solver_kind != solvers::GENERIC)
-    {
-      result.push_back(sc);
-    }
-  }
-  return result;
-}
-
+// reset() times out on the generic solver
 INSTANTIATE_TEST_SUITE_P(ParameterizedSolverUnitReset,
                          UnitResetTests,
-                         testing::ValuesIn(working_reset_configurations()));
+                         testing::ValuesIn(available_solver_configurations()));
 
 }  // namespace
 
