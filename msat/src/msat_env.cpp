@@ -104,14 +104,7 @@ std::string MsatEnv::get_instance_name(msat_type t) const
   auto it = uninterp_sort_info.find(msat_type_id(t));
   if (it == uninterp_sort_info.end())
   {
-    char * text = msat_type_repr(t);
-    if (!text)
-    {
-      throw SolverException("MathSAT failed to print a sort");
-    }
-    std::string res(text);
-    msat_free(text);
-    return res;
+    return type_repr(t);
   }
   return it->second.name;
 }
@@ -132,6 +125,18 @@ std::string MsatEnv::to_smtlib2_term(msat_term t) const
   if (!text)
   {
     throw SolverException("MathSAT failed to print a term");
+  }
+  std::string res(text);
+  msat_free(text);
+  return res;
+}
+
+std::string MsatEnv::type_repr(msat_type t)
+{
+  char * text = msat_type_repr(t);
+  if (!text)
+  {
+    throw SolverException("MathSAT failed to print a sort");
   }
   std::string res(text);
   msat_free(text);
