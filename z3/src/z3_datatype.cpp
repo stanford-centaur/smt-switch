@@ -8,6 +8,7 @@
  */
 #include "smt-switch/z3_datatype.h"
 
+#include <algorithm>
 #include <compare>
 #include <cstddef>
 #include <format>
@@ -25,16 +26,14 @@ namespace smt {
 
 namespace {
 
-// Orders sorts by id, with a null sort, which has no id, first
-bool sort_less(const z3::sort & lhs, const z3::sort & rhs)
+// What selectors are ordered by: the name, then the sort by id, with 0 for a
+// null sort, which has no id, so that it comes first: Z3 numbers sorts from
+// 2^31
+std::pair<const std::string &, unsigned> selector_key(
+    const std::pair<std::string, z3::sort> & selector)
 {
-  if (static_cast<Z3_sort>(lhs) == nullptr
-      || static_cast<Z3_sort>(rhs) == nullptr)
-  {
-    return static_cast<Z3_sort>(lhs) == nullptr
-           && static_cast<Z3_sort>(rhs) != nullptr;
-  }
-  return lhs.id() < rhs.id();
+  const auto & [name, sort] = selector;
+  return { name, static_cast<Z3_sort>(sort) == nullptr ? 0U : sort.id() };
 }
 
 }  // namespace
@@ -97,26 +96,8 @@ bool Z3DatatypeConstructorDecl::less(const DatatypeConstructorDecl & d) const
   {
     return constructorname < other->constructorname;
   }
-  // the selectors in order, each by name and then by sort
-  for (std::size_t i = 0; i < selectors.size() && i < other->selectors.size();
-       ++i)
-  {
-    const auto & [name, sort] = selectors[i];
-    const auto & [other_name, other_sort] = other->selectors[i];
-    if (name != other_name)
-    {
-      return name < other_name;
-    }
-    if (sort_less(sort, other_sort))
-    {
-      return true;
-    }
-    if (sort_less(other_sort, sort))
-    {
-      return false;
-    }
-  }
-  return selectors.size() < other->selectors.size();
+  return std::ranges::lexicographical_compare(
+      selectors, other->selectors, {}, selector_key, selector_key);
 }
 
 Z3Datatype::Z3Datatype(const std::shared_ptr<Z3Context> & ctx, z3::sort s)
