@@ -18,6 +18,7 @@
 #include "smt-switch/datatype.h"
 #include "smt-switch/exceptions.h"
 #include "smt-switch/smt_defs.h"
+#include "smt-switch/solver_utils.h"
 #include "smt-switch/text_utils.h"
 
 namespace smt {
@@ -164,7 +165,8 @@ std::string AbsSort::to_string() const
     {
       return get_codomain_sort()->to_string();
     }
-    return std::format("(-> {} {})", join(domain, " "), get_codomain_sort());
+    return std::format(
+        "(-> {} {})", backend::join(domain, " "), get_codomain_sort());
   }
   else if (sk == SortKind::UNINTERPRETED)
   {
@@ -176,7 +178,7 @@ std::string AbsSort::to_string() const
     }
     return std::format("({} {})",
                        smtlib::quote_symbol(get_uninterpreted_name()),
-                       join(param_sorts, " "));
+                       backend::join(param_sorts, " "));
   }
   else if (sk == SortKind::UNINTERPRETED_CONS)
   {

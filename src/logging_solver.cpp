@@ -83,8 +83,8 @@ Sort LoggingSolver::make_sort(SortKind sk, const SortVec & sorts) const
   {
     return std::make_shared<ArrayLoggingSort>(sort, sorts[0], sorts[1]);
   }
-  throw IncorrectUsageException(
-      std::format("Can't make sort from {} ({})", sk, join(sorts, " ")));
+  throw IncorrectUsageException(std::format(
+      "Can't make sort from {} ({})", sk, backend::join(sorts, " ")));
 }
 
 Sort LoggingSolver::make_sort(const Sort & sort_con,

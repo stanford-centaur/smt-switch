@@ -8,7 +8,6 @@
 #include "smt-switch/text_utils.h"
 
 #include <algorithm>
-#include <cstddef>
 #include <cstdint>
 #include <format>
 #include <functional>
@@ -28,6 +27,7 @@
 #include "smt-switch/exceptions.h"
 #include "smt-switch/ops.h"
 #include "smt-switch/smt_defs.h"
+#include "smt-switch/solver_utils.h"
 #include "smt-switch/sort.h"
 #include "smt-switch/term.h"
 #include "smt-switch/term_visitor.h"
@@ -207,7 +207,8 @@ class SortRenamer
       return std::format(
           "({} {})",
           (*this)(s->get_uninterpreted_constructor()),
-          join(s->get_uninterpreted_param_sorts(), " ", std::cref(*this)));
+          backend::join(
+              s->get_uninterpreted_param_sorts(), " ", std::cref(*this)));
     }
     return s->to_string();
   }
@@ -259,40 +260,7 @@ class DeclarationsVisitor : public TermVisitor<Declarations>
   }
 };
 
-// Joins the elements with a separator, each written by text or, where text
-// is empty, as it prints
-template <class T>
-std::string join_text(const std::vector<T> & elements,
-                      std::string_view separator,
-                      const std::function<std::string(const T &)> & text)
-{
-  std::string res;
-  for (std::size_t i = 0; i < elements.size(); ++i)
-  {
-    if (i > 0)
-    {
-      res += separator;
-    }
-    res += get_text(elements[i], text);
-  }
-  return res;
-}
-
 }  // namespace
-
-std::string join(const SortVec & sorts,
-                 std::string_view separator,
-                 const std::function<std::string(const Sort &)> & text)
-{
-  return join_text(sorts, separator, text);
-}
-
-std::string join(const TermVec & terms,
-                 std::string_view separator,
-                 const std::function<std::string(const Term &)> & text)
-{
-  return join_text(terms, separator, text);
-}
 
 namespace smtlib {
 
@@ -348,7 +316,7 @@ std::string application(
     }
     return res + ")";
   }
-  std::string args = join(children, " ", term_text);
+  std::string args = backend::join(children, " ", term_text);
   if (op.is_apply())
   {
     return '(' + args + ')';
@@ -404,7 +372,7 @@ std::string declare_fun(
   std::string domain;
   if (sort->get_kind() == SortKind::FUNCTION)
   {
-    domain = join(sort->get_domain_sorts(), " ", sort_text);
+    domain = backend::join(sort->get_domain_sorts(), " ", sort_text);
     sort = sort->get_codomain_sort();
   }
   return std::format("({} {} ({}) {})",

@@ -77,7 +77,7 @@ std::string GenericSort::compute_string() const
     {
       return std::format("({} {})",
                          smtlib::quote_symbol(get_uninterpreted_name()),
-                         join(get_uninterpreted_param_sorts(), " "));
+                         backend::join(get_uninterpreted_param_sorts(), " "));
     }
   }
   else if (get_kind() == SortKind::DATATYPE)
