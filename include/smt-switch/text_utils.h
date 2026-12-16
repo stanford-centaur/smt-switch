@@ -1,6 +1,6 @@
 /*!
  * \file text_utils.h
- * \brief Helpers for joining text and for writing and reading SMT-LIB text
+ * \brief Helpers for plain text and for writing and reading SMT-LIB text
  * \author Áron Ricardo Perez-Lopez
  * \date 2026
  * \copyright See the LICENSE file in the top-level source directory.
@@ -179,5 +179,16 @@ void benchmark(std::ostream & out,
 bool is_logic(const std::string & name);
 
 }  // namespace smt::smtlib
+
+namespace smt::backend {
+
+/** Removes white space (spaces, tabs, newlines and carriage returns) from
+ *  both ends of a text
+ *  @param s the text
+ *  @return s without leading or trailing white space
+ */
+std::string trim(std::string_view s);
+
+}  // namespace smt::backend
 
 #endif  // SMT_SWITCH_TEXT_UTILS_H

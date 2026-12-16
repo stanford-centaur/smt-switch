@@ -248,22 +248,6 @@ std::size_t response_length(const std::string & buf)
   return sexpr_end(buf, i);
 }
 
-// from: https://stackoverflow.com/a/36000453/1364765
-std::string & trim(std::string & str)
-{
-  // right trim
-  while (str.length() > 0
-         && (str[str.length() - 1] == ' ' || str[str.length() - 1] == '\t'
-             || str[str.length() - 1] == '\n'))
-    str.erase(str.length() - 1, 1);
-
-  // left trim
-  while (str.length() > 0
-         && (str[0] == ' ' || str[0] == '\t' || str[0] == '\n'))
-    str.erase(0, 1);
-  return str;
-}
-
 /** Throws unless a value of sort kind sk can be made from a number */
 void check_value_sort_kind(SortKind sk)
 {
@@ -677,8 +661,7 @@ std::string GenericSolver::exchange(const std::string & cmd) const
 {
   // send the cmd string, with a newline to simulate an "enter" hit
   write_internal(cmd + "\n");
-  std::string result = read_internal(cmd);
-  return trim(result);
+  return backend::trim(read_internal(cmd));
 }
 
 std::string GenericSolver::send_command(const std::string & cmd) const
@@ -1779,15 +1762,14 @@ std::string GenericSolver::strip_value_from_result(std::string result) const
   // |quoted|, and <value> is any term, such as (- 5) or (_ bv5 4). Solvers
   // differ in the spacing between the parentheses.
   const std::string unexpected = "Unexpected get-value response: " + result;
-  std::string inner = trim(result);
+  std::string inner = backend::trim(result);
   for (int depth = 0; depth < 2; depth++)
   {
     if (inner.size() < 2 || inner.front() != '(' || inner.back() != ')')
     {
       throw SolverException(unexpected);
     }
-    inner = inner.substr(1, inner.size() - 2);
-    trim(inner);
+    inner = backend::trim(inner.substr(1, inner.size() - 2));
   }
 
   // the term asked about, which get-value echoes back, is one
@@ -1802,8 +1784,7 @@ std::string GenericSolver::strip_value_from_result(std::string result) const
     throw SolverException(unexpected);
   }
 
-  std::string value = inner.substr(end_of_name);
-  trim(value);
+  std::string value = backend::trim(inner.substr(end_of_name));
   if (value.empty())
   {
     throw SolverException(unexpected);
@@ -1835,7 +1816,7 @@ UnorderedTermSet GenericSolver::get_assumptions_from_string(
 {
   // the result from the solver is a list of Boolean literals, each a
   // symbol or its negation
-  const auto literal_list = split_sexpr(trim(result));
+  const auto literal_list = split_sexpr(backend::trim(result));
   if (!literal_list)
   {
     throw SolverException("Unexpected get-unsat-assumptions response: "
