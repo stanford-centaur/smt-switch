@@ -566,12 +566,6 @@ class EliminateBooleanConstants : public IdentityWalker
 
     return VisitResult::Continue;
   }
-  Term acc_cache(Term term)
-  {
-    Term ne;
-    query_cache(term, ne);
-    return ne;
-  }
 
  private:
   Term true_term_;
@@ -657,9 +651,8 @@ bool is_cnf(Term formula)
 
 Term convert(Term formula, SmtSolver s)
 {
-  EliminateBooleanConstants elim(s);
-  elim.visit(formula);  // removing "true" and "false" present in formula
-  formula = elim.acc_cache(formula);
+  // Removing "true" and "false" present in formula
+  formula = EliminateBooleanConstants(s).visit(formula);
 
   if (formula->is_symbolic_const())
   {
