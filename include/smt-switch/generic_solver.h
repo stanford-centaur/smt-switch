@@ -248,8 +248,6 @@ class GenericSolver : public AbsSmtSolver
   std::shared_ptr<GenericTerm> value_from_string(const std::string & value,
                                                  const Sort & sort) const;
 
-  // start the binary and set the options every command relies on
-  void start_solver();
   // start the binary and connect to it by pipes, setting nothing
   void launch_binary() const;
   // close the connection to the binary
