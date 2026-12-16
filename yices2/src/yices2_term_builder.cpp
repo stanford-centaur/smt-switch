@@ -34,28 +34,11 @@ namespace smt {
 
 namespace {
 
-term_t ext_yices_select(term_t arr, term_t idx)
-{
-  term_t selection = yices_application1(arr, idx);
-  return selection;
-}
-
-term_t ext_yices_store(term_t arr, term_t idx, term_t nu)
-{
-  term_t updated = yices_update1(arr, idx, nu);
-  return updated;
-}
-
 term_t ext_yices_bvcomp(term_t t0, term_t t1)
 {
   // ite(t0 == t1, #b1, #b0)
   return yices_ite(
       yices_eq(t0, t1), yices_bvconst_int64(1, 1), yices_bvconst_int64(1, 0));
-}
-
-term_t ext_yices_bvxor3(term_t t0, term_t t1, term_t t2)
-{
-  return yices_bvxor3(t0, t1, t2);
 }
 
 /** The smt-switch term of res
@@ -285,7 +268,7 @@ term_t binary_term(const Op & op, term_t a, term_t b)
     case BVSle: return yices_bvsle_atom(a, b);
     case BVSgt: return yices_bvsgt_atom(a, b);
     case BVSge: return yices_bvsge_atom(a, b);
-    case Select: return ext_yices_select(a, b);
+    case Select: return yices_application1(a, b);
     default: backend::throw_unsupported(op, 2);
   }
 }
@@ -323,8 +306,8 @@ Term variadic_term(const Op & op, std::vector<term_t> & args)
       res = n == 3 ? yices_bvor3(args[0], args[1], args[2]) : yices_bvor(n, a);
       break;
     case BVXor:
-      res = n == 3 ? ext_yices_bvxor3(args[0], args[1], args[2])
-                   : yices_bvxor(n, a);
+      res =
+          n == 3 ? yices_bvxor3(args[0], args[1], args[2]) : yices_bvxor(n, a);
       break;
     case BVAdd: res = yices_bvsum(n, a); break;
     case BVMul: res = yices_bvproduct(n, a); break;
@@ -710,7 +693,7 @@ Term Yices2TermBuilder::make_term(Op op, const TermVec & terms) const
   }
   else if (size == 3 && op.kind() == Op::Store)
   {
-    res = ext_yices_store(yterms[0], yterms[1], yterms[2]);
+    res = yices_update1(yterms[0], yterms[1], yterms[2]);
   }
   else
   {
