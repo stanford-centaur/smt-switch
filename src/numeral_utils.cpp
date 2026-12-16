@@ -26,21 +26,11 @@
 #include "smt-switch/sort.h"
 #include "smt-switch/term.h"
 #include "smt-switch/term_builder.h"
+#include "smt-switch/text_utils.h"
 
 namespace smt {
 
 namespace {
-
-std::string trim_spaces(const std::string & s)
-{
-  const std::string::size_type begin = s.find_first_not_of(" \t\n\r");
-  if (begin == std::string::npos)
-  {
-    return "";
-  }
-  const std::string::size_type end = s.find_last_not_of(" \t\n\r");
-  return s.substr(begin, end - begin + 1);
-}
 
 /* std::isdigit for a char, which std::all_of cannot take directly */
 bool is_decimal_digit(char c)
@@ -55,12 +45,12 @@ void parse_smtlib_int(const std::string & s,
                       bool & negative,
                       std::uint64_t & magnitude)
 {
-  std::string text = trim_spaces(s);
+  std::string text = backend::trim(s);
   negative = false;
   if (text.size() > 2 && text.starts_with("(-") && text.ends_with(')'))
   {
     negative = true;
-    text = trim_spaces(text.substr(2, text.size() - 3));
+    text = backend::trim(text.substr(2, text.size() - 3));
   }
   else if (text.starts_with('-'))
   {
@@ -595,7 +585,7 @@ std::int64_t int_to_int64(const std::string & s)
 
 std::string bv_to_bits(const std::string & s)
 {
-  const std::string text = trim_spaces(s);
+  const std::string text = backend::trim(s);
   std::string bits;
   // a binary or hexadecimal literal has at least one digit
   if (text.size() > 2 && text.starts_with("#b"))
@@ -627,7 +617,7 @@ std::string bv_to_bits(const std::string & s)
     const std::string::size_type space = body.find(' ');
     std::uint64_t width = 0;
     if (space == std::string::npos
-        || !backend::decimal_to_uint64(trim_spaces(body.substr(space + 1)),
+        || !backend::decimal_to_uint64(backend::trim(body.substr(space + 1)),
                                        width))
     {
       throw not_a_bv_value(s);

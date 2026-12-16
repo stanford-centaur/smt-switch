@@ -574,4 +574,16 @@ bool is_logic(const std::string & name)
 
 }  // namespace smtlib
 
+std::string backend::trim(std::string_view s)
+{
+  constexpr std::string_view white_space = " \t\n\r";
+  const std::string_view::size_type begin = s.find_first_not_of(white_space);
+  if (begin == std::string_view::npos)
+  {
+    return "";
+  }
+  const std::string_view::size_type end = s.find_last_not_of(white_space);
+  return std::string(s.substr(begin, end - begin + 1));
+}
+
 }  // namespace smt
