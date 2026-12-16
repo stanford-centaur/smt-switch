@@ -124,27 +124,6 @@ Z3_ast ext_Z3_mk_real_div(Z3_context c, Z3_ast t1, Z3_ast t2)
   return result;
 }
 
-/** Refuses op applied to num_args arguments, which this backend has no Z3
- *  call for
- *  @throws IncorrectUsageException where SMT-LIB does not allow that many
- *          arguments
- *  @throws NotImplementedException otherwise
- */
-[[noreturn]] void throw_unsupported(const Op & op, std::size_t num_args)
-{
-  const auto arity = op.arity();
-  if (num_args < arity.first || num_args > arity.second)
-  {
-    throw IncorrectUsageException(
-        std::format("Can't apply {} to {} {}",
-                    op,
-                    num_args,
-                    num_args == 1 ? "term" : "terms"));
-  }
-  throw NotImplementedException(
-      std::format("Z3 does not support the operator {}", op));
-}
-
 /** The term of op applied to one argument
  *  @throws as throw_unsupported where this backend has no such op
  */
@@ -196,7 +175,7 @@ Z3_ast unary_term(Z3_context c, const Op & op, Z3_ast a)
                     backend::narrow<int>(op.indices[0], "a divisible index"),
                     Z3_mk_int_sort(c)),
           a);
-    default: throw_unsupported(op, 1);
+    default: backend::throw_unsupported(op, 1);
   }
 }
 
@@ -254,7 +233,7 @@ Z3_ast binary_term(Z3_context c, const Op & op, Z3_ast a, Z3_ast b)
     case BVSgt: return Z3_mk_bvsgt(c, a, b);
     case BVSge: return Z3_mk_bvsge(c, a, b);
     case Select: return Z3_mk_select(c, a, b);
-    default: throw_unsupported(op, 2);
+    default: backend::throw_unsupported(op, 2);
   }
 }
 

@@ -133,26 +133,6 @@ std::uint32_t pow_exponent(term_t term)
   return res;
 }
 
-/** Refuses op applied to num_args arguments, which Yices2 has no operator for
- *  @throws IncorrectUsageException where SMT-LIB does not allow that many
- *          arguments
- *  @throws NotImplementedException otherwise
- */
-[[noreturn]] void throw_unsupported(const Op & op, std::size_t num_args)
-{
-  const auto arity = op.arity();
-  if (num_args < arity.first || num_args > arity.second)
-  {
-    throw IncorrectUsageException(
-        std::format("Can't apply {} to {} {}",
-                    op,
-                    num_args,
-                    num_args == 1 ? "term" : "terms"));
-  }
-  throw NotImplementedException(
-      std::format("Yices2 does not support the operator {}", op));
-}
-
 /** The term of op applied to one argument
  *  @throws as throw_unsupported where Yices2 has no such op
  */
@@ -248,7 +228,7 @@ term_t unary_term(const Op & op, term_t a)
       mpq_clear(value);
       return res;
     }
-    default: throw_unsupported(op, 1);
+    default: backend::throw_unsupported(op, 1);
   }
 }
 
@@ -306,7 +286,7 @@ term_t binary_term(const Op & op, term_t a, term_t b)
     case BVSgt: return yices_bvsgt_atom(a, b);
     case BVSge: return yices_bvsge_atom(a, b);
     case Select: return ext_yices_select(a, b);
-    default: throw_unsupported(op, 2);
+    default: backend::throw_unsupported(op, 2);
   }
 }
 

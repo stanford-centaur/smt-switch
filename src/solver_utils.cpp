@@ -14,6 +14,7 @@
 #include <format>
 #include <iterator>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "smt-switch/datatype.h"
@@ -50,6 +51,21 @@ std::uint32_t narrow_levels(std::uint64_t levels)
 std::uint32_t narrow_num_args(std::size_t num_args)
 {
   return narrow<std::uint32_t>(num_args, "a number of arguments");
+}
+
+void throw_unsupported(const Op & op, std::size_t num_args)
+{
+  const auto [min_args, max_args] = op.arity();
+  if (num_args < min_args || num_args > max_args)
+  {
+    throw IncorrectUsageException(
+        std::format("Can't apply {} to {} {}",
+                    op,
+                    num_args,
+                    num_args == 1 ? "term" : "terms"));
+  }
+  throw NotImplementedException(
+      std::format("This solver does not support the operator {}", op));
 }
 
 void throw_bad_pointer(const Term & p)
