@@ -60,9 +60,6 @@ class GenericDatatypeConstructorDecl : public AbsDatatypeConstructorDecl
   std::vector<SelectorComponents> selector_vector = {};
   std::string cons_name;
   DatatypeDecl dt_decl = nullptr;
-  // Setter for the dt_decl member. Only to be used when a constructor
-  // is added to a datatype. datatype_decl: The DatatypeDecl of the datatype.
-  void update_stored_dt(const DatatypeDecl & datatype_decl);
   friend class GenericSolver;
   friend class GenericDatatype;
 };

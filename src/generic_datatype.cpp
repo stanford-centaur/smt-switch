@@ -117,12 +117,6 @@ std::string GenericDatatypeConstructorDecl::get_dt_name() const
   return dt_decl->get_name();
 }
 
-void GenericDatatypeConstructorDecl::update_stored_dt(
-    const DatatypeDecl & datatype_decl)
-{
-  dt_decl = datatype_decl;
-}
-
 GenericDatatype::GenericDatatype(const DatatypeDecl & dt_declaration)
     : dt_decl(dt_declaration)
 {
@@ -212,7 +206,7 @@ void GenericDatatype::add_constructor(
   std::shared_ptr<GenericDatatypeConstructorDecl> gdt_cons =
       backend::pointer_cast<GenericDatatypeConstructorDecl>(dt_cons_decl);
   // Links the constructor to the datatype_decl of the datatype
-  gdt_cons->update_stored_dt(dt_decl);
+  gdt_cons->dt_decl = dt_decl;
   // Links the datatype to the new constructor
   cons_decl_vector.push_back(dt_cons_decl);
 }
