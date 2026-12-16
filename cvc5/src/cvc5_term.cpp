@@ -204,9 +204,6 @@ std::uint64_t op_index(cvc5::Op op, std::size_t i)
   return index.getUInt64Value();
 }
 
-// struct for hashing
-std::hash<cvc5::Term> termhash;
-
 /** The operator of the applications of kind
  *  @throws NotImplementedException for a kind that no operator stands for
  */
@@ -283,7 +280,7 @@ Cvc5Term::Cvc5Term(cvc5::TermManager & tm,
 {
 }
 
-std::size_t Cvc5Term::hash() const { return termhash(term); }
+std::size_t Cvc5Term::hash() const { return std::hash<cvc5::Term>{}(term); }
 
 std::size_t Cvc5Term::get_id() const { return term.getId(); }
 
