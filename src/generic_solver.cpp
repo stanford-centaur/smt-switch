@@ -321,10 +321,12 @@ GenericSolver::GenericSolver(std::string solver_path,
     throw IncorrectUsageException(msg);
   }
   read_buf.resize(buffer_size);
-  // start the process with the solver binary
+  // Start the binary and set the options every command relies on.
   try
   {
-    start_solver();
+    launch_binary();
+    set_opt("print-success", "true");
+    set_opt("global-declarations", "true");
   }
   catch (...)
   {
@@ -333,13 +335,6 @@ GenericSolver::GenericSolver(std::string solver_path,
     close_solver();
     throw;
   }
-}
-
-void GenericSolver::start_solver()
-{
-  launch_binary();
-  set_opt("print-success", "true");
-  set_opt("global-declarations", "true");
 }
 
 void GenericSolver::launch_binary() const
