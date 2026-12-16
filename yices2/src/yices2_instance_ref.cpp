@@ -172,9 +172,8 @@ term_t Yices2InstanceRef::get_index_variable(type_t index_type)
   return variable;
 }
 
-void Yices2InstanceRef::throw_error()
+std::string Yices2InstanceRef::get_error_message()
 {
-  error_code_t code = yices_error_code();
   char * reason = yices_error_string();
   std::string msg(reason);
   yices_free_string(reason);
@@ -184,6 +183,13 @@ void Yices2InstanceRef::throw_error()
   {
     msg.pop_back();
   }
+  return msg;
+}
+
+void Yices2InstanceRef::throw_error()
+{
+  error_code_t code = yices_error_code();
+  const std::string msg = get_error_message();
   // Yices reports most refusals under codes of their own, so only those
   // that are not the caller's mistake are listed.
   switch (code)
