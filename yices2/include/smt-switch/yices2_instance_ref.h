@@ -76,6 +76,11 @@ class Yices2InstanceRef
    */
   static term_t get_index_variable(type_t index_type);
 
+  /** Yices' description of its last error, which this clears so that later
+   *  calls do not report it again
+   */
+  static std::string get_error_message();
+
   /** Throws the smt-switch exception for Yices' last error, chosen by its
    *  error code, and clears the error
    */

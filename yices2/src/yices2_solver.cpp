@@ -9,6 +9,7 @@
  */
 #include "smt-switch/yices2_solver.h"
 
+#include <gmp.h>  // IWYU pragma: keep (required by yices.h)
 #include <sys/time.h>
 #include <sys/types.h>
 #include <yices.h>
@@ -44,23 +45,6 @@ namespace smt {
 using namespace std::chrono_literals;
 
 namespace {
-
-/** Yices' description of its last error, freeing the string it returns and
- *  clearing the error, which later calls would otherwise report again
- */
-std::string get_yices2_error()
-{
-  char * reason = yices_error_string();
-  std::string msg(reason);
-  yices_free_string(reason);
-  yices_clear_error();
-  // Yices2 ends a few of its error messages with a newline.
-  if (msg.ends_with('\n'))
-  {
-    msg.pop_back();
-  }
-  return msg;
-}
 
 // Shared with yices2_timelimit_handler, which runs on a signal. The context is
 // the one check the process's single SIGALRM timer is set for, claimed with a
@@ -258,8 +242,10 @@ std::string Yices2Solver::yices_logic(const std::string & logic)
     {
       return yices_logic("QF_NIA");
     }
-    throw NotImplementedException(std::format(
-        "Yices2 cannot use logic {}: {}", logic, get_yices2_error()));
+    throw NotImplementedException(
+        std::format("Yices2 cannot use logic {}: {}",
+                    logic,
+                    Yices2InstanceRef::get_error_message()));
   }
   yices_free_context(scratch_ctx);
   return logic;
@@ -286,7 +272,7 @@ std::shared_ptr<context_t> Yices2Solver::get_context()
     {
       throw IncorrectUsageException(
           "Yices2 cannot create a context with the logic and options set: "
-          + get_yices2_error());
+          + Yices2InstanceRef::get_error_message());
     }
     ctx = std::shared_ptr<context_t>(c, ContextDeleter());
   }
@@ -465,7 +451,7 @@ Term Yices2Solver::get_value(const Term & t) const
       // the model declines some terms, one containing a lambda among them,
       // and a term built from NULL_TERM only fails later and further away;
       // the error is read before printing the term, which calls Yices too
-      const std::string error = get_yices2_error();
+      const std::string error = Yices2InstanceRef::get_error_message();
       throw NotImplementedException(
           std::format("Yices2 cannot evaluate {} in a model: {}",
                       yterm->to_string(),
