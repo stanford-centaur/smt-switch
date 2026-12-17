@@ -11,9 +11,9 @@
 #include <cstddef>
 #include <format>
 #include <iterator>
-#include <map>
 #include <memory>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 #include "smt-switch/exceptions.h"
@@ -105,12 +105,9 @@ void to_dimacs(const Term & cnf, std::ostringstream & y)
     clauses.push_back(after_or_elimination);
   }
 
-  std::map<Term, int> ma;  // This map will create a mapping from symbols to
-                           // distinct contiguous integer values.
-  int ptr = 0;             // pointer to store the next integer used in mapping
+  // the DIMACS variable of each symbol: 1, 2, ... in the order they appear
+  std::unordered_map<Term, std::size_t> ids;
 
-  // iterating within each clause and mapping every distinct symbol to a
-  // natural number
   for (auto u : clauses)
   {
     for (auto uu : u)
@@ -120,26 +117,17 @@ void to_dimacs(const Term & cnf, std::ostringstream & y)
       }
       else if (uu->is_symbolic_const())
       {  // A positive literal
-        if (!ma.contains(uu))
-        {  // Checking if symbol is absent in the mapping done till now
-          ptr++;
-          ma[uu] = ptr;
-        }
+        ids.try_emplace(uu, ids.size() + 1);
       }
       else
       {  // A negative literal
-        Term t = (*(uu->begin()));
-        if (!ma.contains(t))
-        {
-          ptr++;
-          ma[t] = ptr;
-        }
+        ids.try_emplace(*uu->begin(), ids.size() + 1);
       }
     }
   }
   // printing the output in DIMACS format
   y << "p cnf ";
-  y << ptr;  // number of distinct symbols
+  y << ids.size();  // number of distinct symbols
   y << " ";
 
   std::size_t sz = clauses.size();
@@ -159,13 +147,12 @@ void to_dimacs(const Term & cnf, std::ostringstream & y)
       }
       else if (uu->is_symbolic_const())
       {
-        y << (ma[uu]);  // Positive number for a positive literal
+        y << ids.at(uu);  // Positive number for a positive literal
         y << " ";
       }
       else
       {
-        Term t = (*(uu->begin()));
-        y << ((-(ma[t])));  // Negative number for a negative literal
+        y << '-' << ids.at(*uu->begin());  // Negative for a negative literal
         y << " ";
       }
     }
