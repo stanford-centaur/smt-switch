@@ -1,6 +1,6 @@
 macro(switch_add_unit_test name)
   add_executable(${name} "${PROJECT_SOURCE_DIR}/tests/unit/${name}.cpp")
-  target_link_libraries(${name} PRIVATE available-solvers)
+  target_link_libraries(${name} PRIVATE testing-utils)
   target_link_libraries(${name} PRIVATE GTest::gtest_main)
   add_test(NAME ${name}_test COMMAND ${name})
 endmacro()
@@ -44,5 +44,3 @@ set_target_properties(unit-formatters PROPERTIES CXX_STANDARD 20)
 
 target_link_libraries(unit-foreign-objects PRIVATE GTest::gmock)
 target_link_libraries(unit-sort PRIVATE GTest::gmock)
-target_link_libraries(unit-termiter PRIVATE term-utils)
-target_link_libraries(unit-util PRIVATE term-utils)
