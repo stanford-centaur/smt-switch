@@ -10,9 +10,9 @@
 #include <gtest/gtest.h>
 
 #include <cstddef>
-#include <map>
 #include <memory>
 #include <string>
+#include <unordered_map>
 #include <unordered_set>
 #include <utility>
 #include <vector>
@@ -245,9 +245,9 @@ TEST_P(DatatypeTest, NamesReachEveryComponent)
   s->add_constructor(treedecl, nodedecl);
   Sort treesort = s->make_sort(treedecl);
 
-  std::map<std::string, Sort> declared{ { "flag", boolsort },
-                                        { "value", intsort },
-                                        { "child", treesort } };
+  std::unordered_map<std::string, Sort> declared{ { "flag", boolsort },
+                                                  { "value", intsort },
+                                                  { "child", treesort } };
   Datatype dt = treesort->get_datatype();
   EXPECT_THAT(dt->get_constructor_names(), ElementsAre("leaf", "node"));
   EXPECT_THAT(dt->get_selector_names("node"),
