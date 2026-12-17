@@ -56,7 +56,6 @@ class GenericTerm : public AbsTerm
   bool is_symbol() const override;
   bool is_param() const override;
   bool is_symbolic_const() const override;
-  TermVec get_children() const;
 
  protected:
   std::size_t get_num_children() const override;

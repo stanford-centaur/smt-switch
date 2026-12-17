@@ -135,9 +135,8 @@ TEST_P(UnitQuantifierIterTests, BoundParamName)
   Term x = s->make_param("x y", bvsort);
   Term y = s->make_symbol("y", bvsort);
   Term forall = s->make_term(Op::Forall, x, s->make_term(Op::BVUlt, x, y));
-  TermVec children(forall->begin(), forall->end());
-  ASSERT_FALSE(children.empty());
-  EXPECT_EQ(children.front()->get_param_name(), "x y");
+  ASSERT_NE(forall->begin(), forall->end());
+  EXPECT_EQ((*forall->begin())->get_param_name(), "x y");
 }
 
 TEST_P(UnitQuantifierIterTests, ParamAsChild)
@@ -145,7 +144,7 @@ TEST_P(UnitQuantifierIterTests, ParamAsChild)
   Term x = s->make_param("x", bvsort);
   Term y = s->make_symbol("y", bvsort);
   Term ult = s->make_term(Op::BVUlt, x, y);
-  TermVec children(ult->begin(), ult->end());
+  const TermVec children = ult->get_children();
   ASSERT_EQ(children.size(), 2);
   EXPECT_EQ(children[0], x);
   EXPECT_TRUE(children[0]->is_param());

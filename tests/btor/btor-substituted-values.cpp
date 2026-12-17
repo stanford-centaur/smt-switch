@@ -68,13 +68,12 @@ TEST(BtorSubstitutedValues, Children)
   Term x = s->make_symbol("x", bvsort4);
   Term y = s->make_symbol("y", bvsort4);
   Term sum = s->make_term(Op::BVAdd, x, y);
-  EXPECT_EQ(TermVec(sum->begin(), sum->end()), (TermVec{ x, y }));
+  EXPECT_EQ(sum->get_children(), (TermVec{ x, y }));
 
   s->assert_formula(s->make_term(Op::Equal, x, s->make_term(1, bvsort4)));
   ASSERT_TRUE(s->check_sat().is_sat());
   EXPECT_EQ(sum->get_op(), Op::BVAdd);
-  EXPECT_EQ(TermVec(sum->begin(), sum->end()),
-            (TermVec{ y, s->make_term(1, bvsort4) }));
+  EXPECT_EQ(sum->get_children(), (TermVec{ y, s->make_term(1, bvsort4) }));
 
   s->assert_formula(s->make_term(Op::Equal, y, s->make_term(2, bvsort4)));
   ASSERT_TRUE(s->check_sat().is_sat());

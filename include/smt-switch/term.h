@@ -122,6 +122,10 @@ class AbsTerm : public internal::SharedBase<AbsTerm>
    *  ends iteration through Term's children
    */
   TermIter end() const;
+  /** The children that begin() and end() iterate over, copied into a vector;
+   *  to only go through them, iterate over the term instead
+   */
+  TermVec get_children() const;
 
   // Queries of this term and its subterms
 

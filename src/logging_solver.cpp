@@ -570,7 +570,7 @@ Term LoggingSolver::wrap_value(const Term & wrapped_val,
   else
   {
     // the constructor comes first, then its arguments in selector order
-    TermVec wrapped_children(wrapped_val->begin(), wrapped_val->end());
+    const TermVec wrapped_children = wrapped_val->get_children();
     std::string cons = wrapped_children[0]->get_constructor_name();
     Datatype dt = sort->get_datatype();
     std::vector<std::string> selectors = dt->get_selector_names(cons);

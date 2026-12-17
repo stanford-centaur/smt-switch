@@ -92,7 +92,7 @@ class IndicatorTreeWalker : public TreeWalker
     bool path_fits = true;
     for (int child_no : path)
     {
-      TermVec children(at_path->begin(), at_path->end());
+      const TermVec children = at_path->get_children();
       if (child_no < 0 || static_cast<std::size_t>(child_no) >= children.size())
       {
         path_fits = false;

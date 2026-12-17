@@ -122,6 +122,8 @@ TermIter AbsTerm::end() const
   return TermIter(shared_from_this(), size, size);
 }
 
+TermVec AbsTerm::get_children() const { return TermVec(begin(), end()); }
+
 /* TermIter implementation */
 TermIter::TermIter(std::shared_ptr<const AbsTerm> t,
                    std::size_t p,

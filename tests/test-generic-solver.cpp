@@ -865,7 +865,7 @@ TEST_P(GenericSolverIntQuantifierTests, MultipleBinders)
 
   // made as forall x . forall y . x > y
   EXPECT_EQ(forall_xy->get_op(), Op::Forall);
-  TermVec children(forall_xy->begin(), forall_xy->end());
+  const TermVec children = forall_xy->get_children();
   ASSERT_EQ(children.size(), 2);
   EXPECT_EQ(children[0], x);
   EXPECT_EQ(children[1]->get_op(), Op::Forall);

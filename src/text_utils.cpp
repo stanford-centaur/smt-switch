@@ -220,7 +220,7 @@ class SortRenamer
     {
       return smtlib::application(
           op,
-          TermVec(t->begin(), t->end()),
+          t->get_children(),
           [this](const Term & child) { return (*this)(child); },
           [this](const Sort & sort) { return (*this)(sort); });
     }

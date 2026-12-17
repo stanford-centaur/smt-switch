@@ -8,6 +8,7 @@
  */
 #include <gtest/gtest.h>
 
+#include <memory>
 #include <string>
 
 #include "smt-switch/boolector_factory.h"
@@ -64,9 +65,7 @@ TEST(BtorNegation, InversionFromSubstitution)
   ASSERT_TRUE(s->check_sat().is_sat());
 
   EXPECT_EQ(bvxor->get_op(), Op::BVNot);
-  TermVec children(bvxor->begin(), bvxor->end());
-  ASSERT_EQ(children.size(), 1);
-  EXPECT_EQ(children[0], y);
+  EXPECT_EQ(bvxor->get_children(), TermVec{ y });
   EXPECT_EQ(bvxor->to_string(), "(bvnot y)");
   EXPECT_NE(bvxnor->get_op(), Op::BVNot);
   EXPECT_EQ(bvxnor->to_string(), "y");
