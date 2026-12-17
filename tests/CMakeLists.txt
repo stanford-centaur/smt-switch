@@ -160,6 +160,7 @@ add_library(
   testing-utils
   STATIC
   "${PROJECT_SOURCE_DIR}/tests/available_solvers.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/solver_test.cpp"
   "${PROJECT_SOURCE_DIR}/tests/term_utils.cpp"
 )
 target_include_directories(testing-utils PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")

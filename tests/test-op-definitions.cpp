@@ -19,44 +19,24 @@
 #include "available_solvers.h"
 #include "smt-switch/exceptions.h"
 #include "smt-switch/ops.h"
-#include "smt-switch/result.h"
 #include "smt-switch/smt_defs.h"
 #include "smt-switch/solver.h"
 #include "smt-switch/sort.h"
 #include "smt-switch/term.h"
+#include "solver_test.h"
 
 namespace smt::tests {
 
 namespace {
 
-class OpDefinitionTests
-    : public testing::Test,
-      public testing::WithParamInterface<SolverConfiguration>
+class OpDefinitionTests : public SolverTest
 {
  protected:
   void SetUp() override
   {
-    s = create_solver(GetParam());
-    s->set_opt("incremental", "true");
+    SolverTest::SetUp();
+    enable_incremental();
   }
-
-  /** Expects term and definition to be equal in every model */
-  void expect_equivalent(const Term & term, const Term & definition)
-  {
-    // Not and Equal rather than Distinct, which is under test itself
-    expect_valid(s->make_term(Op::Equal, term, definition));
-  }
-
-  /** Expects formula to hold in every model */
-  void expect_valid(const Term & formula)
-  {
-    s->push();
-    s->assert_formula(s->make_term(Op::Not, formula));
-    EXPECT_TRUE(s->check_sat().is_unsat()) << formula << " can be false";
-    s->pop();
-  }
-
-  SmtSolver s;
 };
 
 GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(BoolOpDefinitionTests);
@@ -110,54 +90,57 @@ class RealOpDefinitionTests : public OpDefinitionTests
 
 TEST_P(BoolOpDefinitionTests, Xor)
 {
-  expect_equivalent(
+  EXPECT_TRUE(equivalent(
       s->make_term(Op::Xor, a, b),
       s->make_term(Op::Or,
                    s->make_term(Op::And, a, s->make_term(Op::Not, b)),
-                   s->make_term(Op::And, s->make_term(Op::Not, a), b)));
+                   s->make_term(Op::And, s->make_term(Op::Not, a), b))));
 }
 
 TEST_P(BoolOpDefinitionTests, Implies)
 {
-  expect_equivalent(
+  EXPECT_TRUE(equivalent(
       s->make_term(Op::Implies, a, b),
       s->make_term(Op::Not,
-                   s->make_term(Op::And, a, s->make_term(Op::Not, b))));
+                   s->make_term(Op::And, a, s->make_term(Op::Not, b)))));
 }
 
 TEST_P(BoolOpDefinitionTests, Distinct)
 {
-  expect_equivalent(s->make_term(Op::Distinct, a, b),
-                    s->make_term(Op::Not, s->make_term(Op::Equal, a, b)));
+  EXPECT_TRUE(equivalent(s->make_term(Op::Distinct, a, b),
+                         s->make_term(Op::Not, s->make_term(Op::Equal, a, b))));
 }
 
 TEST_P(BoolOpDefinitionTests, Ite)
 {
   Term ite = s->make_term(Op::Ite, a, b, c);
-  expect_valid(s->make_term(
+  EXPECT_TRUE(valid(s->make_term(
       Op::And,
       s->make_term(Op::Implies, a, s->make_term(Op::Equal, ite, b)),
       s->make_term(Op::Implies,
                    s->make_term(Op::Not, a),
-                   s->make_term(Op::Equal, ite, c))));
+                   s->make_term(Op::Equal, ite, c)))));
 }
 
 TEST_P(BVOpDefinitionTests, BVNand)
 {
-  expect_equivalent(s->make_term(Op::BVNand, x, y),
-                    s->make_term(Op::BVNot, s->make_term(Op::BVAnd, x, y)));
+  EXPECT_TRUE(
+      equivalent(s->make_term(Op::BVNand, x, y),
+                 s->make_term(Op::BVNot, s->make_term(Op::BVAnd, x, y))));
 }
 
 TEST_P(BVOpDefinitionTests, BVNor)
 {
-  expect_equivalent(s->make_term(Op::BVNor, x, y),
-                    s->make_term(Op::BVNot, s->make_term(Op::BVOr, x, y)));
+  EXPECT_TRUE(
+      equivalent(s->make_term(Op::BVNor, x, y),
+                 s->make_term(Op::BVNot, s->make_term(Op::BVOr, x, y))));
 }
 
 TEST_P(BVOpDefinitionTests, BVXnor)
 {
-  expect_equivalent(s->make_term(Op::BVXnor, x, y),
-                    s->make_term(Op::BVNot, s->make_term(Op::BVXor, x, y)));
+  EXPECT_TRUE(
+      equivalent(s->make_term(Op::BVXnor, x, y),
+                 s->make_term(Op::BVNot, s->make_term(Op::BVXor, x, y))));
 }
 
 TEST_P(BVOpDefinitionTests, BVSmod)
@@ -195,42 +178,42 @@ TEST_P(BVOpDefinitionTests, BVSmod)
                                     s->make_term(Op::BVAdd, u, y),
                                     s->make_term(Op::BVNeg, u)))));
 
-  expect_equivalent(s->make_term(Op::BVSmod, x, y), smod_def);
+  EXPECT_TRUE(equivalent(s->make_term(Op::BVSmod, x, y), smod_def));
 }
 
 TEST_P(BVOpDefinitionTests, BVUgt)
 {
-  expect_equivalent(s->make_term(Op::BVUgt, x, y),
-                    s->make_term(Op::Not, s->make_term(Op::BVUle, x, y)));
+  EXPECT_TRUE(equivalent(s->make_term(Op::BVUgt, x, y),
+                         s->make_term(Op::Not, s->make_term(Op::BVUle, x, y))));
 }
 
 TEST_P(BVOpDefinitionTests, BVUge)
 {
-  expect_equivalent(s->make_term(Op::BVUge, x, y),
-                    s->make_term(Op::Not, s->make_term(Op::BVUlt, x, y)));
+  EXPECT_TRUE(equivalent(s->make_term(Op::BVUge, x, y),
+                         s->make_term(Op::Not, s->make_term(Op::BVUlt, x, y))));
 }
 
 TEST_P(BVOpDefinitionTests, BVSgt)
 {
-  expect_equivalent(s->make_term(Op::BVSgt, x, y),
-                    s->make_term(Op::Not, s->make_term(Op::BVSle, x, y)));
+  EXPECT_TRUE(equivalent(s->make_term(Op::BVSgt, x, y),
+                         s->make_term(Op::Not, s->make_term(Op::BVSle, x, y))));
 }
 
 TEST_P(BVOpDefinitionTests, BVSge)
 {
-  expect_equivalent(s->make_term(Op::BVSge, x, y),
-                    s->make_term(Op::Not, s->make_term(Op::BVSlt, x, y)));
+  EXPECT_TRUE(equivalent(s->make_term(Op::BVSge, x, y),
+                         s->make_term(Op::Not, s->make_term(Op::BVSlt, x, y))));
 }
 
 TEST_P(IntOpDefinitionTests, Negate)
 {
-  expect_equivalent(s->make_term(Op::Plus, w, s->make_term(Op::Negate, w)),
-                    zero);
+  EXPECT_TRUE(
+      equivalent(s->make_term(Op::Plus, w, s->make_term(Op::Negate, w)), zero));
 }
 
 TEST_P(IntOpDefinitionTests, Abs)
 {
-  expect_valid(s->make_term(Op::Ge, s->make_term(Op::Abs, v), zero));
+  EXPECT_TRUE(valid(s->make_term(Op::Ge, s->make_term(Op::Abs, v), zero)));
 }
 
 TEST_P(IntOpDefinitionTests, Pow)
@@ -239,13 +222,15 @@ TEST_P(IntOpDefinitionTests, Pow)
   Term three = s->make_term(3, intsort);
   EXPECT_EQ(s->make_term(Op::Pow, v, three)->get_sort(), intsort);
   // a constant base keeps these linear
-  expect_equivalent(s->make_term(Op::Pow, s->make_term(-2, intsort), three),
-                    s->make_term(-8, intsort));
-  expect_equivalent(s->make_term(Op::Pow, three, zero),
-                    s->make_term(1, intsort));
-  expect_equivalent(s->make_term(Op::Pow, zero, zero),
-                    s->make_term(1, intsort));
-  expect_equivalent(s->make_term(Op::Pow, v, s->make_term(1, intsort)), v);
+  EXPECT_TRUE(
+      equivalent(s->make_term(Op::Pow, s->make_term(-2, intsort), three),
+                 s->make_term(-8, intsort)));
+  EXPECT_TRUE(
+      equivalent(s->make_term(Op::Pow, three, zero), s->make_term(1, intsort)));
+  EXPECT_TRUE(
+      equivalent(s->make_term(Op::Pow, zero, zero), s->make_term(1, intsort)));
+  EXPECT_TRUE(
+      equivalent(s->make_term(Op::Pow, v, s->make_term(1, intsort)), v));
 }
 
 TEST_P(IntOpDefinitionTests, PowByNegativeExponent)
@@ -267,7 +252,7 @@ TEST_P(IntOpDefinitionTests, PowByNegativeExponent)
     {
       GTEST_SKIP() << e.what();
     }
-    expect_equivalent(power, s->make_term(c[2], intsort));
+    EXPECT_TRUE(equivalent(power, s->make_term(c[2], intsort)));
   }
 }
 
@@ -276,47 +261,47 @@ TEST_P(IntOpDefinitionTests, Divisible)
   Sort intsort = v->get_sort();
   Term three = s->make_term(3, intsort);
   Term two = s->make_term(2, intsort);
-  expect_equivalent(
+  EXPECT_TRUE(equivalent(
       s->make_term(Op(Op::Divisible, 3), v),
-      s->make_term(Op::Equal, s->make_term(Op::Mod, v, three), zero));
-  expect_equivalent(
+      s->make_term(Op::Equal, s->make_term(Op::Mod, v, three), zero)));
+  EXPECT_TRUE(equivalent(
       s->make_term(Op(Op::Divisible, 3), s->make_term(Op::Minus, v, two)),
-      s->make_term(Op::Equal, s->make_term(Op::Mod, v, three), two));
+      s->make_term(Op::Equal, s->make_term(Op::Mod, v, three), two)));
 }
 
 TEST_P(IntOpDefinitionTests, Minus)
 {
-  expect_equivalent(s->make_term(Op::Minus, v, v), zero);
+  EXPECT_TRUE(equivalent(s->make_term(Op::Minus, v, v), zero));
 }
 
 TEST_P(IntOpDefinitionTests, Lt)
 {
-  expect_equivalent(s->make_term(Op::Lt, w, v),
-                    s->make_term(Op::Not, s->make_term(Op::Ge, w, v)));
+  EXPECT_TRUE(equivalent(s->make_term(Op::Lt, w, v),
+                         s->make_term(Op::Not, s->make_term(Op::Ge, w, v))));
 }
 
 TEST_P(IntOpDefinitionTests, Gt)
 {
-  expect_equivalent(s->make_term(Op::Gt, w, v),
-                    s->make_term(Op::Not, s->make_term(Op::Le, w, v)));
+  EXPECT_TRUE(equivalent(s->make_term(Op::Gt, w, v),
+                         s->make_term(Op::Not, s->make_term(Op::Le, w, v))));
 }
 
 TEST_P(IntOpDefinitionTests, Ge)
 {
-  expect_equivalent(s->make_term(Op::Ge, w, v),
-                    s->make_term(Op::Not, s->make_term(Op::Lt, w, v)));
+  EXPECT_TRUE(equivalent(s->make_term(Op::Ge, w, v),
+                         s->make_term(Op::Not, s->make_term(Op::Lt, w, v))));
 }
 
 TEST_P(IntOpDefinitionTests, Ite)
 {
   Term cond = s->make_symbol("cond", s->make_sort(SortKind::BOOL));
   Term ite = s->make_term(Op::Ite, cond, v, w);
-  expect_valid(s->make_term(
+  EXPECT_TRUE(valid(s->make_term(
       Op::And,
       s->make_term(Op::Implies, cond, s->make_term(Op::Equal, ite, v)),
       s->make_term(Op::Implies,
                    s->make_term(Op::Not, cond),
-                   s->make_term(Op::Equal, ite, w))));
+                   s->make_term(Op::Equal, ite, w)))));
 }
 
 TEST_P(RealOpDefinitionTests, ToReal)
@@ -326,7 +311,7 @@ TEST_P(RealOpDefinitionTests, ToReal)
   // MathSAT and Yices2 give an integer-valued Real the sort Int, so only
   // the value is checked
   Term to_real = s->make_term(Op::To_Real, two);
-  expect_valid(s->make_term(Op::Equal, to_real, s->make_term("2.0", realsort)));
+  EXPECT_TRUE(equivalent(to_real, s->make_term("2.0", realsort)));
 }
 
 TEST_P(RealOpDefinitionTests, ToInt)
@@ -337,10 +322,8 @@ TEST_P(RealOpDefinitionTests, ToInt)
   Term up = s->make_term(Op::To_Int, s->make_term("2.5", realsort));
   Term down = s->make_term(Op::To_Int, s->make_term("-2.5", realsort));
   EXPECT_EQ(up->get_sort(), intsort);
-  expect_valid(
-      s->make_term(Op::And,
-                   s->make_term(Op::Equal, up, s->make_term(2, intsort)),
-                   s->make_term(Op::Equal, down, s->make_term(-3, intsort))));
+  EXPECT_TRUE(equivalent(up, s->make_term(2, intsort)));
+  EXPECT_TRUE(equivalent(down, s->make_term(-3, intsort)));
 }
 
 TEST_P(RealOpDefinitionTests, AbsOfReal)
@@ -348,14 +331,14 @@ TEST_P(RealOpDefinitionTests, AbsOfReal)
   Sort realsort = s->make_sort(SortKind::REAL);
   Term abs = s->make_term(Op::Abs, s->make_term("-2.5", realsort));
   EXPECT_EQ(abs->get_sort(), realsort);
-  expect_valid(s->make_term(Op::Equal, abs, s->make_term("2.5", realsort)));
+  EXPECT_TRUE(equivalent(abs, s->make_term("2.5", realsort)));
 }
 
 TEST_P(RealOpDefinitionTests, IsInt)
 {
   Term one_point_three = s->make_term("1.3", s->make_sort(SortKind::REAL));
-  expect_valid(
-      s->make_term(Op::Not, s->make_term(Op::Is_Int, one_point_three)));
+  EXPECT_TRUE(
+      valid(s->make_term(Op::Not, s->make_term(Op::Is_Int, one_point_three))));
 }
 
 INSTANTIATE_TEST_SUITE_P(
