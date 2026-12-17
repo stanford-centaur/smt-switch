@@ -55,7 +55,7 @@ class SubstituteConstArrayTest : public SubstituteTest
 {
 };
 
-TEST_P(SubstituteTest, CheckSubstitution1)
+TEST_P(SubstituteTest, AllSymbols)
 {
   UnorderedTermMap subs_map({ { x, a }, { y, b } });
   Term apb = s->substitute(xpy, subs_map);
@@ -63,7 +63,7 @@ TEST_P(SubstituteTest, CheckSubstitution1)
   EXPECT_EQ(apb, apb_expect);
 }
 
-TEST_P(SubstituteTest, CheckSubstitution2)
+TEST_P(SubstituteTest, SomeSymbols)
 {
   UnorderedTermMap subs_map({ { x, a } });
   Term apy = s->substitute(xpy, subs_map);
@@ -76,7 +76,7 @@ TEST_P(SubstituteTest, EmptySubstitution)
   EXPECT_EQ(s->substitute(xpy, UnorderedTermMap{}), xpy);
 }
 
-TEST_P(SubstituteTest, CheckSubstitution3)
+TEST_P(SubstituteTest, Simultaneous)
 {
   Term apb = s->make_term(Op::BVAdd, a, b);
   UnorderedTermMap subs_map({ { x, xpy }, { y, apb } });

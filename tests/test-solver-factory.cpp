@@ -40,7 +40,7 @@ bool contains(const std::vector<interpolators::Kind> & kinds,
   return std::find(kinds.begin(), kinds.end(), kind) != kinds.end();
 }
 
-TEST(AvailableSolverKinds, ListsTheConfiguredBackends)
+TEST(AvailableSolverKindsTest, ListsTheConfiguredBackends)
 {
   std::vector<solvers::Kind> expected;
 #ifdef BUILD_BTOR
@@ -64,7 +64,7 @@ TEST(AvailableSolverKinds, ListsTheConfiguredBackends)
   EXPECT_EQ(sorted(solvers::available()), sorted(expected));
 }
 
-TEST(AvailableInterpolatorKinds, ListsTheConfiguredInterpolators)
+TEST(AvailableInterpolatorKindsTest, ListsTheConfiguredInterpolators)
 {
   std::vector<interpolators::Kind> available = interpolators::available();
 #ifdef SMT_SWITCH_BITWUZLA_HAS_INTERPOLANTS
@@ -95,7 +95,7 @@ TEST(AvailableInterpolatorKinds, ListsTheConfiguredInterpolators)
   EXPECT_EQ(contains(available, interpolators::YICES2), yices2_interpolates);
 }
 
-TEST(CreateSolverRefusals, GenericSolver)
+TEST(CreateSolverRefusalTest, GenericSolver)
 {
   EXPECT_THROW(solvers::create(solvers::GENERIC, false),
                IncorrectUsageException);
@@ -118,12 +118,12 @@ struct SolverAndLoggingName
   }
 };
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(CreateSolver);
-class CreateSolver : public testing::TestWithParam<SolverAndLogging>
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(CreateSolverTest);
+class CreateSolverTest : public testing::TestWithParam<SolverAndLogging>
 {
 };
 
-TEST_P(CreateSolver, MakesTheRequestedSolver)
+TEST_P(CreateSolverTest, MakesTheRequestedSolver)
 {
   const auto & [kind, logging] = GetParam();
   SmtSolver s = solvers::create(kind, logging);
@@ -141,25 +141,26 @@ struct InterpolatorName
   }
 };
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(CreateInterpolator);
-class CreateInterpolator : public testing::TestWithParam<interpolators::Kind>
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(CreateInterpolatorTest);
+class CreateInterpolatorTest
+    : public testing::TestWithParam<interpolators::Kind>
 {
 };
 
-TEST_P(CreateInterpolator, MakesTheRequestedInterpolator)
+TEST_P(CreateInterpolatorTest, MakesTheRequestedInterpolator)
 {
   SmtInterpolator itp = interpolators::create(GetParam());
   EXPECT_EQ(itp->get_kind(), GetParam());
 }
 
 INSTANTIATE_TEST_SUITE_P(
-    SolverFactory,
-    CreateSolver,
+    ,
+    CreateSolverTest,
     testing::Combine(testing::ValuesIn(solvers::available()), testing::Bool()),
     SolverAndLoggingName());
 
-INSTANTIATE_TEST_SUITE_P(SolverFactory,
-                         CreateInterpolator,
+INSTANTIATE_TEST_SUITE_P(,
+                         CreateInterpolatorTest,
                          testing::ValuesIn(interpolators::available()),
                          InterpolatorName());
 

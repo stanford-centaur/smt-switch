@@ -458,7 +458,7 @@ INSTANTIATE_TEST_SUITE_P(
     ConfigName());
 
 // SMT-LIB numerals are never negative: a negative integer value is (- n)
-TEST(ToIntParsing, SmtlibNegativeInt)
+TEST(ToIntParsingTest, SmtlibNegativeInt)
 {
   EXPECT_EQ(smtlib::int_to_int64("(- 5)"), -5);
   EXPECT_EQ(smtlib::int_to_int64("(- 9223372036854775808)"), int64_min);
@@ -471,28 +471,28 @@ TEST(ToIntParsing, SmtlibNegativeInt)
 }
 
 // -5 is an SMT-LIB symbol, but Yices2 and MathSAT print values this way
-TEST(ToIntParsing, SignedLiteral)
+TEST(ToIntParsingTest, SignedLiteral)
 {
   EXPECT_EQ(smtlib::int_to_int64("-5"), -5);
   EXPECT_THROW(smtlib::int_to_uint64("-5"), IncorrectUsageException);
   EXPECT_EQ(smtlib::int_to_uint64("-0"), 0u);
 }
 
-TEST(ToIntParsing, HexBV)
+TEST(ToIntParsingTest, HexBV)
 {
   EXPECT_EQ(smtlib::bv_to_uint64("#xfF"), 255u);
   EXPECT_EQ(smtlib::bv_to_int64("#xff"), -1);
   EXPECT_THROW(smtlib::bv_to_uint64("#xg0"), IncorrectUsageException);
 }
 
-TEST(ToIntParsing, IndexedBVOutOfRange)
+TEST(ToIntParsingTest, IndexedBVOutOfRange)
 {
   EXPECT_EQ(smtlib::bv_to_int64("(_ bv15 4)"), -1);
   EXPECT_THROW(smtlib::bv_to_uint64("(_ bv16 4)"), IncorrectUsageException);
   EXPECT_THROW(smtlib::bv_to_int64("(_ bv16 4)"), IncorrectUsageException);
 }
 
-TEST(ToIntParsing, WidthZero)
+TEST(ToIntParsingTest, WidthZero)
 {
   // the one value of width 0
   EXPECT_EQ(smtlib::bv_to_bits("(_ bv0 0)"), "");
@@ -501,13 +501,13 @@ TEST(ToIntParsing, WidthZero)
   EXPECT_THROW(smtlib::bv_to_bits("(_ bv1 0)"), IncorrectUsageException);
 }
 
-TEST(ToIntParsing, LiteralWithoutDigits)
+TEST(ToIntParsingTest, LiteralWithoutDigits)
 {
   EXPECT_THROW(smtlib::bv_to_bits("#b"), IncorrectUsageException);
   EXPECT_THROW(smtlib::bv_to_bits("#x"), IncorrectUsageException);
 }
 
-TEST(ToIntParsing, BVToBits)
+TEST(ToIntParsingTest, BVToBits)
 {
   EXPECT_EQ(smtlib::bv_to_bits("#b0101"), "0101");
   EXPECT_EQ(smtlib::bv_to_bits("#x0a"), "00001010");
@@ -527,7 +527,7 @@ TEST(ToIntParsing, BVToBits)
   }
 }
 
-TEST(ToIntParsing, WideBV)
+TEST(ToIntParsingTest, WideBV)
 {
   EXPECT_EQ(smtlib::bv_to_uint64("(_ bv2 1024)"), 2u);
   EXPECT_EQ(smtlib::bv_to_int64("(_ bv2 1024)"), 2);
@@ -543,7 +543,7 @@ TEST(ToIntParsing, WideBV)
 
 // AbsTerm::to_signed_int is the default for Term implementations outside
 // smt-switch; call it on a GenericTerm, whose repr is exactly what it reads
-TEST(ToIntParsing, DefaultToSignedInt)
+TEST(ToIntParsingTest, DefaultToSignedInt)
 {
   GenericTerm neg(
       std::make_shared<GenericSort>(SortKind::INT), Op(), {}, "(- 5)");

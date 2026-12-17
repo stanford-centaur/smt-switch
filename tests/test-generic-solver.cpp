@@ -187,8 +187,8 @@ std::string param_name(const testing::TestParamInfo<GenericSolverParam> & info)
 // The suites below share this fixture and differ only in what the binaries
 // they are instantiated with must support. A build without such a binary
 // leaves a suite uninstantiated.
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(GenericSolverTests);
-class GenericSolverTests : public testing::TestWithParam<GenericSolverParam>
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(GenericSolverTest);
+class GenericSolverTest : public testing::TestWithParam<GenericSolverParam>
 {
  protected:
   void SetUp() override
@@ -213,92 +213,92 @@ class GenericSolverTests : public testing::TestWithParam<GenericSolverParam>
 };
 
 // binaries answering unsupported to an unknown option
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(GenericSolverOptionTests);
-class GenericSolverOptionTests : public GenericSolverTests
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(GenericSolverOptionTest);
+class GenericSolverOptionTest : public GenericSolverTest
 {
 };
 
 // binaries answering unsupported to an unknown logic
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(GenericSolverSetLogic);
-class GenericSolverSetLogic : public GenericSolverTests
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(GenericSolverSetLogicTest);
+class GenericSolverSetLogicTest : public GenericSolverTest
 {
 };
 
 // binaries accepting declare-sort
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(GenericSolverUfTests);
-class GenericSolverUfTests : public GenericSolverTests
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(GenericSolverUfTest);
+class GenericSolverUfTest : public GenericSolverTest
 {
 };
 
 // binaries with integers
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(GenericSolverIntTests);
-class GenericSolverIntTests : public GenericSolverTests
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(GenericSolverIntTest);
+class GenericSolverIntTest : public GenericSolverTest
 {
 };
 
 // binaries with reals
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(GenericSolverRealTests);
-class GenericSolverRealTests : public GenericSolverTests
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(GenericSolverRealTest);
+class GenericSolverRealTest : public GenericSolverTest
 {
 };
 
 // binaries accepting a function that returns an array
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(GenericSolverArrayFunTests);
-class GenericSolverArrayFunTests : public GenericSolverTests
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(GenericSolverArrayFunTest);
+class GenericSolverArrayFunTest : public GenericSolverTest
 {
 };
 
 // binaries with integers and quantifiers
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(GenericSolverIntQuantifierTests);
-class GenericSolverIntQuantifierTests : public GenericSolverTests
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(GenericSolverIntQuantifierTest);
+class GenericSolverIntQuantifierTest : public GenericSolverTest
 {
 };
 
 // binaries with constant arrays
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(GenericSolverConstArrayTests);
-class GenericSolverConstArrayTests : public GenericSolverTests
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(GenericSolverConstArrayTest);
+class GenericSolverConstArrayTest : public GenericSolverTest
 {
 };
 
 // binaries that answer get-value for an array
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(GenericSolverArrayModelTests);
-class GenericSolverArrayModelTests : public GenericSolverTests
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(GenericSolverArrayModelTest);
+class GenericSolverArrayModelTest : public GenericSolverTest
 {
 };
 
 // binaries with datatypes
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(GenericSolverDatatypeTests);
-class GenericSolverDatatypeTests : public GenericSolverTests
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(GenericSolverDatatypeTest);
+class GenericSolverDatatypeTest : public GenericSolverTest
 {
 };
 
 // every binary, at one buffer size: waiting out a timeout is slow, and has
 // nothing to do with how the answers are read
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(GenericSolverTimeoutTests);
-class GenericSolverTimeoutTests : public GenericSolverTests
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(GenericSolverTimeoutTest);
+class GenericSolverTimeoutTest : public GenericSolverTest
 {
 };
 
-TEST_P(GenericSolverOptionTests, BadCmd)
+TEST_P(GenericSolverOptionTest, BadCmd)
 {
   EXPECT_THROW(gs->set_opt("iiiaaaaiiiiaaaa", "aaa"), NotImplementedException);
 }
 
-TEST_P(GenericSolverSetLogic, UnsupportedNotALogic)
+TEST_P(GenericSolverSetLogicTest, UnsupportedNotALogic)
 {
   // the fixture has set the logic
   start_binary();
   EXPECT_THROW(gs->set_logic("NOT_A_LOGIC"), IncorrectUsageException);
 }
 
-TEST_P(GenericSolverUfTests, Uf1)
+TEST_P(GenericSolverUfTest, RedeclaredSortRefused)
 {
   Sort s = gs->make_sort("S", 0);
   EXPECT_EQ(s->get_kind(), SortKind::UNINTERPRETED);
   EXPECT_THROW(gs->make_sort("S", 1), IncorrectUsageException);
 }
 
-TEST_P(GenericSolverTests, Bool1)
+TEST_P(GenericSolverTest, BoolSymbol)
 {
   Sort bool_sort = gs->make_sort(SortKind::BOOL);
   Term term_1 = gs->make_symbol("term_1", bool_sort);
@@ -316,7 +316,7 @@ TEST_P(GenericSolverTests, Bool1)
 }
 
 // a dump holds what the binary still holds, not how it got there
-TEST_P(GenericSolverTests, DumpLeavesOutWhatNoLongerHolds)
+TEST_P(GenericSolverTest, DumpLeavesOutWhatNoLongerHolds)
 {
   if (binary == solvers::BTOR)
   {
@@ -349,7 +349,7 @@ TEST_P(GenericSolverTests, DumpLeavesOutWhatNoLongerHolds)
   EXPECT_NE(dump.find("(declare-fun b "), std::string::npos) << dump;
 }
 
-TEST_P(GenericSolverTests, SymbolAfterDefinedTerm)
+TEST_P(GenericSolverTest, SymbolAfterDefinedTerm)
 {
   // a term defined before the symbol is made must not take its name,
   // whatever the symbol is called
@@ -362,7 +362,7 @@ TEST_P(GenericSolverTests, SymbolAfterDefinedTerm)
   EXPECT_TRUE(gs->check_sat().is_unsat());
 }
 
-TEST_P(GenericSolverTests, InternalNamesRefused)
+TEST_P(GenericSolverTest, InternalNamesRefused)
 {
   Sort bool_sort = gs->make_sort(SortKind::BOOL);
   std::string name = backend::internal_name("term", 1);
@@ -376,7 +376,7 @@ TEST_P(GenericSolverTests, InternalNamesRefused)
   EXPECT_THROW(gs->add_selector_self(cons, name), IncorrectUsageException);
 }
 
-TEST_P(GenericSolverTests, ParamIsNotTheValueOfItsName)
+TEST_P(GenericSolverTest, ParamIsNotTheValueOfItsName)
 {
   Sort bool_sort = gs->make_sort(SortKind::BOOL);
   Term param = gs->make_param("true", bool_sort);
@@ -388,7 +388,7 @@ TEST_P(GenericSolverTests, ParamIsNotTheValueOfItsName)
   EXPECT_TRUE(gs->check_sat().is_sat());
 }
 
-TEST_P(GenericSolverTests, Bool2)
+TEST_P(GenericSolverTest, BoolValues)
 {
   Term true_term_1 = gs->make_term(true);
   Term false_term_1 = gs->make_term(false);
@@ -428,7 +428,7 @@ TEST_P(GenericSolverTests, Bool2)
   gs->pop(1);
 }
 
-TEST_P(GenericSolverIntTests, Int1)
+TEST_P(GenericSolverIntTest, IntSort)
 {
   Sort int_sort = gs->make_sort(SortKind::INT);
 
@@ -438,7 +438,7 @@ TEST_P(GenericSolverIntTests, Int1)
   EXPECT_THROW(gs->make_sort(SortKind::ARRAY), IncorrectUsageException);
 }
 
-TEST_P(GenericSolverTests, Bv1)
+TEST_P(GenericSolverTest, BvSorts)
 {
   Sort bv_sort = gs->make_sort(SortKind::BV, 4);
 
@@ -450,12 +450,12 @@ TEST_P(GenericSolverTests, Bv1)
   EXPECT_THROW(gs->make_sort(SortKind::INT, bv_sort), IncorrectUsageException);
 }
 
-TEST_P(GenericSolverTests, Bv2)
+TEST_P(GenericSolverTest, IntSortRefusesWidth)
 {
   EXPECT_THROW(gs->make_sort(SortKind::INT, 4), IncorrectUsageException);
 }
 
-TEST_P(GenericSolverUfTests, Uf2)
+TEST_P(GenericSolverUfTest, RedeclaredSymbolRefused)
 {
   Sort s = gs->make_sort("S", 0);
   Term svar1 = gs->make_symbol("x_s1", s);
@@ -463,7 +463,7 @@ TEST_P(GenericSolverUfTests, Uf2)
   EXPECT_THROW(gs->make_symbol("x_s1", s), IncorrectUsageException);
 }
 
-TEST_P(GenericSolverIntTests, Int2)
+TEST_P(GenericSolverIntTest, IntEquality)
 {
   Sort int_sort = gs->make_sort(SortKind::INT);
   Term int_zero = gs->make_term(0, int_sort);
@@ -488,7 +488,7 @@ TEST_P(GenericSolverIntTests, Int2)
   gs->pop(1);
 }
 
-TEST_P(GenericSolverIntTests, BadTermEqual)
+TEST_P(GenericSolverIntTest, BadTermEqual)
 {
   Sort int_sort = gs->make_sort(SortKind::INT);
   Term int_one = gs->make_term(1, int_sort);
@@ -499,7 +499,7 @@ TEST_P(GenericSolverIntTests, BadTermEqual)
                IncorrectUsageException);
 }
 
-TEST_P(GenericSolverIntTests, BadTermBVAdd)
+TEST_P(GenericSolverIntTest, BadTermBVAdd)
 {
   Sort int_sort = gs->make_sort(SortKind::INT);
   Term int_one = gs->make_term(1, int_sort);
@@ -510,7 +510,7 @@ TEST_P(GenericSolverIntTests, BadTermBVAdd)
                IncorrectUsageException);
 }
 
-TEST_P(GenericSolverIntTests, UsableAfterIllSortedTerm)
+TEST_P(GenericSolverIntTest, UsableAfterIllSortedTerm)
 {
   Sort int_sort = gs->make_sort(SortKind::INT);
   Sort bv_sort = gs->make_sort(SortKind::BV, 4);
@@ -524,7 +524,7 @@ TEST_P(GenericSolverIntTests, UsableAfterIllSortedTerm)
   EXPECT_EQ(gs->get_value(x), int_one);
 }
 
-TEST_P(GenericSolverIntTests, KeepsStateAfterIllSortedTerm)
+TEST_P(GenericSolverIntTest, KeepsStateAfterIllSortedTerm)
 {
   Sort int_sort = gs->make_sort(SortKind::INT);
   Sort bv_sort = gs->make_sort(SortKind::BV, 4);
@@ -543,7 +543,7 @@ TEST_P(GenericSolverIntTests, KeepsStateAfterIllSortedTerm)
   gs->pop(1);
 }
 
-TEST_P(GenericSolverIntTests, UsableAfterIllSortedHeldBackTerm)
+TEST_P(GenericSolverIntTest, UsableAfterIllSortedHeldBackTerm)
 {
   Sort int_sort = gs->make_sort(SortKind::INT);
   Sort bv_sort = gs->make_sort(SortKind::BV, 4);
@@ -562,7 +562,7 @@ TEST_P(GenericSolverIntTests, UsableAfterIllSortedHeldBackTerm)
   EXPECT_EQ(gs->get_value(x), int_one);
 }
 
-TEST_P(GenericSolverTests, UsableAfterIllSortedBvTerm)
+TEST_P(GenericSolverTest, UsableAfterIllSortedBvTerm)
 {
   Sort bv_sort = gs->make_sort(SortKind::BV, 4);
   Term x = gs->make_symbol("x", bv_sort);
@@ -575,7 +575,7 @@ TEST_P(GenericSolverTests, UsableAfterIllSortedBvTerm)
   EXPECT_EQ(gs->get_value(x), bv_one);
 }
 
-TEST_P(GenericSolverTests, SymbolsPrintInSmtlibSpelling)
+TEST_P(GenericSolverTest, SymbolsPrintInSmtlibSpelling)
 {
   Sort bool_sort = gs->make_sort(SortKind::BOOL);
   EXPECT_EQ(gs->make_symbol("x", bool_sort)->to_string(), "x");
@@ -583,7 +583,7 @@ TEST_P(GenericSolverTests, SymbolsPrintInSmtlibSpelling)
   EXPECT_EQ(gs->get_symbol("a b")->to_string(), "|a b|");
 }
 
-TEST_P(GenericSolverTests, ReservedWordSymbolIsDeclaredQuoted)
+TEST_P(GenericSolverTest, ReservedWordSymbolIsDeclaredQuoted)
 {
   if (binary == solvers::BZLA)
   {
@@ -598,7 +598,7 @@ TEST_P(GenericSolverTests, ReservedWordSymbolIsDeclaredQuoted)
   EXPECT_TRUE(gs->get_value(let)->to_bool());
 }
 
-TEST_P(GenericSolverTests, LongestResponseTimeout)
+TEST_P(GenericSolverTest, LongestResponseTimeout)
 {
   // A timeout past what the clock can count waits as long as it takes.
   start_binary(std::chrono::milliseconds::max());
@@ -608,7 +608,7 @@ TEST_P(GenericSolverTests, LongestResponseTimeout)
   EXPECT_TRUE(gs->check_sat().is_sat());
 }
 
-TEST_P(GenericSolverTimeoutTests, UsableAfterTimeout)
+TEST_P(GenericSolverTimeoutTest, UsableAfterTimeout)
 {
   // plenty for every command but the factoring below, which no binary
   // finishes within seconds
@@ -636,14 +636,14 @@ TEST_P(GenericSolverTimeoutTests, UsableAfterTimeout)
   EXPECT_EQ(gs->get_value(x), one);
 }
 
-TEST_P(GenericSolverIntTests, PowNeedsTwoArguments)
+TEST_P(GenericSolverIntTest, PowNeedsTwoArguments)
 {
   Sort int_sort = gs->make_sort(SortKind::INT);
   Term x = gs->make_symbol("x", int_sort);
   EXPECT_THROW(gs->make_term(Op::Pow, TermVec({ x })), IncorrectUsageException);
 }
 
-TEST_P(GenericSolverIntTests, PowBySymbol)
+TEST_P(GenericSolverIntTest, PowBySymbol)
 {
   Sort int_sort = gs->make_sort(SortKind::INT);
   Term n = gs->make_symbol("n", int_sort);
@@ -662,7 +662,7 @@ TEST_P(GenericSolverIntTests, PowBySymbol)
   EXPECT_EQ(gs->get_value(n), gs->make_term(3, int_sort));
 }
 
-TEST_P(GenericSolverTests, Bv3)
+TEST_P(GenericSolverTest, BvValueBases)
 {
   Sort bv_sort = gs->make_sort(SortKind::BV, 4);
   Term bv_zero = gs->make_term(0, bv_sort);
@@ -704,7 +704,7 @@ TEST_P(GenericSolverTests, Bv3)
   gs->pop(1);
 }
 
-TEST_P(GenericSolverTests, Bv4)
+TEST_P(GenericSolverTest, BvEquality)
 {
   Sort bv_sort = gs->make_sort(SortKind::BV, 4);
   Term bv_zero = gs->make_term(0, bv_sort);
@@ -726,7 +726,7 @@ TEST_P(GenericSolverTests, Bv4)
   gs->pop(1);
 }
 
-TEST_P(GenericSolverTests, Abv1)
+TEST_P(GenericSolverTest, ArrayAndFunctionSorts)
 {
   Sort bv_sort1 = gs->make_sort(SortKind::BV, 4);
   Sort bv_sort2 = gs->make_sort(SortKind::BV, 5);
@@ -739,7 +739,7 @@ TEST_P(GenericSolverTests, Abv1)
   EXPECT_EQ(bv_x_bv_to_array->get_kind(), SortKind::FUNCTION);
 }
 
-TEST_P(GenericSolverIntTests, TwoArgumentUf)
+TEST_P(GenericSolverIntTest, TwoArgumentUf)
 {
   // a domain of bare words such as Int, unlike (_ BitVec 4), runs
   // together in the declare-fun unless the sorts are separated
@@ -756,7 +756,7 @@ TEST_P(GenericSolverIntTests, TwoArgumentUf)
   EXPECT_TRUE(gs->check_sat().is_sat());
 }
 
-TEST_P(GenericSolverTests, Bool)
+TEST_P(GenericSolverTest, Bool)
 {
   Term true_term_1 = gs->make_term(true);
   Term false_term_1 = gs->make_term(false);
@@ -795,7 +795,7 @@ TEST_P(GenericSolverTests, Bool)
   gs->pop(1);
 }
 
-TEST_P(GenericSolverArrayFunTests, Abv2)
+TEST_P(GenericSolverArrayFunTest, FunctionReturningArray)
 {
   gs->push(1);
   Sort bv_sort1 = gs->make_sort(SortKind::BV, 4);
@@ -833,7 +833,7 @@ TEST_P(GenericSolverArrayFunTests, Abv2)
   gs->pop(1);
 }
 
-TEST_P(GenericSolverIntQuantifierTests, Quantifiers)
+TEST_P(GenericSolverIntQuantifierTest, Alternation)
 {
   gs->push(1);
   Sort int_sort = gs->make_sort(SortKind::INT);
@@ -855,7 +855,7 @@ TEST_P(GenericSolverIntQuantifierTests, Quantifiers)
   gs->pop(1);
 }
 
-TEST_P(GenericSolverIntQuantifierTests, MultipleBinders)
+TEST_P(GenericSolverIntQuantifierTest, MultipleBinders)
 {
   Sort int_sort = gs->make_sort(SortKind::INT);
   Term x = gs->make_param("x", int_sort);
@@ -874,7 +874,7 @@ TEST_P(GenericSolverIntQuantifierTests, MultipleBinders)
   EXPECT_TRUE(gs->check_sat().is_unsat());
 }
 
-TEST_P(GenericSolverConstArrayTests, ConstantArrays)
+TEST_P(GenericSolverConstArrayTest, EqualToSymbol)
 {
   // Testing constant arrays
   gs->push(1);
@@ -890,7 +890,7 @@ TEST_P(GenericSolverConstArrayTests, ConstantArrays)
   gs->pop(1);
 }
 
-TEST_P(GenericSolverArrayModelTests, ArrayModels)
+TEST_P(GenericSolverArrayModelTest, ConstrainedIndices)
 {
   gs->push(1);
   Sort idxsort = gs->make_sort(SortKind::BV, 4);
@@ -927,7 +927,7 @@ TEST_P(GenericSolverArrayModelTests, ArrayModels)
   gs->pop(1);
 }
 
-TEST_P(GenericSolverArrayModelTests, SelectMadeAfterCheckSat)
+TEST_P(GenericSolverArrayModelTest, SelectMadeAfterCheckSat)
 {
   Sort idxsort = gs->make_sort(SortKind::BV, 4);
   Sort elemsort = gs->make_sort(SortKind::BV, 8);
@@ -949,7 +949,7 @@ TEST_P(GenericSolverArrayModelTests, SelectMadeAfterCheckSat)
             entry == array_vals.end() ? const_base : entry->second);
 }
 
-TEST_P(GenericSolverUfTests, SortMadeAfterCheckSat)
+TEST_P(GenericSolverUfTest, SortMadeAfterCheckSat)
 {
   Term b = gs->make_symbol("b", gs->make_sort(SortKind::BOOL));
   gs->assert_formula(b);
@@ -963,7 +963,7 @@ TEST_P(GenericSolverUfTests, SortMadeAfterCheckSat)
   gs->assert_formula(gs->make_term(Op::Equal, u, u));
 }
 
-TEST_P(GenericSolverDatatypeTests, DatatypeMadeAfterCheckSat)
+TEST_P(GenericSolverDatatypeTest, MadeAfterCheckSat)
 {
   Sort bv_sort = gs->make_sort(SortKind::BV, 4);
   Term x = gs->make_symbol("x", bv_sort);
@@ -987,7 +987,7 @@ TEST_P(GenericSolverDatatypeTests, DatatypeMadeAfterCheckSat)
   EXPECT_EQ(gs->get_value(content), three);
 }
 
-TEST_P(GenericSolverDatatypeTests, RefusesUnknownDatatypeDecl)
+TEST_P(GenericSolverDatatypeTest, RefusesUnknownDatatypeDecl)
 {
   DatatypeDecl stray = std::make_shared<GenericDatatypeDecl>("stray");
   DatatypeConstructorDecl c = gs->make_datatype_constructor_decl("c");
@@ -995,7 +995,7 @@ TEST_P(GenericSolverDatatypeTests, RefusesUnknownDatatypeDecl)
   EXPECT_THROW(gs->make_sort(stray), IncorrectUsageException);
 }
 
-TEST_P(GenericSolverDatatypeTests, UsedDatatypeRefusesConstructor)
+TEST_P(GenericSolverDatatypeTest, UsedDatatypeRefusesConstructor)
 {
   DatatypeDecl list = gs->make_datatype_decl("list");
   DatatypeConstructorDecl nil = gs->make_datatype_constructor_decl("nil");
@@ -1005,7 +1005,7 @@ TEST_P(GenericSolverDatatypeTests, UsedDatatypeRefusesConstructor)
   EXPECT_THROW(gs->add_constructor(list, cons), IncorrectUsageException);
 }
 
-TEST_P(GenericSolverIntTests, IntModels)
+TEST_P(GenericSolverIntTest, Models)
 {
   // Testing models
   gs->push(1);
@@ -1021,7 +1021,7 @@ TEST_P(GenericSolverIntTests, IntModels)
   gs->pop(1);
 }
 
-TEST_P(GenericSolverIntTests, NegativeIntModels)
+TEST_P(GenericSolverIntTest, NegativeModels)
 {
   gs->push(1);
   Sort int_sort = gs->make_sort(SortKind::INT);
@@ -1037,7 +1037,7 @@ TEST_P(GenericSolverIntTests, NegativeIntModels)
   gs->pop(1);
 }
 
-TEST_P(GenericSolverTests, BvModels)
+TEST_P(GenericSolverTest, BvModels)
 {
   // Testing models
   gs->push(1);
@@ -1055,7 +1055,7 @@ TEST_P(GenericSolverTests, BvModels)
   gs->pop(1);
 }
 
-TEST_P(GenericSolverTests, ValueOfTermMadeAfterCheckSat)
+TEST_P(GenericSolverTest, ValueOfTermMadeAfterCheckSat)
 {
   Sort bv_sort = gs->make_sort(SortKind::BV, 4);
   Term x = gs->make_symbol("x", bv_sort);
@@ -1072,7 +1072,7 @@ TEST_P(GenericSolverTests, ValueOfTermMadeAfterCheckSat)
   EXPECT_EQ(gs->get_value(x), gs->make_term(3, bv_sort));
 }
 
-TEST_P(GenericSolverTests, TermMadeAfterCheckSatCanBeAsserted)
+TEST_P(GenericSolverTest, TermMadeAfterCheckSatCanBeAsserted)
 {
   Sort bv_sort = gs->make_sort(SortKind::BV, 4);
   Term x = gs->make_symbol("x", bv_sort);
@@ -1086,7 +1086,7 @@ TEST_P(GenericSolverTests, TermMadeAfterCheckSatCanBeAsserted)
   EXPECT_TRUE(gs->check_sat().is_unsat());
 }
 
-TEST_P(GenericSolverTests, TermMadeAfterCheckSatCanBeAssumed)
+TEST_P(GenericSolverTest, TermMadeAfterCheckSatCanBeAssumed)
 {
   Sort bv_sort = gs->make_sort(SortKind::BV, 4);
   Term x = gs->make_symbol("x", bv_sort);
@@ -1098,7 +1098,7 @@ TEST_P(GenericSolverTests, TermMadeAfterCheckSatCanBeAssumed)
   EXPECT_TRUE(gs->check_sat_assuming({ x_is_not_three }).is_unsat());
 }
 
-TEST_P(GenericSolverTests, GetValueOutsideSatModeThrows)
+TEST_P(GenericSolverTest, GetValueOutsideSatModeThrows)
 {
   Sort bv_sort = gs->make_sort(SortKind::BV, 4);
   Term x = gs->make_symbol("x", bv_sort);
@@ -1114,7 +1114,7 @@ TEST_P(GenericSolverTests, GetValueOutsideSatModeThrows)
   EXPECT_THROW(gs->get_value(x), IncorrectUsageException);
 }
 
-TEST_P(GenericSolverTests, SymbolMadeAfterCheckSat)
+TEST_P(GenericSolverTest, SymbolMadeAfterCheckSat)
 {
   Sort bv_sort = gs->make_sort(SortKind::BV, 4);
   Term x = gs->make_symbol("x", bv_sort);
@@ -1134,7 +1134,7 @@ TEST_P(GenericSolverTests, SymbolMadeAfterCheckSat)
   EXPECT_EQ(gs->get_value(y), three);
 }
 
-TEST_P(GenericSolverTests, GetUnsatAssumptionsOutsideUnsatModeThrows)
+TEST_P(GenericSolverTest, GetUnsatAssumptionsOutsideUnsatModeThrows)
 {
   Term b = gs->make_symbol("b", gs->make_sort(SortKind::BOOL));
   ASSERT_TRUE(gs->check_sat_assuming({ b }).is_sat());
@@ -1142,13 +1142,13 @@ TEST_P(GenericSolverTests, GetUnsatAssumptionsOutsideUnsatModeThrows)
   EXPECT_THROW(gs->get_unsat_assumptions(core), IncorrectUsageException);
 }
 
-TEST_P(GenericSolverTests, StartOnlyOptionAfterLogicThrows)
+TEST_P(GenericSolverTest, StartOnlyOptionAfterLogicThrows)
 {
   // the fixture has set the logic
   EXPECT_THROW(gs->set_opt("produce-models", "true"), IncorrectUsageException);
 }
 
-TEST_P(GenericSolverTests, SecondSetLogicIsLeftToTheBinary)
+TEST_P(GenericSolverTest, SecondSetLogicIsLeftToTheBinary)
 {
   // the fixture has set the logic
   if (accepts_second_logic(binary))
@@ -1163,7 +1163,7 @@ TEST_P(GenericSolverTests, SecondSetLogicIsLeftToTheBinary)
   EXPECT_TRUE(gs->check_sat().is_unsat());
 }
 
-TEST_P(GenericSolverTests, DeclarationWithoutLogic)
+TEST_P(GenericSolverTest, DeclarationWithoutLogic)
 {
   start_binary();
   // still in start mode, which this option needs
@@ -1176,7 +1176,7 @@ TEST_P(GenericSolverTests, DeclarationWithoutLogic)
   EXPECT_EQ(gs->get_value(x), three);
 }
 
-TEST_P(GenericSolverTests, SetLogicAfterDeclarationIsLeftToTheBinary)
+TEST_P(GenericSolverTest, SetLogicAfterDeclarationIsLeftToTheBinary)
 {
   start_binary();
   gs->set_opt("produce-models", "true");
@@ -1196,7 +1196,7 @@ TEST_P(GenericSolverTests, SetLogicAfterDeclarationIsLeftToTheBinary)
   EXPECT_EQ(gs->get_value(x), three);
 }
 
-TEST_P(GenericSolverRealTests, RealStringModels)
+TEST_P(GenericSolverRealTest, StringModels)
 {
   Sort real_sort = gs->make_sort(SortKind::REAL);
   EXPECT_EQ(gs->make_term("5", real_sort), gs->make_term(5, real_sort));
@@ -1211,7 +1211,7 @@ TEST_P(GenericSolverRealTests, RealStringModels)
   EXPECT_TRUE(gs->check_sat().is_unsat());
 }
 
-TEST_P(GenericSolverRealTests, RealStringFractions)
+TEST_P(GenericSolverRealTest, StringFractions)
 {
   Sort real_sort = gs->make_sort(SortKind::REAL);
   Term half = gs->make_term(
@@ -1234,7 +1234,7 @@ TEST_P(GenericSolverRealTests, RealStringFractions)
   }
 }
 
-TEST_P(GenericSolverRealTests, RealStringNotANumber)
+TEST_P(GenericSolverRealTest, StringNotANumber)
 {
   Sort real_sort = gs->make_sort(SortKind::REAL);
   gs->make_symbol("x", real_sort);
@@ -1245,7 +1245,7 @@ TEST_P(GenericSolverRealTests, RealStringNotANumber)
   }
 }
 
-TEST_P(GenericSolverTests, BvValueLiterals)
+TEST_P(GenericSolverTest, BvValueLiterals)
 {
   Sort bv_sort = gs->make_sort(SortKind::BV, 8);
   // every way of making the same value gives one literal of the width
@@ -1268,7 +1268,7 @@ TEST_P(GenericSolverTests, BvValueLiterals)
   EXPECT_EQ(gs->get_value(b), value);
 }
 
-TEST_P(GenericSolverTests, BvStringOutOfRange)
+TEST_P(GenericSolverTest, BvStringOutOfRange)
 {
   Sort bv_sort = gs->make_sort(SortKind::BV, 8);
   EXPECT_EQ(gs->make_term(std::to_string(0b1111'1111), bv_sort)->to_string(),
@@ -1292,7 +1292,7 @@ TEST_P(GenericSolverTests, BvStringOutOfRange)
   EXPECT_TRUE(gs->check_sat().is_sat());
 }
 
-TEST_P(GenericSolverTests, BvStringNotANumeral)
+TEST_P(GenericSolverTest, BvStringNotANumeral)
 {
   Sort bv_sort = gs->make_sort(SortKind::BV, 8);
   for (const char * val :
@@ -1311,7 +1311,7 @@ TEST_P(GenericSolverTests, BvStringNotANumeral)
   EXPECT_TRUE(gs->check_sat().is_sat());
 }
 
-TEST_P(GenericSolverTests, BvStringWideBounds)
+TEST_P(GenericSolverTest, BvStringWideBounds)
 {
   Sort bv64 = gs->make_sort(SortKind::BV, 64);
   EXPECT_EQ(gs->make_term(std::to_string(UINT64_MAX), bv64)->to_string(),
@@ -1340,7 +1340,7 @@ TEST_P(GenericSolverTests, BvStringWideBounds)
                IncorrectUsageException);
 }
 
-TEST_P(GenericSolverTests, BvIntOutOfRange)
+TEST_P(GenericSolverTest, BvIntOutOfRange)
 {
   Sort bv_sort = gs->make_sort(SortKind::BV, 8);
   EXPECT_THROW(gs->make_term(0b1'0000'0000, bv_sort), IncorrectUsageException);
@@ -1352,7 +1352,7 @@ TEST_P(GenericSolverTests, BvIntOutOfRange)
             "#b0" + std::string(63, '1'));
 }
 
-TEST_P(GenericSolverIntTests, IntStringNotANumber)
+TEST_P(GenericSolverIntTest, StringNotANumber)
 {
   Sort int_sort = gs->make_sort(SortKind::INT);
   gs->make_symbol("x", int_sort);
@@ -1364,14 +1364,14 @@ TEST_P(GenericSolverIntTests, IntStringNotANumber)
   }
 }
 
-TEST_P(GenericSolverTests, NonNumericSortValue)
+TEST_P(GenericSolverTest, NonNumericSortValue)
 {
   Sort bool_sort = gs->make_sort(SortKind::BOOL);
   EXPECT_THROW(gs->make_term(1, bool_sort), IncorrectUsageException);
   EXPECT_THROW(gs->make_term("1", bool_sort), IncorrectUsageException);
 }
 
-TEST_P(GenericSolverTests, GetValueUnsupportedSort)
+TEST_P(GenericSolverTest, GetValueUnsupportedSort)
 {
   Sort bv_sort = gs->make_sort(SortKind::BV, 4);
   Term arr =
@@ -1383,7 +1383,7 @@ TEST_P(GenericSolverTests, GetValueUnsupportedSort)
   EXPECT_THROW(gs->get_value(f), NotImplementedException);
 }
 
-TEST_P(GenericSolverTests, GetValueForeignTerm)
+TEST_P(GenericSolverTest, GetValueForeignTerm)
 {
   // a symbol made outside this solver, which never declared it
   Term foreign = std::make_shared<GenericTerm>(
@@ -1392,7 +1392,7 @@ TEST_P(GenericSolverTests, GetValueForeignTerm)
   EXPECT_THROW(gs->get_value(foreign), IncorrectUsageException);
 }
 
-TEST_P(GenericSolverTests, AssumeForeignTerm)
+TEST_P(GenericSolverTest, AssumeForeignTerm)
 {
   // a symbol made outside this solver, which never declared it
   Term foreign = std::make_shared<GenericTerm>(
@@ -1400,12 +1400,12 @@ TEST_P(GenericSolverTests, AssumeForeignTerm)
   EXPECT_THROW(gs->check_sat_assuming({ foreign }), IncorrectUsageException);
 }
 
-TEST_P(GenericSolverTests, TermTranslatorRefusesIt)
+TEST_P(GenericSolverTest, TermTranslatorRefusesIt)
 {
   EXPECT_THROW(TermTranslator tt(gs), NotImplementedException);
 }
 
-TEST_P(GenericSolverTests, CheckSatAssuming1)
+TEST_P(GenericSolverTest, UnsatAssuming)
 {
   // Testing check-sat-assuming
   gs->push(1);
@@ -1421,7 +1421,7 @@ TEST_P(GenericSolverTests, CheckSatAssuming1)
   gs->pop(1);
 }
 
-TEST_P(GenericSolverTests, CheckSatAssuming2)
+TEST_P(GenericSolverTest, SatAssuming)
 {
   // Testing check-sat-assuming
   gs->push(1);
@@ -1442,7 +1442,7 @@ TEST_P(GenericSolverTests, CheckSatAssuming2)
   gs->pop(1);
 }
 
-TEST_P(GenericSolverTests, UnsatAssumptions)
+TEST_P(GenericSolverTest, UnsatAssumptions)
 {
   // Testing unsat-assumptions
   gs->push(1);
@@ -1465,7 +1465,7 @@ TEST_P(GenericSolverTests, UnsatAssumptions)
   gs->pop(1);
 }
 
-TEST_P(GenericSolverTests, UnsatAssumptionWithQuotedName)
+TEST_P(GenericSolverTest, UnsatAssumptionWithQuotedName)
 {
   Term x = gs->make_symbol("a b", gs->make_sort(SortKind::BOOL));
   gs->assert_formula(gs->make_term(Op::Not, x));
@@ -1475,7 +1475,7 @@ TEST_P(GenericSolverTests, UnsatAssumptionWithQuotedName)
   EXPECT_NE(core.find(x), core.end());
 }
 
-TEST_P(GenericSolverTests, ConstantArrayChecksSorts)
+TEST_P(GenericSolverTest, ConstantArrayChecksSorts)
 {
   Sort bv_sort = gs->make_sort(SortKind::BV, 4);
   Term zero = gs->make_term(0, bv_sort);
@@ -1485,7 +1485,7 @@ TEST_P(GenericSolverTests, ConstantArrayChecksSorts)
                IncorrectUsageException);
 }
 
-TEST_P(GenericSolverTests, FormulaAssumptions)
+TEST_P(GenericSolverTest, FormulaAssumptions)
 {
   gs->push(1);
   Sort bv_sort = gs->make_sort(SortKind::BV, 4);
@@ -1506,50 +1506,50 @@ TEST_P(GenericSolverTests, FormulaAssumptions)
   EXPECT_TRUE(gs->check_sat_assuming({ x_lt_y, x_ge_y }).is_unsat());
 }
 
-INSTANTIATE_TEST_SUITE_P(ParameterizedGenericSolverTests,
-                         GenericSolverTests,
+INSTANTIATE_TEST_SUITE_P(,
+                         GenericSolverTest,
                          testing::ValuesIn(params_where(
                              [](solvers::Kind) noexcept { return true; })),
                          param_name);
 
 INSTANTIATE_TEST_SUITE_P(
-    ParameterizedGenericSolverOptionTests,
-    GenericSolverOptionTests,
+    ,
+    GenericSolverOptionTest,
     testing::ValuesIn(params_where(answers_unsupported_options)),
     param_name);
 
 INSTANTIATE_TEST_SUITE_P(
     ,
-    GenericSolverSetLogic,
+    GenericSolverSetLogicTest,
     testing::ValuesIn(params_where(answers_unsupported_logics)),
     param_name);
 
 INSTANTIATE_TEST_SUITE_P(
-    ParameterizedGenericSolverUfTests,
-    GenericSolverUfTests,
+    ,
+    GenericSolverUfTest,
     testing::ValuesIn(params_with(SolverAttribute::UNINTERP_SORT)),
     param_name);
 
 INSTANTIATE_TEST_SUITE_P(
-    ParameterizedGenericSolverIntTests,
-    GenericSolverIntTests,
+    ,
+    GenericSolverIntTest,
     testing::ValuesIn(params_with(SolverAttribute::THEORY_INT)),
     param_name);
 
 INSTANTIATE_TEST_SUITE_P(
     ,
-    GenericSolverRealTests,
+    GenericSolverRealTest,
     testing::ValuesIn(params_with(SolverAttribute::THEORY_REAL)),
     param_name);
 
 INSTANTIATE_TEST_SUITE_P(
-    ParameterizedGenericSolverArrayFunTests,
-    GenericSolverArrayFunTests,
+    ,
+    GenericSolverArrayFunTest,
     testing::ValuesIn(params_where(has_array_returning_functions)),
     param_name);
 
-INSTANTIATE_TEST_SUITE_P(ParameterizedGenericSolverIntQuantifierTests,
-                         GenericSolverIntQuantifierTests,
+INSTANTIATE_TEST_SUITE_P(,
+                         GenericSolverIntQuantifierTest,
                          testing::ValuesIn(params_where([](solvers::Kind b) {
                            return has_attribute(b, SolverAttribute::THEORY_INT)
                                   && has_attribute(
@@ -1558,29 +1558,29 @@ INSTANTIATE_TEST_SUITE_P(ParameterizedGenericSolverIntQuantifierTests,
                          param_name);
 
 INSTANTIATE_TEST_SUITE_P(
-    ParameterizedGenericSolverConstArrayTests,
-    GenericSolverConstArrayTests,
+    ,
+    GenericSolverConstArrayTest,
     testing::ValuesIn(params_with(SolverAttribute::CONSTARR)),
     param_name);
 
 INSTANTIATE_TEST_SUITE_P(
     ,
-    GenericSolverArrayModelTests,
+    GenericSolverArrayModelTest,
     testing::ValuesIn(params_with(SolverAttribute::ARRAY_MODELS)),
     param_name);
 
 INSTANTIATE_TEST_SUITE_P(
     ,
-    GenericSolverDatatypeTests,
+    GenericSolverDatatypeTest,
     testing::ValuesIn(params_with(SolverAttribute::THEORY_DATATYPE)),
     param_name);
 
 INSTANTIATE_TEST_SUITE_P(,
-                         GenericSolverTimeoutTests,
+                         GenericSolverTimeoutTest,
                          testing::ValuesIn(params_one_buffer_size()),
                          param_name);
 
-TEST(GenericSolver, NonExistingBinary)
+TEST(GenericSolverProcessTest, NonExistingBinary)
 {
   EXPECT_THROW(std::make_shared<GenericSolver>("/non/existing/path",
                                                std::vector<std::string>{},
@@ -1589,7 +1589,7 @@ TEST(GenericSolver, NonExistingBinary)
                IncorrectUsageException);
 }
 
-TEST(GenericSolver, BinaryClosedItsInput)
+TEST(GenericSolverProcessTest, BinaryClosedItsInput)
 {
   // the binary closes its input before answering the first command, so
   // the constructor's next command at the latest goes to a pipe nobody
@@ -1603,7 +1603,7 @@ TEST(GenericSolver, BinaryClosedItsInput)
                SolverException);
 }
 
-TEST(GenericSolver, StderrIsNotAnAnswer)
+TEST(GenericSolverProcessTest, StderrIsNotAnAnswer)
 {
   // the binary writes a diagnostic to stderr ahead of its answer, as
   // Bitwuzla warns ahead of some check-sat answers

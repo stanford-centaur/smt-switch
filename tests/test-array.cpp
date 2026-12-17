@@ -60,7 +60,7 @@ Term model_value_at(const UnorderedTermMap & array_vals,
   return entry == array_vals.end() ? const_base : entry->second;
 }
 
-TEST_P(ArrayModelTest, ValuesHoldTheAssertedReads)
+TEST_P(ArrayModelTest, AssertedReads)
 {
   Term constraint1 =
       s->make_term(Op::Equal, s->make_term(Op::Select, arr, i), one);

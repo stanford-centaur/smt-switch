@@ -149,7 +149,7 @@ TEST_P(TermTest, ToBoolOfOneBitValue)
 
 // AbsTerm::to_bool is the default for Term implementations outside
 // smt-switch, and the generic solver's; call it on GenericTerms directly
-TEST(DefaultToBool, ReadsBooleanValues)
+TEST(DefaultToBoolTest, ReadsBooleanValues)
 {
   Sort boolsort = std::make_shared<GenericSort>(SortKind::BOOL);
   EXPECT_TRUE(GenericTerm(boolsort, Op(), {}, "true").to_bool());
@@ -279,7 +279,7 @@ TEST_P(TermTest, Containers)
   }
 }
 
-TEST(NullTerm, EquivalentToNullTerm)
+TEST(NullTermTest, EquivalentToNullTerm)
 {
   Term t1, t2;
   EXPECT_EQ(t1, t2);
@@ -290,16 +290,16 @@ TEST(NullTerm, EquivalentToNullTerm)
   EXPECT_GE(t1, t2);
 }
 
-TEST(NullTerm, HashesToZero) { EXPECT_EQ(std::hash<Term>{}(Term()), 0u); }
+TEST(NullTermTest, HashesToZero) { EXPECT_EQ(std::hash<Term>{}(Term()), 0u); }
 
-TEST(NullTerm, PrintsNull)
+TEST(NullTermTest, PrintsNull)
 {
   std::ostringstream out;
   out << Term();
   EXPECT_EQ(out.str(), "null");
 }
 
-TEST(NullTerm, CannotBeIterated)
+TEST(NullTermTest, CannotBeIterated)
 {
   Term t;
   EXPECT_THROW(smt::begin(t), IncorrectUsageException);

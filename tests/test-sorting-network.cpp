@@ -25,10 +25,10 @@ namespace smt::tests {
 
 namespace {
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(SortingNetworkTests);
-class SortingNetworkTests : public testing::Test,
-                            public testing::WithParamInterface<
-                                std::tuple<SolverConfiguration, std::size_t>>
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(SortingNetworkTest);
+class SortingNetworkTest : public testing::Test,
+                           public testing::WithParamInterface<
+                               std::tuple<SolverConfiguration, std::size_t>>
 {
  protected:
   void SetUp() override
@@ -50,7 +50,7 @@ class SortingNetworkTests : public testing::Test,
   std::size_t NUM_VARS;
 };
 
-TEST_P(SortingNetworkTests, TestSortingNetwork)
+TEST_P(SortingNetworkTest, CountsTrueInputs)
 {
   SortingNetwork sn(solver);
   TermVec sorted = sn.sorting_network(boolvec);
@@ -93,18 +93,30 @@ TEST_P(SortingNetworkTests, TestSortingNetwork)
   }
 }
 
-TEST_P(SortingNetworkTests, KeepsOwnSolverPointer)
+TEST_P(SortingNetworkTest, KeepsOwnSolverPointer)
 {
   SortingNetwork sn{ SmtSolver(solver) };
   TermVec sorted = sn.sorting_network(boolvec);
   EXPECT_EQ(NUM_VARS, sorted.size());
 }
 
+/** Names a case after its configuration and its number of inputs, e.g.
+ *  CVC5_6
+ */
+std::string config_and_count_name(
+    const testing::TestParamInfo<std::tuple<SolverConfiguration, std::size_t>> &
+        info)
+{
+  return config_name(std::get<0>(info.param)) + "_"
+         + std::to_string(std::get<1>(info.param));
+}
+
 INSTANTIATE_TEST_SUITE_P(
-    ParameterizedSolverSortingNetworkTests,
-    SortingNetworkTests,
+    ,
+    SortingNetworkTest,
     testing::Combine(testing::ValuesIn(available_solver_configurations()),
-                     testing::Values(3, 6, 8)));
+                     testing::Values(3, 6, 8)),
+    config_and_count_name);
 
 }  // namespace
 

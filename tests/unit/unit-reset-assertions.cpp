@@ -28,8 +28,8 @@ namespace smt::tests {
 
 namespace {
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(UnitResetAssertionsTests);
-class UnitResetAssertionsTests
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(ResetAssertionsTest);
+class ResetAssertionsTest
     : public testing::Test,
       public testing::WithParamInterface<SolverConfiguration>
 {
@@ -55,7 +55,7 @@ class UnitResetAssertionsTests
   Sort bvsort;
 };
 
-TEST_P(UnitResetAssertionsTests, ResetAssertions)
+TEST_P(ResetAssertionsTest, DropsAssertions)
 {
   Term x = s->make_symbol("x", bvsort);
   Term y = s->make_symbol("y", bvsort);
@@ -96,7 +96,7 @@ TEST_P(UnitResetAssertionsTests, ResetAssertions)
   ASSERT_TRUE(r.is_sat());
 }
 
-TEST_P(UnitResetAssertionsTests, ResetAssertionsDropsContexts)
+TEST_P(ResetAssertionsTest, DropsContexts)
 {
   Term f = s->make_term(false);
   s->assert_formula(f);
@@ -114,7 +114,7 @@ TEST_P(UnitResetAssertionsTests, ResetAssertionsDropsContexts)
   EXPECT_TRUE(s->check_sat().is_sat());
 }
 
-TEST_P(UnitResetAssertionsTests, ResetAssertionsKeepsDeclarations)
+TEST_P(ResetAssertionsTest, KeepsDeclarations)
 {
   Term x = s->make_symbol("x", bvsort);
   Term f = s->make_symbol(
@@ -136,7 +136,7 @@ TEST_P(UnitResetAssertionsTests, ResetAssertionsKeepsDeclarations)
 
 // only run this test if built with Boolector
 #ifdef BUILD_BTOR
-TEST(UnitBtorResetAssertionsTests, ResetAssertionsException)
+TEST(BtorResetAssertionsTest, NeedsBaseContext)
 {
   // Boolector backend does not support reset_assertions by default
   // Underlying solver boolector does not have reset_assertions
@@ -159,9 +159,10 @@ TEST(UnitBtorResetAssertionsTests, ResetAssertionsException)
 #endif
 
 INSTANTIATE_TEST_SUITE_P(
-    ParameterizedSolverUnitResetAssertions,
-    UnitResetAssertionsTests,
-    testing::ValuesIn(available_solver_configurations_with_generic()));
+    ,
+    ResetAssertionsTest,
+    testing::ValuesIn(available_solver_configurations_with_generic()),
+    ConfigName());
 
 }  // namespace
 

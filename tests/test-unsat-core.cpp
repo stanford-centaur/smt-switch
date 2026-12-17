@@ -26,9 +26,9 @@ namespace smt::tests {
 
 namespace {
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(UnsatCoreTests);
-class UnsatCoreTests : public testing::Test,
-                       public testing::WithParamInterface<SolverConfiguration>
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(UnsatCoreTest);
+class UnsatCoreTest : public testing::Test,
+                      public testing::WithParamInterface<SolverConfiguration>
 {
  protected:
   void SetUp() override
@@ -47,7 +47,7 @@ class UnsatCoreTests : public testing::Test,
 // FIXME there's some issue with the Yices2 context object which
 // fails if there are two separate tests using the unsat core feature
 
-TEST_P(UnsatCoreTests, UnsatCore)
+TEST_P(UnsatCoreTest, Literals)
 {
   // test that everything works in a fresh context
   s->push();
@@ -69,7 +69,7 @@ TEST_P(UnsatCoreTests, UnsatCore)
   EXPECT_THROW(s->get_unsat_assumptions(core), Exception);
 }
 
-TEST_P(UnsatCoreTests, ApplicationInCore)
+TEST_P(UnsatCoreTest, ApplicationInCore)
 {
   Term x = s->make_symbol("x", bvsort);
   Term p = s->make_symbol(
@@ -86,7 +86,7 @@ TEST_P(UnsatCoreTests, ApplicationInCore)
   EXPECT_EQ((*core.begin())->get_op(), Op::Apply);
 }
 
-TEST_P(UnsatCoreTests, CoreOfADroppedAssumption)
+TEST_P(UnsatCoreTest, CoreOfADroppedAssumption)
 {
   Term p = s->make_symbol("p", boolsort);
   Term q = s->make_symbol("q", boolsort);
@@ -100,7 +100,7 @@ TEST_P(UnsatCoreTests, CoreOfADroppedAssumption)
   EXPECT_EQ(core, UnorderedTermSet{ s->make_term(Op::And, p, q) });
 }
 
-TEST_P(UnsatCoreTests, CoreNamesTheSymbolNotAParamOfItsName)
+TEST_P(UnsatCoreTest, CoreNamesTheSymbolNotAParamOfItsName)
 {
   if (!solver_has_attribute(GetParam().solver_kind,
                             SolverAttribute::QUANTIFIERS))
@@ -118,7 +118,7 @@ TEST_P(UnsatCoreTests, CoreNamesTheSymbolNotAParamOfItsName)
   EXPECT_EQ(core, UnorderedTermSet{ x });
 }
 
-TEST_P(UnsatCoreTests, UnsatCoreNonLit)
+TEST_P(UnsatCoreTest, NonLiteral)
 {
   // test that everything works in a fresh context
   Term x = s->make_symbol("x", bvsort);
@@ -143,7 +143,7 @@ TEST_P(UnsatCoreTests, UnsatCoreNonLit)
   EXPECT_EQ(core, (UnorderedTermSet{ x_lt_y, x_ge_y }));
 }
 
-TEST_P(UnsatCoreTests, UnsatCoreFromList)
+TEST_P(UnsatCoreTest, FromList)
 {
   Term a = s->make_symbol("a", boolsort);
   Term b = s->make_symbol("b", boolsort);
@@ -159,7 +159,7 @@ TEST_P(UnsatCoreTests, UnsatCoreFromList)
   EXPECT_GT(core.size(), 1u);
 }
 
-TEST_P(UnsatCoreTests, UnsatCoreNonLitFromSet)
+TEST_P(UnsatCoreTest, NonLiteralFromSet)
 {
   Term x = s->make_symbol("x", bvsort);
   Term y = s->make_symbol("y", bvsort);
@@ -175,7 +175,7 @@ TEST_P(UnsatCoreTests, UnsatCoreNonLitFromSet)
   EXPECT_GT(core.size(), 1u);
 }
 
-TEST_P(UnsatCoreTests, NoAssumptionsNeeded)
+TEST_P(UnsatCoreTest, NoAssumptionsNeeded)
 {
   Term a = s->make_symbol("a", boolsort);
   Term b = s->make_symbol("b", boolsort);
@@ -196,10 +196,11 @@ TEST_P(UnsatCoreTests, NoAssumptionsNeeded)
 }
 
 INSTANTIATE_TEST_SUITE_P(
-    ParameterizedSolverUnsatCoreTests,
-    UnsatCoreTests,
+    ,
+    UnsatCoreTest,
     testing::ValuesIn(filter_solver_configurations_with_generic(
-        { SolverAttribute::UNSAT_CORE })));
+        { SolverAttribute::UNSAT_CORE })),
+    ConfigName());
 
 }  // namespace
 

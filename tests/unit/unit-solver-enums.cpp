@@ -27,7 +27,7 @@ class SolverKindTest : public SolverTest
 {
 };
 
-TEST_P(SolverKindTest, MatchesTheConfiguration)
+TEST_P(SolverKindTest, MatchesConfig)
 {
   EXPECT_EQ(s->get_kind(), GetParam().solver_kind);
 }
@@ -38,7 +38,7 @@ INSTANTIATE_TEST_SUITE_P(
     testing::ValuesIn(available_solver_configurations_with_generic()),
     ConfigName());
 
-TEST(UnitSolverKindNames, EverySolverKindPrints)
+TEST(SolverKindNameTest, EverySolverKindPrints)
 {
   const std::vector<std::pair<solvers::Kind, std::string>> names({
       { solvers::BTOR, "BTOR" },
@@ -55,7 +55,7 @@ TEST(UnitSolverKindNames, EverySolverKindPrints)
   }
 }
 
-TEST(UnitSolverKindNames, EveryInterpolatorKindPrintsAsItsSolver)
+TEST(SolverKindNameTest, EveryInterpolatorKindPrintsAsItsSolver)
 {
   const std::vector<std::pair<interpolators::Kind, solvers::Kind>> kinds({
       { interpolators::BZLA, solvers::BZLA },
@@ -70,7 +70,7 @@ TEST(UnitSolverKindNames, EveryInterpolatorKindPrintsAsItsSolver)
   }
 }
 
-TEST(UnitSolverAttributes, FullTransferIsTermIterWithoutAliasing)
+TEST(SolverAttributeTest, FullTransferIsTermIterWithoutAliasing)
 {
   // a backend that breaks this has to say so here, rather than let the
   // attributes drift apart

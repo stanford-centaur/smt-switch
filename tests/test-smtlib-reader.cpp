@@ -115,12 +115,12 @@ std::string reader_input_name(const testing::TestParamInfo<ReaderInput> & info)
   return name;
 }
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(Benchmark);
-class Benchmark : public testing::TestWithParam<ReaderInput>
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(BenchmarkTest);
+class BenchmarkTest : public testing::TestWithParam<ReaderInput>
 {
 };
 
-TEST_P(Benchmark, Answers)
+TEST_P(BenchmarkTest, Answers)
 {
   const auto & [config, input, strict] = GetParam();
   if (!solver_has_attribute(config.solver_kind,
@@ -143,7 +143,7 @@ TEST_P(Benchmark, Answers)
 // of qf_lira_nonstrict, which use its extensions.
 INSTANTIATE_TEST_SUITE_P(
     QF_UFLIA,
-    Benchmark,
+    BenchmarkTest,
     testing::Combine(testing::ValuesIn(filter_solver_configurations(
                          { SolverAttribute::THEORY_INT })),
                      testing::ValuesIn(inputs_in("qf_uflia")),
@@ -152,7 +152,7 @@ INSTANTIATE_TEST_SUITE_P(
 
 INSTANTIATE_TEST_SUITE_P(
     QF_LRA,
-    Benchmark,
+    BenchmarkTest,
     testing::Combine(testing::ValuesIn(filter_solver_configurations(
                          { SolverAttribute::THEORY_REAL })),
                      testing::ValuesIn(inputs_in("qf_lra")),
@@ -161,7 +161,7 @@ INSTANTIATE_TEST_SUITE_P(
 
 INSTANTIATE_TEST_SUITE_P(
     QF_S,
-    Benchmark,
+    BenchmarkTest,
     testing::Combine(testing::ValuesIn(filter_solver_configurations(
                          { SolverAttribute::THEORY_INT,
                            SolverAttribute::THEORY_STR })),
@@ -171,7 +171,7 @@ INSTANTIATE_TEST_SUITE_P(
 
 INSTANTIATE_TEST_SUITE_P(
     QF_UFBV,
-    Benchmark,
+    BenchmarkTest,
     testing::Combine(testing::ValuesIn(available_solver_configurations()),
                      testing::ValuesIn(inputs_in("qf_ufbv")),
                      testing::Values(true)),
@@ -179,7 +179,7 @@ INSTANTIATE_TEST_SUITE_P(
 
 INSTANTIATE_TEST_SUITE_P(
     QF_ALIA,
-    Benchmark,
+    BenchmarkTest,
     testing::Combine(testing::ValuesIn(filter_solver_configurations(
                          { SolverAttribute::THEORY_INT,
                            SolverAttribute::ARRAY_MODELS,
@@ -190,7 +190,7 @@ INSTANTIATE_TEST_SUITE_P(
 
 INSTANTIATE_TEST_SUITE_P(
     QF_UF,
-    Benchmark,
+    BenchmarkTest,
     testing::Combine(testing::ValuesIn(filter_solver_configurations(
                          { SolverAttribute::UNINTERP_SORT })),
                      testing::ValuesIn(inputs_in("qf_uf")),
@@ -199,7 +199,7 @@ INSTANTIATE_TEST_SUITE_P(
 
 INSTANTIATE_TEST_SUITE_P(
     QF_UF_PARAM_SORTS,
-    Benchmark,
+    BenchmarkTest,
     testing::Combine(
         testing::ValuesIn(filter_solver_configurations_with_generic(
             { SolverAttribute::PARAM_UNINTERP_SORT,
@@ -210,7 +210,7 @@ INSTANTIATE_TEST_SUITE_P(
 
 INSTANTIATE_TEST_SUITE_P(
     QF_LIRA,
-    Benchmark,
+    BenchmarkTest,
     testing::Combine(testing::ValuesIn(filter_solver_configurations(
                          { SolverAttribute::THEORY_INT,
                            SolverAttribute::THEORY_REAL })),
@@ -220,7 +220,7 @@ INSTANTIATE_TEST_SUITE_P(
 
 INSTANTIATE_TEST_SUITE_P(
     QF_LIRA_NONSTRICT,
-    Benchmark,
+    BenchmarkTest,
     testing::Combine(testing::ValuesIn(filter_solver_configurations(
                          { SolverAttribute::THEORY_INT,
                            SolverAttribute::THEORY_REAL })),
@@ -445,7 +445,7 @@ INSTANTIATE_TEST_SUITE_P(
         { SolverAttribute::UNINTERP_SORT })),
     ConfigName());
 
-TEST(UnorderedScopedSymbolMap, PopOutermostScope)
+TEST(UnorderedScopedSymbolMapTest, PopOutermostScope)
 {
   UnorderedScopedSymbolMap map;
   EXPECT_THROW(map.pop_scope(), IncorrectUsageException);
@@ -859,13 +859,13 @@ class CommandRecorder : public SmtLibReader
   std::vector<std::vector<std::string>> calls;
 };
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(Commands);
-class Commands : public testing::Test,
-                 public testing::WithParamInterface<SolverConfiguration>
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(CommandTest);
+class CommandTest : public testing::Test,
+                    public testing::WithParamInterface<SolverConfiguration>
 {
 };
 
-TEST_P(Commands, OverridesReceiveEachCommand)
+TEST_P(CommandTest, OverridesReceiveEachCommand)
 {
   SmtSolver s = create_solver(GetParam());
   CommandRecorder reader(s);
@@ -882,7 +882,7 @@ TEST_P(Commands, OverridesReceiveEachCommand)
 }
 
 INSTANTIATE_TEST_SUITE_P(,
-                         Commands,
+                         CommandTest,
                          testing::ValuesIn(available_solver_configurations()),
                          ConfigName());
 

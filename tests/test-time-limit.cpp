@@ -128,7 +128,7 @@ TEST_P(TimeLimitTest, WorksAfterReset)
   EXPECT_TRUE(s->check_sat().is_unknown());
 }
 
-TEST_P(TimeLimitTest, ResetDropsTheLimit)
+TEST_P(TimeLimitTest, ResetDropsLimit)
 {
   // a limit set before the reset must not cut short a query after it
   s->set_opt("time-limit", "0.001");

@@ -237,7 +237,7 @@ INSTANTIATE_TEST_SUITE_P(
         { SolverAttribute::TERMITER })),
     ConfigName());
 
-TEST(Result, ComparesByKindAlone)
+TEST(ResultTest, ComparesByKindAlone)
 {
   EXPECT_EQ(Result::unknown("one"), Result::unknown("another"));
   EXPECT_FALSE(Result::unknown("one") != Result::unknown("another"));
@@ -245,7 +245,7 @@ TEST(Result, ComparesByKindAlone)
   EXPECT_NE(Result::unknown(), Result());
 }
 
-TEST(Result, NullPrintsNull) { EXPECT_EQ(Result().to_string(), "null"); }
+TEST(ResultTest, NullPrintsNull) { EXPECT_EQ(Result().to_string(), "null"); }
 
 }  // namespace
 
