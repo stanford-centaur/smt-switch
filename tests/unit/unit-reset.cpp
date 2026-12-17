@@ -18,21 +18,18 @@
 #include "smt-switch/solver.h"
 #include "smt-switch/sort.h"
 #include "smt-switch/term.h"
+#include "solver_test.h"
 
 namespace smt::tests {
 
 namespace {
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(UnitResetTests);
-class UnitResetTests : public testing::Test,
-                       public testing::WithParamInterface<SolverConfiguration>
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(ResetTest);
+class ResetTest : public SolverTest
 {
- protected:
-  void SetUp() override { s = create_solver(GetParam()); }
-  SmtSolver s;
 };
 
-TEST_P(UnitResetTests, ResetReleasesSymbols)
+TEST_P(ResetTest, ReleasesSymbols)
 {
   // only the solver holds x, so reset() is what destroys it
   s->make_symbol("x", s->make_sort(SortKind::BV, 4));
@@ -44,9 +41,9 @@ TEST_P(UnitResetTests, ResetReleasesSymbols)
   EXPECT_TRUE(s->check_sat().is_sat());
 }
 
-TEST_P(UnitResetTests, ResetDropsAssertions)
+TEST_P(ResetTest, DropsAssertions)
 {
-  s->set_opt("incremental", "true");
+  enable_incremental();
   s->push();
   s->assert_formula(s->make_term(false));
   ASSERT_TRUE(s->check_sat().is_unsat());
@@ -55,21 +52,21 @@ TEST_P(UnitResetTests, ResetDropsAssertions)
   EXPECT_TRUE(s->check_sat().is_sat());
 }
 
-TEST_P(UnitResetTests, ResetClearsContextLevel)
+TEST_P(ResetTest, ClearsContextLevel)
 {
-  s->set_opt("incremental", "true");
+  enable_incremental();
   s->push(2);
   s->reset();
   EXPECT_EQ(s->get_context_level(), 0);
 
   // the solver after the reset agrees, or this pop goes below its base
-  s->set_opt("incremental", "true");
+  enable_incremental();
   s->push();
   s->pop();
   EXPECT_EQ(s->get_context_level(), 0);
 }
 
-TEST_P(UnitResetTests, ResetLeavesOtherSolversAlone)
+TEST_P(ResetTest, LeavesOtherSolversAlone)
 {
   SmtSolver other = create_solver(GetParam());
   other->set_opt("produce-models", "true");
@@ -82,7 +79,7 @@ TEST_P(UnitResetTests, ResetLeavesOtherSolversAlone)
 }
 
 // One argument each, so on Yices2 the function and the array have one type
-TEST_P(UnitResetTests, FunctionNameReusedForArray)
+TEST_P(ResetTest, FunctionNameReusedForArray)
 {
   Sort bvsort = s->make_sort(SortKind::BV, 4);
   Term old_f = s->make_symbol(
@@ -101,7 +98,7 @@ TEST_P(UnitResetTests, FunctionNameReusedForArray)
   EXPECT_EQ(s->make_term(Op::Select, f, x)->get_op(), Op::Select);
 }
 
-TEST_P(UnitResetTests, ArrayNameReusedForFunction)
+TEST_P(ResetTest, ArrayNameReusedForFunction)
 {
   Sort bvsort = s->make_sort(SortKind::BV, 4);
   Term old_f =
@@ -121,7 +118,7 @@ TEST_P(UnitResetTests, ArrayNameReusedForFunction)
   EXPECT_EQ(s->make_term(Op::Apply, f, x)->get_op(), Op::Apply);
 }
 
-TEST_P(UnitResetTests, FunctionNameReusedByNextSolver)
+TEST_P(ResetTest, FunctionNameReusedByNextSolver)
 {
   {
     Sort bvsort = s->make_sort(SortKind::BV, 4);
@@ -140,9 +137,10 @@ TEST_P(UnitResetTests, FunctionNameReusedByNextSolver)
 }
 
 // reset() times out on the generic solver
-INSTANTIATE_TEST_SUITE_P(ParameterizedSolverUnitReset,
-                         UnitResetTests,
-                         testing::ValuesIn(available_solver_configurations()));
+INSTANTIATE_TEST_SUITE_P(,
+                         ResetTest,
+                         testing::ValuesIn(available_solver_configurations()),
+                         ConfigName());
 
 }  // namespace
 

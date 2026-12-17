@@ -22,19 +22,19 @@
 #include "smt-switch/smt_defs.h"
 #include "smt-switch/solver.h"
 #include "smt-switch/sort.h"
+#include "solver_test.h"
 
 namespace smt::tests {
 
 namespace {
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(TimeLimitTests);
-class TimeLimitTests : public testing::Test,
-                       public testing::WithParamInterface<SolverConfiguration>
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(TimeLimitTest);
+class TimeLimitTest : public SolverTest
 {
  protected:
   void SetUp() override
   {
-    s = create_solver(GetParam());
+    SolverTest::SetUp();
     s->set_opt("produce-models", "true");
   }
   /** Asserts a pigeonhole problem too hard to finish inside the limit, and
@@ -71,13 +71,12 @@ class TimeLimitTests : public testing::Test,
     return b;
   }
 
-  SmtSolver s;
   std::uint64_t bv_width = 6;
   // Each hard check waits out the whole limit, so keep it short.
   double time_limit = 0.1;
 };
 
-TEST_P(TimeLimitTests, TestTimeLimit)
+TEST_P(TimeLimitTest, StopsCheckSat)
 {
   set_up_hard_problem(s);
 
@@ -100,7 +99,7 @@ TEST_P(TimeLimitTests, TestTimeLimit)
   ASSERT_TRUE(r.is_sat());
 }
 
-TEST_P(TimeLimitTests, TestTimeLimitAssuming)
+TEST_P(TimeLimitTest, StopsCheckSatAssuming)
 {
   // Both entry points have to describe a timeout the same way. Yices2's
   // check_sat_assuming worked out whether the limit had fired and then threw
@@ -120,7 +119,7 @@ TEST_P(TimeLimitTests, TestTimeLimitAssuming)
   ASSERT_EQ(assuming.get_explanation(), plain.get_explanation());
 }
 
-TEST_P(TimeLimitTests, TimeLimitAfterReset)
+TEST_P(TimeLimitTest, WorksAfterReset)
 {
   // the solver after the reset keeps its time limit working
   s->set_opt("time-limit", std::to_string(time_limit));
@@ -129,7 +128,7 @@ TEST_P(TimeLimitTests, TimeLimitAfterReset)
   EXPECT_TRUE(s->check_sat().is_unknown());
 }
 
-TEST_P(TimeLimitTests, ResetDropsTimeLimit)
+TEST_P(TimeLimitTest, ResetDropsTheLimit)
 {
   // a limit set before the reset must not cut short a query after it
   s->set_opt("time-limit", "0.001");
@@ -154,7 +153,7 @@ TEST_P(TimeLimitTests, ResetDropsTimeLimit)
   EXPECT_TRUE(s->check_sat().is_unsat());
 }
 
-TEST_P(TimeLimitTests, RemovedLimitAfterTimeout)
+TEST_P(TimeLimitTest, RemovedLimitAfterTimeout)
 {
   // a query after the limit is removed runs to the end, even though the
   // one before it ran out of time
@@ -172,7 +171,7 @@ TEST_P(TimeLimitTests, RemovedLimitAfterTimeout)
   EXPECT_TRUE(s->check_sat().is_sat());
 }
 
-TEST_P(TimeLimitTests, HugeLimitStillSolves)
+TEST_P(TimeLimitTest, HugeLimitStillSolves)
 {
   // A limit past anything a clock or timer can count is as good as none.
   s->set_opt("time-limit", "1e300");
@@ -181,7 +180,7 @@ TEST_P(TimeLimitTests, HugeLimitStillSolves)
   EXPECT_TRUE(s->check_sat().is_sat());
 }
 
-TEST_P(TimeLimitTests, RefusesValueOtherThanNonnegativeNumber)
+TEST_P(TimeLimitTest, RefusesValueOtherThanNonnegativeNumber)
 {
   for (const char * value : { "-1", "abc", "1s", "", "inf", "nan" })
   {
@@ -191,10 +190,11 @@ TEST_P(TimeLimitTests, RefusesValueOtherThanNonnegativeNumber)
 }
 
 INSTANTIATE_TEST_SUITE_P(
-    ParameterizedTimeLimitTests,
-    TimeLimitTests,
+    ,
+    TimeLimitTest,
     testing::ValuesIn(filter_solver_configurations_with_generic(
-        { SolverAttribute::TIMELIMIT })));
+        { SolverAttribute::TIMELIMIT })),
+    ConfigName());
 
 }  // namespace
 

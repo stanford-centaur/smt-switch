@@ -23,35 +23,34 @@
 #include "smt-switch/solver.h"
 #include "smt-switch/sort.h"
 #include "smt-switch/term.h"
+#include "solver_test.h"
 #include "term_utils.h"
 
 namespace smt::tests {
 
 namespace {
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(UnitTests);
-class UnitTests : public testing::Test,
-                  public testing::WithParamInterface<SolverConfiguration>
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(TermIterTest);
+class TermIterTest : public SolverTest
 {
  protected:
   void SetUp() override
   {
-    s = create_solver(GetParam());
+    SolverTest::SetUp();
 
     bvsort = s->make_sort(SortKind::BV, 4);
     funsort = s->make_sort(SortKind::FUNCTION, SortVec{ bvsort, bvsort });
     arrsort = s->make_sort(SortKind::ARRAY, bvsort, bvsort);
   }
-  SmtSolver s;
   Sort bvsort, funsort, arrsort;
 };
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(ConstArrUnitTests);
-class ConstArrUnitTests : public UnitTests
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(ConstArrTermIterTest);
+class ConstArrTermIterTest : public TermIterTest
 {
 };
 
-TEST_P(UnitTests, TermIter)
+TEST_P(TermIterTest, EqualsItselfAndItsCopy)
 {
   Term x = s->make_symbol("x", bvsort);
   Term f = s->make_symbol("f", funsort);
@@ -65,7 +64,7 @@ TEST_P(UnitTests, TermIter)
   EXPECT_EQ(it, it2);
 }
 
-TEST_P(UnitTests, CannotDereferencePastTheChildren)
+TEST_P(TermIterTest, CannotDereferencePastTheChildren)
 {
   Term x = s->make_symbol("x", bvsort);
   Term f = s->make_symbol("f", funsort);
@@ -76,7 +75,7 @@ TEST_P(UnitTests, CannotDereferencePastTheChildren)
   EXPECT_THROW(*fx->end(), IncorrectUsageException);
 }
 
-TEST_P(UnitTests, NestedApplication)
+TEST_P(TermIterTest, NestedApplication)
 {
   Term x = s->make_symbol("x", bvsort);
   Term y = s->make_symbol("y", bvsort);
@@ -92,7 +91,7 @@ TEST_P(UnitTests, NestedApplication)
   EXPECT_EQ((*(*it)->begin())->get_sort()->get_kind(), SortKind::FUNCTION);
 }
 
-TEST_P(ConstArrUnitTests, ConstArr)
+TEST_P(ConstArrTermIterTest, IsALeafOfTheArraySort)
 {
   Term zero = s->make_term(0, bvsort);
   Term constarr = s->make_term(zero, arrsort);
@@ -102,7 +101,7 @@ TEST_P(ConstArrUnitTests, ConstArr)
   ASSERT_TRUE(constarr->get_sort()->get_elemsort() == bvsort);
 }
 
-TEST_P(ConstArrUnitTests, IdentityWalker)
+TEST_P(ConstArrTermIterTest, IdentityWalker)
 {
   Term x = s->make_symbol("x", bvsort);
   Term y = s->make_symbol("y", bvsort);
@@ -124,7 +123,7 @@ TEST_P(ConstArrUnitTests, IdentityWalker)
   ASSERT_TRUE(round_trip_matches(GetParam(), s, id_final_term, final_term));
 }
 
-TEST_P(UnitTests, InputIterator)
+TEST_P(TermIterTest, InputIterator)
 {
   Term x = s->make_symbol("x", bvsort);
   Term f = s->make_symbol("f", funsort);
@@ -134,7 +133,7 @@ TEST_P(UnitTests, InputIterator)
   ASSERT_EQ(children[1], x);
 }
 
-TEST_P(UnitTests, GetChildren)
+TEST_P(TermIterTest, GetChildren)
 {
   Term x = s->make_symbol("x", bvsort);
   Term f = s->make_symbol("f", funsort);
@@ -143,7 +142,7 @@ TEST_P(UnitTests, GetChildren)
   EXPECT_TRUE(x->get_children().empty());
 }
 
-TEST_P(UnitTests, ConstTermRangeFor)
+TEST_P(TermIterTest, ConstTermRangeFor)
 {
   Term x = s->make_symbol("x", bvsort);
   Term f = s->make_symbol("f", funsort);
@@ -157,7 +156,7 @@ TEST_P(UnitTests, ConstTermRangeFor)
   EXPECT_EQ(children, TermVec(fx->begin(), fx->end()));
 }
 
-TEST_P(UnitTests, CopyIter)
+TEST_P(TermIterTest, CopyIter)
 {
   Term x = s->make_symbol("x", bvsort);
   Term f = s->make_symbol("f", funsort);
@@ -177,7 +176,7 @@ TEST_P(UnitTests, CopyIter)
   EXPECT_NE(it1, it2);
 }
 
-TEST_P(UnitTests, CopyDefaultConstructedIter)
+TEST_P(TermIterTest, CopyDefaultConstructedIter)
 {
   Term x = s->make_symbol("x", bvsort);
   Term f = s->make_symbol("f", funsort);
@@ -202,7 +201,7 @@ TEST(NullTermIter, CannotBeDereferencedOrIncremented)
   EXPECT_THROW(it++, IncorrectUsageException);
 }
 
-TEST_P(UnitTests, InequalityNegatesEquality)
+TEST_P(TermIterTest, InequalityNegatesEquality)
 {
   Term x = s->make_symbol("x", bvsort);
   Term f = s->make_symbol("f", funsort);
@@ -215,7 +214,7 @@ TEST_P(UnitTests, InequalityNegatesEquality)
   EXPECT_TRUE(first != past);
 }
 
-TEST_P(UnitTests, SelfAssignIter)
+TEST_P(TermIterTest, SelfAssignIter)
 {
   Term x = s->make_symbol("x", bvsort);
   Term f = s->make_symbol("f", funsort);
@@ -229,7 +228,7 @@ TEST_P(UnitTests, SelfAssignIter)
   EXPECT_EQ(*it, x);
 }
 
-TEST_P(UnitTests, MoveIter)
+TEST_P(TermIterTest, MoveIter)
 {
   static_assert(std::is_nothrow_move_constructible_v<TermIter>,
                 "TermIter moves without cloning");
@@ -252,16 +251,18 @@ TEST_P(UnitTests, MoveIter)
 }
 
 INSTANTIATE_TEST_SUITE_P(
-    ParametrizedUnit,
-    UnitTests,
+    ,
+    TermIterTest,
     testing::ValuesIn(filter_solver_configurations_with_generic(
-        { SolverAttribute::TERMITER })));
+        { SolverAttribute::TERMITER })),
+    ConfigName());
 
 INSTANTIATE_TEST_SUITE_P(
-    ParametrizedConstArrUnit,
-    ConstArrUnitTests,
+    ,
+    ConstArrTermIterTest,
     testing::ValuesIn(filter_solver_configurations_with_generic(
-        { SolverAttribute::CONSTARR, SolverAttribute::TERMITER })));
+        { SolverAttribute::CONSTARR, SolverAttribute::TERMITER })),
+    ConfigName());
 
 }  // namespace
 

@@ -21,32 +21,31 @@
 #include "smt-switch/solver.h"
 #include "smt-switch/sort.h"
 #include "smt-switch/term.h"
+#include "solver_test.h"
 
 namespace smt::tests {
 
 namespace {
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(BVTests);
-class BVTests : public testing::Test,
-                public testing::WithParamInterface<SolverConfiguration>
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(BVTest);
+class BVTest : public SolverTest
 {
  protected:
   void SetUp() override
   {
-    s = create_solver(GetParam());
+    SolverTest::SetUp();
     s->set_opt("produce-models", "true");
-    s->set_opt("incremental", "true");
+    enable_incremental();
   }
-  SmtSolver s;
 };
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(IndexedOpTests);
-class IndexedOpTests : public BVTests
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(IndexedOpTest);
+class IndexedOpTest : public BVTest
 {
 };
 
 // based on issue #308
-TEST_P(BVTests, to_int)
+TEST_P(BVTest, ToInt)
 {
   Sort sort1 = s->make_sort(SortKind::BV, 1);
   Sort sort2 = s->make_sort(SortKind::BV, 2);
@@ -68,7 +67,7 @@ TEST_P(BVTests, to_int)
   EXPECT_EQ(s->get_value(x)->to_int(), 0);
 }
 
-TEST_P(BVTests, SortsTermsAndModels)
+TEST_P(BVTest, SortsTermsAndModels)
 {
   Sort bvsort8 = s->make_sort(SortKind::BV, 8);
   Term x = s->make_symbol("x", bvsort8);
@@ -119,7 +118,7 @@ TEST_P(BVTests, SortsTermsAndModels)
   EXPECT_EQ(s->get_value(uf_app)->to_int(), 3);
 }
 
-TEST_P(IndexedOpTests, RotateExtractRepeat)
+TEST_P(IndexedOpTest, RotateExtractRepeat)
 {
   Sort bvsort9 = s->make_sort(SortKind::BV, 9);
   Term x = s->make_symbol("x", bvsort9);
@@ -153,7 +152,7 @@ TEST_P(IndexedOpTests, RotateExtractRepeat)
             x_val == 0b1'1111'1111 ? 0b1111 : 0);
 }
 
-TEST_P(BVTests, ValueInOtherBase)
+TEST_P(BVTest, ValueInOtherBase)
 {
   Sort bv8 = s->make_sort(SortKind::BV, 8);
   EXPECT_EQ(s->make_term("17", bv8, 8), s->make_term(15, bv8));
@@ -186,7 +185,7 @@ TEST_P(BVTests, ValueInOtherBase)
   EXPECT_TRUE(s->check_sat().is_sat());
 }
 
-TEST_P(IndexedOpTests, RotateByAtLeastWidth)
+TEST_P(IndexedOpTest, RotateByAtLeastWidth)
 {
   Term x = s->make_symbol("x", s->make_sort(SortKind::BV, 4));
   Term rol4 = s->make_term(Op(Op::Rotate_Left, 4), x);
@@ -202,13 +201,13 @@ TEST_P(IndexedOpTests, RotateByAtLeastWidth)
   EXPECT_EQ(s->get_value(ror5)->to_int(), 0b1000);
 }
 
-TEST_P(IndexedOpTests, RepeatZeroTimes)
+TEST_P(IndexedOpTest, RepeatZeroTimes)
 {
   Term x = s->make_symbol("x", s->make_sort(SortKind::BV, 4));
   EXPECT_THROW(s->make_term(Op(Op::Repeat, 0), x), IncorrectUsageException);
 }
 
-TEST_P(IndexedOpTests, RepeatValues)
+TEST_P(IndexedOpTest, RepeatValues)
 {
   Term x = s->make_symbol("x", s->make_sort(SortKind::BV, 4));
   Term rep3 = s->make_term(Op(Op::Repeat, 3), x);
@@ -220,7 +219,7 @@ TEST_P(IndexedOpTests, RepeatValues)
   EXPECT_EQ(s->get_value(rep6)->to_int(), 0x999999);
 }
 
-TEST_P(IndexedOpTests, RepeatWiderThan64Bits)
+TEST_P(IndexedOpTest, RepeatWiderThan64Bits)
 {
   Term x = s->make_symbol("x", s->make_sort(SortKind::BV, 4));
   EXPECT_THROW(s->make_term(Op(Op::Repeat, 1ULL << 62U), x),
@@ -228,14 +227,15 @@ TEST_P(IndexedOpTests, RepeatWiderThan64Bits)
 }
 
 INSTANTIATE_TEST_SUITE_P(
-    ParameterizedSolverBVTests,
-    BVTests,
+    ,
+    BVTest,
     testing::ValuesIn(filter_solver_configurations_with_generic(
-        { SolverAttribute::THEORY_BV })));
+        { SolverAttribute::THEORY_BV })),
+    ConfigName());
 
 INSTANTIATE_TEST_SUITE_P(
     ,
-    IndexedOpTests,
+    IndexedOpTest,
     testing::ValuesIn(filter_solver_configurations_with_generic(
         { SolverAttribute::THEORY_BV })),
     ConfigName());

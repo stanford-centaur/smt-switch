@@ -21,30 +21,28 @@
 #include "smt-switch/solver.h"
 #include "smt-switch/solver_enums.h"
 #include "smt-switch/sort.h"
+#include "solver_test.h"
 
 namespace smt::tests {
 
 namespace {
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(UnitIncrementalTests);
-class UnitIncrementalTests
-    : public testing::Test,
-      public testing::WithParamInterface<SolverConfiguration>
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(IncrementalTest);
+class IncrementalTest : public SolverTest
 {
  protected:
   void SetUp() override
   {
-    s = create_solver(GetParam());
-    s->set_opt("incremental", "true");
+    SolverTest::SetUp();
+    enable_incremental();
     s->set_opt("produce-models", "true");
     boolsort = s->make_sort(SortKind::BOOL);
     bvsort = s->make_sort(SortKind::BV, 4);
   }
-  SmtSolver s;
   Sort boolsort, bvsort;
 };
 
-TEST_P(UnitIncrementalTests, ContextLevel)
+TEST_P(IncrementalTest, ContextLevel)
 {
   Term a = s->make_symbol("a", boolsort);
   Term b = s->make_symbol("b", boolsort);
@@ -91,7 +89,7 @@ TEST_P(UnitIncrementalTests, ContextLevel)
   ASSERT_TRUE(r.is_sat());
 }
 
-TEST_P(UnitIncrementalTests, PopPastThePushesIsRefused)
+TEST_P(IncrementalTest, PopPastThePushesIsRefused)
 {
   Term a = s->make_symbol("a", boolsort);
   EXPECT_THROW(s->pop(), IncorrectUsageException);
@@ -107,7 +105,7 @@ TEST_P(UnitIncrementalTests, PopPastThePushesIsRefused)
   EXPECT_TRUE(s->check_sat().is_sat());
 }
 
-TEST_P(UnitIncrementalTests, PushMoreLevelsThanTheSolverTakes)
+TEST_P(IncrementalTest, PushMoreLevelsThanTheSolverTakes)
 {
   const solvers::Kind kind = GetParam().solver_kind;
   if (kind != solvers::BTOR && kind != solvers::BZLA && kind != solvers::CVC5)
@@ -122,10 +120,11 @@ TEST_P(UnitIncrementalTests, PushMoreLevelsThanTheSolverTakes)
 }
 
 INSTANTIATE_TEST_SUITE_P(
-    ParameterizedUnitIncrementalTests,
-    UnitIncrementalTests,
+    ,
+    IncrementalTest,
     testing::ValuesIn(filter_solver_configurations_with_generic(
-        { SolverAttribute::TERMITER })));
+        { SolverAttribute::TERMITER })),
+    ConfigName());
 
 }  // namespace
 

@@ -18,30 +18,29 @@
 #include "smt-switch/solver.h"
 #include "smt-switch/sort.h"
 #include "smt-switch/term.h"
+#include "solver_test.h"
 
 namespace smt::tests {
 
 namespace {
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(UnitArrayTests);
-class UnitArrayTests : public testing::Test,
-                       public testing::WithParamInterface<SolverConfiguration>
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(ArrayTest);
+class ArrayTest : public SolverTest
 {
  protected:
   void SetUp() override
   {
-    s = create_solver(GetParam());
+    SolverTest::SetUp();
     s->set_opt("produce-models", "true");
 
     boolsort = s->make_sort(SortKind::BOOL);
     bvsort = s->make_sort(SortKind::BV, 4);
     arrsort = s->make_sort(SortKind::ARRAY, bvsort, bvsort);
   }
-  SmtSolver s;
   Sort boolsort, bvsort, arrsort;
 };
 
-TEST_P(UnitArrayTests, ConstArr)
+TEST_P(ArrayTest, ConstArr)
 {
   Term x = s->make_symbol("x", bvsort);
   Term a = s->make_symbol("a", arrsort);
@@ -70,7 +69,7 @@ TEST_P(UnitArrayTests, ConstArr)
   EXPECT_EQ(out_const_base, zero);
 }
 
-TEST_P(UnitArrayTests, StoreOfValuesIsValue)
+TEST_P(ArrayTest, StoreOfValuesIsValue)
 {
   Term x = s->make_symbol("x", bvsort);
   Term zero = s->make_term(0, bvsort);
@@ -81,7 +80,7 @@ TEST_P(UnitArrayTests, StoreOfValuesIsValue)
 }
 
 // two different entries, so that the value is not a constant array
-TEST_P(UnitArrayTests, ValueHoldsTheAssertedEntries)
+TEST_P(ArrayTest, ValueHoldsTheAssertedEntries)
 {
   Term a = s->make_symbol("a", arrsort);
   Term zero = s->make_term(0, bvsort);
@@ -112,10 +111,11 @@ TEST_P(UnitArrayTests, ValueHoldsTheAssertedEntries)
 }
 
 INSTANTIATE_TEST_SUITE_P(
-    ParameterizedUnitArray,
-    UnitArrayTests,
+    ,
+    ArrayTest,
     testing::ValuesIn(filter_solver_configurations_with_generic(
-        { SolverAttribute::CONSTARR, SolverAttribute::ARRAY_MODELS })));
+        { SolverAttribute::CONSTARR, SolverAttribute::ARRAY_MODELS })),
+    ConfigName());
 
 }  // namespace
 

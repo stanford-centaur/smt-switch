@@ -22,20 +22,19 @@
 #include "smt-switch/solver_enums.h"
 #include "smt-switch/sort.h"
 #include "smt-switch/term.h"
+#include "solver_test.h"
 
 namespace smt::tests {
 
 namespace {
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(UnitSortInferenceTests);
-class UnitSortInferenceTests
-    : public testing::Test,
-      public testing::WithParamInterface<SolverConfiguration>
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(SortInferenceTest);
+class SortInferenceTest : public SolverTest
 {
  protected:
   void SetUp() override
   {
-    s = create_solver(GetParam());
+    SolverTest::SetUp();
     s->set_opt("produce-models", "true");
 
     boolsort = s->make_sort(SortKind::BOOL);
@@ -52,18 +51,17 @@ class UnitSortInferenceTests
     arr = s->make_symbol("arr", arrsort);
     f = s->make_symbol("f", funsort);
   }
-  SmtSolver s;
   Sort boolsort, bvsort4, bvsort5, arrsort, funsort;
   Term b1, b2, p, q, w, arr, f;
 };
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(UnitArithmeticSortInferenceTests);
-class UnitArithmeticSortInferenceTests : public UnitSortInferenceTests
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(ArithmeticSortInferenceTest);
+class ArithmeticSortInferenceTest : public SortInferenceTest
 {
  protected:
   void SetUp() override
   {
-    UnitSortInferenceTests::SetUp();
+    SortInferenceTest::SetUp();
     realsort = s->make_sort(SortKind::REAL);
     intsort = s->make_sort(SortKind::INT);
 
@@ -79,12 +77,12 @@ class UnitArithmeticSortInferenceTests : public UnitSortInferenceTests
   Term x, y, z, xint, yint, zint;
 };
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(DatatypeSortedness);
-class DatatypeSortedness : public UnitSortInferenceTests
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(DatatypeSortednessTest);
+class DatatypeSortednessTest : public SortInferenceTest
 {
 };
 
-TEST_P(UnitSortInferenceTests, SortRules)
+TEST_P(SortInferenceTest, SortRules)
 {
   EXPECT_TRUE(Op(Op::Equal).check_sortedness(SortVec{ boolsort, boolsort }));
   EXPECT_TRUE(Op(Op::Equal).check_sortedness(SortVec{ bvsort4, bvsort4 }));
@@ -103,7 +101,7 @@ TEST_P(UnitSortInferenceTests, SortRules)
   EXPECT_TRUE(Op(Op::BVNot).check_sortedness(SortVec{ bvsort4 }));
 }
 
-TEST_P(UnitSortInferenceTests, SortednessTooFewSorts)
+TEST_P(SortInferenceTest, SortednessTooFewSorts)
 {
   EXPECT_FALSE(Op(Op::Equal).check_sortedness(SortVec{}));
   EXPECT_FALSE(Op(Op::Ite).check_sortedness(SortVec{}));
@@ -114,7 +112,7 @@ TEST_P(UnitSortInferenceTests, SortednessTooFewSorts)
   EXPECT_FALSE(Op(Op::Store).check_sortedness(SortVec{}));
 }
 
-TEST_P(UnitSortInferenceTests, SortComputationTooFewArguments)
+TEST_P(SortInferenceTest, SortComputationTooFewArguments)
 {
   EXPECT_THROW(Op(Op::And).compute_sort(s, SortVec{}), IncorrectUsageException);
   EXPECT_THROW(Op(Op::Concat).compute_sort(s, SortVec{ bvsort4 }),
@@ -125,7 +123,7 @@ TEST_P(UnitSortInferenceTests, SortComputationTooFewArguments)
                IncorrectUsageException);
 }
 
-TEST_P(UnitSortInferenceTests, SortednessTests)
+TEST_P(SortInferenceTest, Sortedness)
 {
   /******** Booleans ********/
   EXPECT_TRUE(Op(Op::Equal).check_sortedness({ b1, b2 }));
@@ -201,7 +199,7 @@ TEST_P(UnitSortInferenceTests, SortednessTests)
   }
 }
 
-TEST_P(UnitSortInferenceTests, SortComputationBVIndexBounds)
+TEST_P(SortInferenceTest, SortComputationBVIndexBounds)
 {
   EXPECT_EQ(Op(Op::Extract, 3, 3).compute_sort(s, { bvsort4 })->get_width(), 1);
   EXPECT_THROW(Op(Op::Extract, 2, 3).compute_sort(s, { bvsort4 }),
@@ -210,7 +208,7 @@ TEST_P(UnitSortInferenceTests, SortComputationBVIndexBounds)
                IncorrectUsageException);
 }
 
-TEST_P(UnitSortInferenceTests, SortComputationWidthOverflow)
+TEST_P(SortInferenceTest, SortComputationWidthOverflow)
 {
   constexpr std::uint64_t max = std::numeric_limits<std::uint64_t>::max();
   EXPECT_THROW(Op(Op::Zero_Extend, max).compute_sort(s, { bvsort4 }),
@@ -228,7 +226,7 @@ TEST_P(UnitSortInferenceTests, SortComputationWidthOverflow)
   }
 }
 
-TEST_P(UnitSortInferenceTests, SortComputation)
+TEST_P(SortInferenceTest, SortComputation)
 {
   /******** Booleans ********/
   EXPECT_EQ(boolsort, Op(Op::Equal).compute_sort(s, { b1, b2 }));
@@ -272,7 +270,7 @@ TEST_P(UnitSortInferenceTests, SortComputation)
   }
 }
 
-TEST_P(UnitArithmeticSortInferenceTests, ArithmeticSortedness)
+TEST_P(ArithmeticSortInferenceTest, Sortedness)
 {
   EXPECT_TRUE(Op(Op::Gt).check_sortedness({ x, y }));
   EXPECT_TRUE(Op(Op::Ge).check_sortedness({ xint, yint }));
@@ -305,7 +303,7 @@ TEST_P(UnitArithmeticSortInferenceTests, ArithmeticSortedness)
   EXPECT_FALSE(Op(Op::Abs).check_sortedness({ xint, yint }));
 }
 
-TEST_P(UnitArithmeticSortInferenceTests, ArithmeticSortComputation)
+TEST_P(ArithmeticSortInferenceTest, SortComputation)
 {
   EXPECT_EQ(boolsort, Op(Op::Equal).compute_sort(s, { x, y }));
   EXPECT_EQ(boolsort, Op(Op::Equal).compute_sort(s, { realsort, realsort }));
@@ -337,7 +335,7 @@ TEST_P(UnitArithmeticSortInferenceTests, ArithmeticSortComputation)
   EXPECT_EQ(aritharrsort, Op(Op::Store).compute_sort(s, { aritharr, xint, y }));
 }
 
-TEST_P(DatatypeSortedness, ComponentApplications)
+TEST_P(DatatypeSortednessTest, ComponentApplications)
 {
   DatatypeDecl maybedecl = s->make_datatype_decl("maybe");
   DatatypeConstructorDecl nothingdecl =
@@ -371,7 +369,7 @@ TEST_P(DatatypeSortedness, ComponentApplications)
   EXPECT_FALSE(Op(Op::Apply_Selector).check_sortedness({ value }));
 }
 
-TEST_P(DatatypeSortedness, ComponentApplicationSorts)
+TEST_P(DatatypeSortednessTest, ComponentApplicationSorts)
 {
   DatatypeDecl maybedecl = s->make_datatype_decl("maybe");
   DatatypeConstructorDecl nothingdecl =
@@ -396,19 +394,21 @@ TEST_P(DatatypeSortedness, ComponentApplicationSorts)
 }
 
 INSTANTIATE_TEST_SUITE_P(
-    ParameterizedUnitSortInference,
-    UnitSortInferenceTests,
-    testing::ValuesIn(available_solver_configurations_with_generic()));
+    ,
+    SortInferenceTest,
+    testing::ValuesIn(available_solver_configurations_with_generic()),
+    ConfigName());
 
 INSTANTIATE_TEST_SUITE_P(
-    ParameterizedUnitArithmeticSortInference,
-    UnitArithmeticSortInferenceTests,
+    ,
+    ArithmeticSortInferenceTest,
     testing::ValuesIn(filter_solver_configurations_with_generic(
-        { SolverAttribute::THEORY_INT, SolverAttribute::THEORY_REAL })));
+        { SolverAttribute::THEORY_INT, SolverAttribute::THEORY_REAL })),
+    ConfigName());
 
 INSTANTIATE_TEST_SUITE_P(
-    UnitSortInference,
-    DatatypeSortedness,
+    ,
+    DatatypeSortednessTest,
     testing::ValuesIn(filter_solver_configurations_with_generic(
         { SolverAttribute::THEORY_DATATYPE })),
     ConfigName());

@@ -19,29 +19,24 @@
 
 #include "available_solvers.h"
 #include "smt-switch/exceptions.h"
-#include "smt-switch/smt_defs.h"
 #include "smt-switch/solver.h"
+#include "solver_test.h"
 
 namespace smt::tests {
 
 namespace {
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(SetOpt);
-class SetOpt : public testing::Test,
-               public testing::WithParamInterface<SolverConfiguration>
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(SetOptTest);
+class SetOptTest : public SolverTest
 {
- protected:
-  void SetUp() override { s = create_solver(GetParam()); }
-
-  SmtSolver s;
 };
 
-TEST_P(SetOpt, UnknownOption)
+TEST_P(SetOptTest, UnknownOption)
 {
   EXPECT_THROW(s->set_opt("no-such-option", "true"), NotImplementedException);
 }
 
-TEST_P(SetOpt, BooleanOptionTakesTrueOrFalse)
+TEST_P(SetOptTest, BooleanOptionTakesTrueOrFalse)
 {
   for (const char * option :
        { "produce-models", "incremental", "produce-unsat-assumptions" })
@@ -54,7 +49,7 @@ TEST_P(SetOpt, BooleanOptionTakesTrueOrFalse)
   }
 }
 
-TEST_P(SetOpt, TurningOffIsHonouredOrNotImplemented)
+TEST_P(SetOptTest, TurningOffIsHonouredOrNotImplemented)
 {
   for (const char * option :
        { "produce-models", "incremental", "produce-unsat-assumptions" })
@@ -72,7 +67,7 @@ TEST_P(SetOpt, TurningOffIsHonouredOrNotImplemented)
 
 INSTANTIATE_TEST_SUITE_P(
     ,
-    SetOpt,
+    SetOptTest,
     testing::ValuesIn(available_solver_configurations_with_generic()),
     ConfigName());
 

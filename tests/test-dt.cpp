@@ -28,6 +28,7 @@
 #include "smt-switch/solver_enums.h"
 #include "smt-switch/sort.h"
 #include "smt-switch/term.h"
+#include "solver_test.h"
 
 namespace smt::tests {
 
@@ -36,22 +37,20 @@ namespace {
 using testing::ElementsAre;
 using testing::IsEmpty;
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(Datatypes);
-class Datatypes : public testing::Test,
-                  public testing::WithParamInterface<SolverConfiguration>
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(DatatypeTest);
+class DatatypeTest : public SolverTest
 {
  protected:
   void SetUp() override
   {
-    s = create_solver(GetParam());
+    SolverTest::SetUp();
     s->set_opt("produce-models", "true");
     intsort = s->make_sort(SortKind::INT);
   }
-  SmtSolver s;
   Sort intsort;
 };
 
-TEST_P(Datatypes, DeclareSimpleList)
+TEST_P(DatatypeTest, DeclareSimpleList)
 {
   DatatypeDecl listSpec = s->make_datatype_decl("list");
   DatatypeConstructorDecl nildecl = s->make_datatype_constructor_decl("nil");
@@ -63,7 +62,7 @@ TEST_P(Datatypes, DeclareSimpleList)
   Sort listsort = s->make_sort(listSpec);
 }
 
-TEST_P(Datatypes, SelectorBelongsToOneConstructor)
+TEST_P(DatatypeTest, SelectorBelongsToOneConstructor)
 {
   DatatypeDecl maybedecl = s->make_datatype_decl("maybe");
   DatatypeConstructorDecl nothing =
@@ -82,7 +81,7 @@ TEST_P(Datatypes, SelectorBelongsToOneConstructor)
                IncorrectUsageException);
 }
 
-TEST_P(Datatypes, ConstructorFromTermVec)
+TEST_P(DatatypeTest, ConstructorFromTermVec)
 {
   DatatypeDecl tripledecl = s->make_datatype_decl("triple");
   DatatypeConstructorDecl mktriple =
@@ -107,7 +106,7 @@ TEST_P(Datatypes, ConstructorFromTermVec)
   EXPECT_TRUE(s->check_sat().is_unsat());
 }
 
-TEST_P(Datatypes, DeclareSimpleListWithForwardRef)
+TEST_P(DatatypeTest, DeclareSimpleListWithForwardRef)
 {
   if (s->get_kind() == solvers::GENERIC)
   {
@@ -124,7 +123,7 @@ TEST_P(Datatypes, DeclareSimpleListWithForwardRef)
   s->add_selector(consdecl, "tail", listsort);
 }
 
-TEST_P(Datatypes, DatatypeDecl)
+TEST_P(DatatypeTest, GenericDecl)
 {
   // Make datatype sort
   DatatypeDecl consListSpec = s->make_datatype_decl("list");
@@ -233,7 +232,7 @@ TEST_P(Datatypes, DatatypeDecl)
                IncorrectUsageException);
 }
 
-TEST_P(Datatypes, NamesReachEveryComponent)
+TEST_P(DatatypeTest, NamesReachEveryComponent)
 {
   Sort boolsort = s->make_sort(SortKind::BOOL);
   DatatypeDecl treedecl = s->make_datatype_decl("tree");
@@ -273,7 +272,7 @@ TEST_P(Datatypes, NamesReachEveryComponent)
   }
 }
 
-TEST_P(Datatypes, ConstructorAndSelectorNames)
+TEST_P(DatatypeTest, ConstructorAndSelectorNames)
 {
   DatatypeDecl listdecl = s->make_datatype_decl("list");
   DatatypeConstructorDecl nildecl = s->make_datatype_constructor_decl("nil");
@@ -296,7 +295,7 @@ TEST_P(Datatypes, ConstructorAndSelectorNames)
 }
 
 // each name as declared, though SMT-LIB quotes these
-TEST_P(Datatypes, QuotedConstructorAndSelectorNames)
+TEST_P(DatatypeTest, QuotedConstructorAndSelectorNames)
 {
   DatatypeDecl listdecl = s->make_datatype_decl("list");
   DatatypeConstructorDecl nildecl = s->make_datatype_constructor_decl("nil");
@@ -320,7 +319,7 @@ TEST_P(Datatypes, QuotedConstructorAndSelectorNames)
             "|my head|");
 }
 
-TEST_P(Datatypes, QuotedNamesInAssertions)
+TEST_P(DatatypeTest, QuotedNamesInAssertions)
 {
   DatatypeDecl listdecl = s->make_datatype_decl("my list");
   DatatypeConstructorDecl nildecl = s->make_datatype_constructor_decl("nil");
@@ -349,7 +348,7 @@ TEST_P(Datatypes, QuotedNamesInAssertions)
   EXPECT_TRUE(s->check_sat().is_unsat());
 }
 
-TEST_P(Datatypes, ConstructorAndSelectorNamesOfOtherTerms)
+TEST_P(DatatypeTest, ConstructorAndSelectorNamesOfOtherTerms)
 {
   DatatypeDecl listdecl = s->make_datatype_decl("list");
   DatatypeConstructorDecl nildecl = s->make_datatype_constructor_decl("nil");
@@ -376,7 +375,7 @@ TEST_P(Datatypes, ConstructorAndSelectorNamesOfOtherTerms)
   EXPECT_THROW(l->get_constructor_name(), IncorrectUsageException);
 }
 
-TEST_P(Datatypes, ConstructorDeclChangedAfterMakeSort)
+TEST_P(DatatypeTest, ConstructorDeclChangedAfterMakeSort)
 {
   DatatypeConstructorDecl cons = s->make_datatype_constructor_decl("cons");
   s->add_selector(cons, "head", intsort);
@@ -407,7 +406,7 @@ TEST_P(Datatypes, ConstructorDeclChangedAfterMakeSort)
       2u);
 }
 
-TEST_P(Datatypes, SecondMakeSortRefused)
+TEST_P(DatatypeTest, SecondMakeSortRefused)
 {
   DatatypeDecl unitdecl = s->make_datatype_decl("unit");
   DatatypeConstructorDecl u = s->make_datatype_constructor_decl("u");
@@ -416,7 +415,7 @@ TEST_P(Datatypes, SecondMakeSortRefused)
   EXPECT_THROW(s->make_sort(unitdecl), IncorrectUsageException);
 }
 
-TEST_P(Datatypes, MakeDatatypeSortsMakesEach)
+TEST_P(DatatypeTest, MakeDatatypeSortsMakesEach)
 {
   std::vector<DatatypeDecl> decls;
   for (const std::string name : { "a", "b", "c" })
@@ -439,7 +438,7 @@ TEST_P(Datatypes, MakeDatatypeSortsMakesEach)
   }
 }
 
-TEST_P(Datatypes, ComponentsAreHashConsed)
+TEST_P(DatatypeTest, ComponentsAreHashConsed)
 {
   DatatypeDecl maybedecl = s->make_datatype_decl("maybe");
   DatatypeConstructorDecl nothing =
@@ -458,7 +457,7 @@ TEST_P(Datatypes, ComponentsAreHashConsed)
   EXPECT_EQ(s->get_tester(maybesort, "just"), s->get_tester(maybesort, "just"));
 }
 
-TEST_P(Datatypes, ComponentsPrintAsSmtlib)
+TEST_P(DatatypeTest, ComponentsPrintAsSmtlib)
 {
   DatatypeDecl listdecl = s->make_datatype_decl("list");
   DatatypeConstructorDecl nildecl = s->make_datatype_constructor_decl("nil");
@@ -475,7 +474,7 @@ TEST_P(Datatypes, ComponentsPrintAsSmtlib)
   EXPECT_EQ(s->get_tester(listsort, "nil")->to_string(), "(_ is nil)");
 }
 
-TEST_P(Datatypes, ComponentSortsPrintAsFunctionSorts)
+TEST_P(DatatypeTest, ComponentSortsPrintAsFunctionSorts)
 {
   DatatypeDecl listdecl = s->make_datatype_decl("list");
   DatatypeConstructorDecl nildecl = s->make_datatype_constructor_decl("nil");
@@ -497,7 +496,7 @@ TEST_P(Datatypes, ComponentSortsPrintAsFunctionSorts)
             "(-> list Bool)");
 }
 
-TEST_P(Datatypes, ReservedWordNamePrintedInBars)
+TEST_P(DatatypeTest, ReservedWordNamePrintedInBars)
 {
   DatatypeDecl decl = s->make_datatype_decl("par");
   DatatypeConstructorDecl nildecl = s->make_datatype_constructor_decl("nil");
@@ -505,7 +504,7 @@ TEST_P(Datatypes, ReservedWordNamePrintedInBars)
   EXPECT_EQ(s->make_sort(decl)->to_string(), "|par|");
 }
 
-TEST_P(Datatypes, PrintsAsSmtlib)
+TEST_P(DatatypeTest, PrintsAsSmtlib)
 {
   if (s->get_kind() == solvers::GENERIC && !GetParam().is_logging_solver)
   {
@@ -542,7 +541,7 @@ TEST_P(Datatypes, PrintsAsSmtlib)
             "((_ is nil) nil)");
 }
 
-TEST_P(Datatypes, ComponentsAndApplications)
+TEST_P(DatatypeTest, ComponentsAndApplications)
 {
   DatatypeDecl listdecl = s->make_datatype_decl("list");
   DatatypeConstructorDecl nildecl = s->make_datatype_constructor_decl("nil");
@@ -596,7 +595,7 @@ TEST_P(Datatypes, ComponentsAndApplications)
   EXPECT_EQ(free_consts, UnorderedTermSet{ l });
 }
 
-TEST_P(Datatypes, ConstructorsOverValuesAreValues)
+TEST_P(DatatypeTest, ConstructorsOverValuesAreValues)
 {
   DatatypeDecl listdecl = s->make_datatype_decl("list");
   DatatypeConstructorDecl consdecl = s->make_datatype_constructor_decl("cons");
@@ -630,7 +629,7 @@ TEST_P(Datatypes, ConstructorsOverValuesAreValues)
   EXPECT_TRUE(s->check_sat().is_unsat());
 }
 
-TEST_P(Datatypes, ModelValueIsValue)
+TEST_P(DatatypeTest, ModelValueIsValue)
 {
   if (s->get_kind() == solvers::GENERIC)
   {
@@ -659,19 +658,19 @@ TEST_P(Datatypes, ModelValueIsValue)
   EXPECT_EQ(value, list5);
 }
 
-TEST_P(Datatypes, DeclName)
+TEST_P(DatatypeTest, DeclName)
 {
   DatatypeDecl decl = s->make_datatype_decl("list");
   EXPECT_EQ(decl->get_name(), "list");
 }
 
-TEST_P(Datatypes, ConstructorDeclName)
+TEST_P(DatatypeTest, ConstructorDeclName)
 {
   DatatypeConstructorDecl cons = s->make_datatype_constructor_decl("cons");
   EXPECT_EQ(cons->get_name(), "cons");
 }
 
-TEST_P(Datatypes, DatatypeComparesByDatatype)
+TEST_P(DatatypeTest, DatatypeComparesByDatatype)
 {
   DatatypeDecl maybedecl = s->make_datatype_decl("maybe");
   DatatypeConstructorDecl nothing =
@@ -696,7 +695,7 @@ TEST_P(Datatypes, DatatypeComparesByDatatype)
   EXPECT_NE(maybe, unitsort->get_datatype());
 }
 
-TEST_P(Datatypes, EqualConstructorDeclsHashAlike)
+TEST_P(DatatypeTest, EqualConstructorDeclsHashAlike)
 {
   DatatypeConstructorDecl just = s->make_datatype_constructor_decl("just");
   s->add_selector(just, "value", intsort);
@@ -710,7 +709,7 @@ TEST_P(Datatypes, EqualConstructorDeclsHashAlike)
   EXPECT_EQ(unique.size(), 1u);
 }
 
-TEST_P(Datatypes, SameNamedDeclsKeepTheirOwnConstructors)
+TEST_P(DatatypeTest, SameNamedDeclsKeepTheirOwnConstructors)
 {
   DatatypeDecl first = s->make_datatype_decl("pair");
   DatatypeDecl second = s->make_datatype_decl("pair");
@@ -721,7 +720,7 @@ TEST_P(Datatypes, SameNamedDeclsKeepTheirOwnConstructors)
               ElementsAre("right"));
 }
 
-TEST_P(Datatypes, SecondDatatypeOfANameIsRefusedOrSeparate)
+TEST_P(DatatypeTest, SecondDatatypeOfANameIsRefusedOrSeparate)
 {
   auto firstdecl = s->make_datatype_decl("list");
   s->add_constructor(firstdecl, s->make_datatype_constructor_decl("one"));
@@ -755,7 +754,7 @@ TEST_P(Datatypes, SecondDatatypeOfANameIsRefusedOrSeparate)
   }
 }
 
-TEST_P(Datatypes, SecondDatatypeOfANameInOneCallIsRefusedOrSeparate)
+TEST_P(DatatypeTest, SecondDatatypeOfANameInOneCallIsRefusedOrSeparate)
 {
   auto firstdecl = s->make_datatype_decl("list");
   s->add_constructor(firstdecl, s->make_datatype_constructor_decl("one"));
@@ -787,7 +786,7 @@ TEST_P(Datatypes, SecondDatatypeOfANameInOneCallIsRefusedOrSeparate)
       sorts[1]);
 }
 
-TEST_P(Datatypes, ConstructorDeclsCompareSelectorSorts)
+TEST_P(DatatypeTest, ConstructorDeclsCompareSelectorSorts)
 {
   DatatypeConstructorDecl just_int = s->make_datatype_constructor_decl("just");
   s->add_selector(just_int, "value", intsort);
@@ -796,7 +795,7 @@ TEST_P(Datatypes, ConstructorDeclsCompareSelectorSorts)
   EXPECT_NE(just_int, just_bool);
 }
 
-TEST_P(Datatypes, ConstructorDeclEqualityOutlivesItsDatatype)
+TEST_P(DatatypeTest, ConstructorDeclEqualityOutlivesItsDatatype)
 {
   DatatypeConstructorDecl just = s->make_datatype_constructor_decl("just");
   s->add_selector(just, "value", intsort);
@@ -812,7 +811,7 @@ TEST_P(Datatypes, ConstructorDeclEqualityOutlivesItsDatatype)
             std::hash<DatatypeConstructorDecl>{}(just_again));
 }
 
-TEST_P(Datatypes, SelfSelectorsCompareAlikeAcrossDatatypes)
+TEST_P(DatatypeTest, SelfSelectorsCompareAlikeAcrossDatatypes)
 {
   DatatypeConstructorDecl cons = s->make_datatype_constructor_decl("cons");
   s->add_selector(cons, "head", intsort);
@@ -842,7 +841,7 @@ TEST_P(Datatypes, SelfSelectorsCompareAlikeAcrossDatatypes)
 
 INSTANTIATE_TEST_SUITE_P(
     ,
-    Datatypes,
+    DatatypeTest,
     testing::ValuesIn(filter_solver_configurations_with_generic(
         { SolverAttribute::THEORY_DATATYPE })),
     ConfigName());

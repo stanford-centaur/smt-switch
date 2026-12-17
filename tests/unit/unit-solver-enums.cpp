@@ -13,34 +13,30 @@
 #include <vector>
 
 #include "available_solvers.h"
-#include "smt-switch/smt_defs.h"
 #include "smt-switch/solver.h"
 #include "smt-switch/solver_enums.h"
 #include "smt-switch/solver_factory.h"
+#include "solver_test.h"
 
 namespace smt::tests {
 
 namespace {
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(UnitSolverKindTests);
-class UnitSolverKindTests
-    : public testing::Test,
-      public testing::WithParamInterface<SolverConfiguration>
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(SolverKindTest);
+class SolverKindTest : public SolverTest
 {
- protected:
-  void SetUp() override { s = create_solver(GetParam()); }
-  SmtSolver s;
 };
 
-TEST_P(UnitSolverKindTests, SolverKindMatch)
+TEST_P(SolverKindTest, MatchesTheConfiguration)
 {
   EXPECT_EQ(s->get_kind(), GetParam().solver_kind);
 }
 
 INSTANTIATE_TEST_SUITE_P(
-    ParameterizedUnitSolverKind,
-    UnitSolverKindTests,
-    testing::ValuesIn(available_solver_configurations_with_generic()));
+    ,
+    SolverKindTest,
+    testing::ValuesIn(available_solver_configurations_with_generic()),
+    ConfigName());
 
 TEST(UnitSolverKindNames, EverySolverKindPrints)
 {

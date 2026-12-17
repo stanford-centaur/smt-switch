@@ -23,23 +23,22 @@
 #include "smt-switch/solver.h"
 #include "smt-switch/sort.h"
 #include "smt-switch/term.h"
+#include "solver_test.h"
 
 namespace smt::tests {
 
 namespace {
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(IntTests);
-class IntTests : public testing::Test,
-                 public testing::WithParamInterface<SolverConfiguration>
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(IntTest);
+class IntTest : public SolverTest
 {
  protected:
   void SetUp() override
   {
-    s = create_solver(GetParam());
+    SolverTest::SetUp();
     s->set_opt("produce-models", "true");
     intsort = s->make_sort(SortKind::INT);
   }
-  SmtSolver s;
   Sort intsort;
 };
 
@@ -94,7 +93,7 @@ void check_div_mod_cases(const SmtSolver & s, bool by_symbol)
   }
 }
 
-TEST_P(IntTests, IntDiv)
+TEST_P(IntTest, IntDiv)
 {
   Term five = s->make_term(5, intsort);
   Term two = s->make_term(2, intsort);
@@ -106,7 +105,7 @@ TEST_P(IntTests, IntDiv)
   ASSERT_EQ(resval, two);
 }
 
-TEST_P(IntTests, Divisible)
+TEST_P(IntTest, Divisible)
 {
   Term x = s->make_symbol("x", intsort);
   Term divisible = s->make_term(Op(Op::Divisible, 3), x);
@@ -126,9 +125,9 @@ TEST_P(IntTests, Divisible)
   }
 }
 
-TEST_P(IntTests, DivAndModSigns) { check_div_mod_cases(s, false); }
+TEST_P(IntTest, DivAndModSigns) { check_div_mod_cases(s, false); }
 
-TEST_P(IntTests, BvToNatIsInt)
+TEST_P(IntTest, BvToNatIsInt)
 {
   Sort bvsort = s->make_sort(SortKind::BV, 8);
   Term bvx = s->make_symbol("bvx", bvsort);
@@ -144,7 +143,7 @@ TEST_P(IntTests, BvToNatIsInt)
   EXPECT_EQ(natx->get_sort(), intsort);
 }
 
-TEST_P(IntTests, Bv2Int)
+TEST_P(IntTest, Bv2Int)
 {
   Sort bvsort = s->make_sort(SortKind::BV, 8);
   Term bvx = s->make_symbol("bvx", bvsort);
@@ -185,28 +184,26 @@ TEST_P(IntTests, Bv2Int)
 }
 
 INSTANTIATE_TEST_SUITE_P(
-    ParameterizedSolverIntTests,
-    IntTests,
+    ,
+    IntTest,
     testing::ValuesIn(filter_solver_configurations_with_generic(
-        { SolverAttribute::THEORY_INT })));
+        { SolverAttribute::THEORY_INT })),
+    ConfigName());
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(IntArithmeticTests);
-class IntArithmeticTests
-    : public testing::Test,
-      public testing::WithParamInterface<SolverConfiguration>
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(IntArithmeticTest);
+class IntArithmeticTest : public SolverTest
 {
  protected:
   void SetUp() override
   {
-    s = create_solver(GetParam());
+    SolverTest::SetUp();
     s->set_opt("produce-models", "true");
     intsort = s->make_sort(SortKind::INT);
   }
-  SmtSolver s;
   Sort intsort;
 };
 
-TEST_P(IntArithmeticTests, NonlinearConstraints)
+TEST_P(IntArithmeticTest, NonlinearConstraints)
 {
   // whether a solver handles nonlinear arithmetic can depend on how it was
   // built: Yices2 needs MCSAT for it
@@ -246,7 +243,7 @@ TEST_P(IntArithmeticTests, NonlinearConstraints)
   EXPECT_GT(xv - yv, xv * yv);
 }
 
-TEST_P(IntArithmeticTests, PowerOfSymbol)
+TEST_P(IntArithmeticTest, PowerOfSymbol)
 {
   // as in NonlinearConstraints
   try
@@ -272,7 +269,7 @@ TEST_P(IntArithmeticTests, PowerOfSymbol)
   EXPECT_EQ(s->get_value(u)->to_signed_int(), 3);
 }
 
-TEST_P(IntArithmeticTests, PowerBySymbol)
+TEST_P(IntArithmeticTest, PowerBySymbol)
 {
   Term n = s->make_symbol("n", intsort);
   Term power;
@@ -290,7 +287,7 @@ TEST_P(IntArithmeticTests, PowerBySymbol)
   EXPECT_EQ(s->get_value(n)->to_signed_int(), 3);
 }
 
-TEST_P(IntArithmeticTests, DivAndModBySymbol)
+TEST_P(IntArithmeticTest, DivAndModBySymbol)
 {
   // a solver of its own, as MathSAT takes a logic only before the first sort;
   // Yices2 needs MCSAT for nonlinear arithmetic, as in NonlinearConstraints
@@ -313,22 +310,20 @@ TEST_P(IntArithmeticTests, DivAndModBySymbol)
 
 INSTANTIATE_TEST_SUITE_P(
     ,
-    IntArithmeticTests,
+    IntArithmeticTest,
     testing::ValuesIn(filter_solver_configurations_with_generic(
         { SolverAttribute::THEORY_INT })),
     ConfigName());
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(IntBVArithmeticTests);
-class IntBVArithmeticTests
-    : public testing::Test,
-      public testing::WithParamInterface<SolverConfiguration>
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(IntBVArithmeticTest);
+class IntBVArithmeticTest : public SolverTest
 {
  protected:
   void SetUp() override
   {
-    s = create_solver(GetParam());
+    SolverTest::SetUp();
     s->set_opt("produce-models", "true");
-    s->set_opt("incremental", "true");
+    enable_incremental();
     intsort = s->make_sort(SortKind::INT);
     bvsort = s->make_sort(SortKind::BV, 8);
   }
@@ -342,11 +337,10 @@ class IntBVArithmeticTests
     s->pop();
   }
 
-  SmtSolver s;
   Sort intsort, bvsort;
 };
 
-TEST_P(IntBVArithmeticTests, PolynomialConstraints)
+TEST_P(IntBVArithmeticTest, PolynomialConstraints)
 {
   Term x = s->make_symbol("x", bvsort);
   Term y = s->make_symbol("y", bvsort);
@@ -403,28 +397,25 @@ TEST_P(IntBVArithmeticTests, PolynomialConstraints)
 
 INSTANTIATE_TEST_SUITE_P(
     ,
-    IntBVArithmeticTests,
+    IntBVArithmeticTest,
     testing::ValuesIn(filter_solver_configurations_with_generic(
         { SolverAttribute::THEORY_INT, SolverAttribute::THEORY_BV })),
     ConfigName());
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(IntRealArithmeticTests);
-class IntRealArithmeticTests
-    : public testing::Test,
-      public testing::WithParamInterface<SolverConfiguration>
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(IntRealArithmeticTest);
+class IntRealArithmeticTest : public SolverTest
 {
  protected:
   void SetUp() override
   {
-    s = create_solver(GetParam());
+    SolverTest::SetUp();
     intsort = s->make_sort(SortKind::INT);
     realsort = s->make_sort(SortKind::REAL);
   }
-  SmtSolver s;
   Sort intsort, realsort;
 };
 
-TEST_P(IntRealArithmeticTests, Sorts)
+TEST_P(IntRealArithmeticTest, Sorts)
 {
   // every solver makes arithmetic over an Int and a Real a Real, so the
   // logging and generic solvers must report one too
@@ -438,7 +429,7 @@ TEST_P(IntRealArithmeticTests, Sorts)
   }
 }
 
-TEST_P(IntRealArithmeticTests, Div)
+TEST_P(IntRealArithmeticTest, Div)
 {
   // unlike IntDiv, Div (/) divides Ints as Reals, and an Int by a Real.
   // SMT-LIB declares / only over Reals, but cvc5, MathSAT and Yices2 take
@@ -465,7 +456,7 @@ TEST_P(IntRealArithmeticTests, Div)
   EXPECT_TRUE(s->check_sat().is_sat());
 }
 
-TEST_P(IntRealArithmeticTests, ValueInOtherBase)
+TEST_P(IntRealArithmeticTest, ValueInOtherBase)
 {
   // every value equals its decimal counterpart exactly when this is sat
   s->assert_formula(s->make_term(
@@ -508,7 +499,7 @@ TEST_P(IntRealArithmeticTests, ValueInOtherBase)
 
 INSTANTIATE_TEST_SUITE_P(
     ,
-    IntRealArithmeticTests,
+    IntRealArithmeticTest,
     testing::ValuesIn(filter_solver_configurations_with_generic(
         { SolverAttribute::THEORY_INT, SolverAttribute::THEORY_REAL })),
     ConfigName());

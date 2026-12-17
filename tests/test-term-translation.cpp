@@ -25,21 +25,20 @@
 #include "smt-switch/sort.h"
 #include "smt-switch/term.h"
 #include "smt-switch/term_translator.h"
+#include "solver_test.h"
 #include "term_utils.h"
 
 namespace smt::tests {
 
 namespace {
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(SelfTranslationTests);
-class SelfTranslationTests
-    : public testing::Test,
-      public testing::WithParamInterface<SolverConfiguration>
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(SelfTranslationTest);
+class SelfTranslationTest : public SolverTest
 {
  protected:
   void SetUp() override
   {
-    s = create_solver(GetParam());
+    SolverTest::SetUp();
     s->set_opt("produce-models", "true");
     bvsort8 = s->make_sort(SortKind::BV, 8);
 
@@ -47,20 +46,17 @@ class SelfTranslationTests
     y = s->make_symbol("y", bvsort8);
     z = s->make_symbol("z", bvsort8);
   }
-  SmtSolver s;
   Sort bvsort8;
   Term x, y, z;
 };
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(SelfTranslationIntTests);
-class SelfTranslationIntTests
-    : public testing::Test,
-      public testing::WithParamInterface<SolverConfiguration>
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(SelfTranslationIntTest);
+class SelfTranslationIntTest : public SolverTest
 {
  protected:
   void SetUp() override
   {
-    s = create_solver(GetParam());
+    SolverTest::SetUp();
     s->set_opt("produce-models", "true");
     intsort = s->make_sort(SortKind::INT);
 
@@ -68,27 +64,23 @@ class SelfTranslationIntTests
     y = s->make_symbol("y", intsort);
     z = s->make_symbol("z", intsort);
   }
-  SmtSolver s;
   Sort intsort;
   Term x, y, z;
 };
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(SelfTranslationRealTests);
-class SelfTranslationRealTests
-    : public testing::Test,
-      public testing::WithParamInterface<SolverConfiguration>
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(SelfTranslationRealTest);
+class SelfTranslationRealTest : public SolverTest
 {
  protected:
   void SetUp() override
   {
-    s = create_solver(GetParam());
+    SolverTest::SetUp();
     s->set_opt("produce-models", "true");
     realsort = s->make_sort(SortKind::REAL);
 
     x = s->make_symbol("x", realsort);
     y = s->make_symbol("y", realsort);
   }
-  SmtSolver s;
   Sort realsort;
   Term x, y;
 };
@@ -240,7 +232,7 @@ class QuantifierTranslationTests : public BVTranslationTests
 {
 };
 
-TEST_P(SelfTranslationTests, BVTransfer)
+TEST_P(SelfTranslationTest, BVTransfer)
 {
   SmtSolver s2 = create_solver(GetParam());
   TermTranslator tt(s2);
@@ -264,7 +256,7 @@ TEST_P(SelfTranslationTests, BVTransfer)
   ASSERT_TRUE(s2->check_sat().is_sat());
 }
 
-TEST_P(SelfTranslationTests, BoolValueAsBitVector)
+TEST_P(SelfTranslationTest, BoolValueAsBitVector)
 {
   SmtSolver s2 = create_solver(GetParam());
   TermTranslator tt(s2);
@@ -275,7 +267,7 @@ TEST_P(SelfTranslationTests, BoolValueAsBitVector)
             s2->make_term(0, bvsort1));
 }
 
-TEST_P(SelfTranslationIntTests, IntTransfer)
+TEST_P(SelfTranslationIntTest, Transfer)
 {
   SmtSolver s2 = create_solver(GetParam());
   TermTranslator tt(s2);
@@ -318,7 +310,7 @@ TEST_P(SelfTranslationIntTests, IntTransfer)
   ASSERT_EQ(xp2_transfer, xp2_2);
 }
 
-TEST_P(SelfTranslationIntTests, Abs)
+TEST_P(SelfTranslationIntTest, Abs)
 {
   SmtSolver s2 = create_solver(GetParam());
   TermTranslator tt(s2);
@@ -329,7 +321,7 @@ TEST_P(SelfTranslationIntTests, Abs)
   ASSERT_TRUE(s2->check_sat().is_unsat());
 }
 
-TEST_P(SelfTranslationRealTests, Fractions)
+TEST_P(SelfTranslationRealTest, Fractions)
 {
   SmtSolver s2 = create_solver(GetParam());
   TermTranslator tt(s2);
@@ -377,7 +369,7 @@ class RationalInfixizer : public TermTranslator
   using TermTranslator::TermTranslator;
 };
 
-TEST_P(SelfTranslationRealTests, MalformedFractions)
+TEST_P(SelfTranslationRealTest, MalformedFractions)
 {
   RationalInfixizer infixizer(s);
   EXPECT_EQ(infixizer.infixize_rational("(/ 1 2)"), "1 / 2");
@@ -985,20 +977,20 @@ TEST_P(QuantifierTranslationTests, ParamName)
 // currently.
 
 INSTANTIATE_TEST_SUITE_P(,
-                         SelfTranslationTests,
+                         SelfTranslationTest,
                          testing::ValuesIn(filter_solver_configurations(
                              { SolverAttribute::TERMITER })),
                          ConfigName());
 
 INSTANTIATE_TEST_SUITE_P(,
-                         SelfTranslationIntTests,
+                         SelfTranslationIntTest,
                          testing::ValuesIn(filter_solver_configurations(
                              { SolverAttribute::FULL_TRANSFER,
                                SolverAttribute::THEORY_INT })),
                          ConfigName());
 
 INSTANTIATE_TEST_SUITE_P(,
-                         SelfTranslationRealTests,
+                         SelfTranslationRealTest,
                          testing::ValuesIn(filter_solver_configurations(
                              { SolverAttribute::FULL_TRANSFER,
                                SolverAttribute::THEORY_REAL })),

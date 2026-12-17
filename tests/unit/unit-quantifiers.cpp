@@ -20,6 +20,7 @@
 #include "smt-switch/solver.h"
 #include "smt-switch/sort.h"
 #include "smt-switch/term.h"
+#include "solver_test.h"
 
 namespace smt::tests {
 
@@ -46,43 +47,37 @@ Term recover_quant(const Term & quant_term, TermVec & out_vars)
   return body;
 }
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(UnitQuantifierTests);
-class UnitQuantifierTests
-    : public testing::Test,
-      public testing::WithParamInterface<SolverConfiguration>
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(QuantifierTest);
+class QuantifierTest : public SolverTest
 {
  protected:
   void SetUp() override
   {
-    s = create_solver(GetParam());
+    SolverTest::SetUp();
 
     boolsort = s->make_sort(SortKind::BOOL);
     bvsort = s->make_sort(SortKind::BV, 4);
     funsort = s->make_sort(SortKind::FUNCTION, SortVec{ bvsort, bvsort });
   }
-  SmtSolver s;
   Sort boolsort, bvsort, funsort;
 };
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(UnitQuantifierIterTests);
-class UnitQuantifierIterTests
-    : public testing::Test,
-      public testing::WithParamInterface<SolverConfiguration>
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(QuantifierIterTest);
+class QuantifierIterTest : public SolverTest
 {
  protected:
   void SetUp() override
   {
-    s = create_solver(GetParam());
+    SolverTest::SetUp();
 
     boolsort = s->make_sort(SortKind::BOOL);
     bvsort = s->make_sort(SortKind::BV, 4);
     funsort = s->make_sort(SortKind::FUNCTION, SortVec{ bvsort, bvsort });
   }
-  SmtSolver s;
   Sort boolsort, bvsort, funsort;
 };
 
-TEST_P(UnitQuantifierIterTests, BoolTrivialUnsat)
+TEST_P(QuantifierIterTest, BoolTrivialUnsat)
 {
   Term b = s->make_param("b", boolsort);
   // parameters are considered symbols but not symbolic constants
@@ -98,7 +93,7 @@ TEST_P(UnitQuantifierIterTests, BoolTrivialUnsat)
   ASSERT_TRUE(!r.is_sat());
 }
 
-TEST_P(UnitQuantifierIterTests, OpAndSort)
+TEST_P(QuantifierIterTest, OpAndSort)
 {
   // a param apiece, as Boolector binds a param in one quantifier only
   Term b = s->make_param("b", boolsort);
@@ -111,7 +106,7 @@ TEST_P(UnitQuantifierIterTests, OpAndSort)
   EXPECT_EQ(existsc->get_sort(), boolsort);
 }
 
-TEST_P(UnitQuantifierIterTests, QuantifierTraversal)
+TEST_P(QuantifierIterTest, Traversal)
 {
   Term b = s->make_param("b", boolsort);
   Term x = s->make_param("x", bvsort);
@@ -130,7 +125,7 @@ TEST_P(UnitQuantifierIterTests, QuantifierTraversal)
   ASSERT_EQ(body, bimpfxeq0);
 }
 
-TEST_P(UnitQuantifierIterTests, BoundParamName)
+TEST_P(QuantifierIterTest, BoundParamName)
 {
   Term x = s->make_param("x y", bvsort);
   Term y = s->make_symbol("y", bvsort);
@@ -139,7 +134,7 @@ TEST_P(UnitQuantifierIterTests, BoundParamName)
   EXPECT_EQ((*forall->begin())->get_param_name(), "x y");
 }
 
-TEST_P(UnitQuantifierIterTests, ParamAsChild)
+TEST_P(QuantifierIterTest, ParamAsChild)
 {
   Term x = s->make_param("x", bvsort);
   Term y = s->make_symbol("y", bvsort);
@@ -153,7 +148,7 @@ TEST_P(UnitQuantifierIterTests, ParamAsChild)
   EXPECT_FALSE(children[1]->is_param());
 }
 
-TEST_P(UnitQuantifierIterTests, QuantifierFunCheck)
+TEST_P(QuantifierIterTest, ExistsOverApplication)
 {
   Term b = s->make_param("b", boolsort);
   Term x = s->make_param("x", bvsort);
@@ -170,8 +165,8 @@ TEST_P(UnitQuantifierIterTests, QuantifierFunCheck)
 // SMT-LIB lets a binder shadow a declared name. Each formula says every
 // value equals the symbol, so it is unsat; had the binder captured the
 // symbol, it would read forall x . x = x and be sat.
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(Binders);
-class Binders : public UnitQuantifierTests
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(BinderTest);
+class BinderTest : public QuantifierTest
 {
  protected:
   // assert forall param . param = symbol and check it is not sat
@@ -183,27 +178,27 @@ class Binders : public UnitQuantifierTests
   }
 };
 
-TEST_P(Binders, ParamNamedLikeEarlierSymbol)
+TEST_P(BinderTest, ParamNamedLikeEarlierSymbol)
 {
   Term symbol = s->make_symbol("x", bvsort);
   Term param = s->make_param("x", bvsort);
   expect_symbol_not_captured(param, symbol);
 }
 
-TEST_P(Binders, SymbolNamedLikeEarlierParam)
+TEST_P(BinderTest, SymbolNamedLikeEarlierParam)
 {
   Term param = s->make_param("x", bvsort);
   Term symbol = s->make_symbol("x", bvsort);
   expect_symbol_not_captured(param, symbol);
 }
 
-TEST_P(Binders, ParamHasNoSymbolName)
+TEST_P(BinderTest, ParamHasNoSymbolName)
 {
   Term param = s->make_param("x", bvsort);
   EXPECT_THROW(param->get_symbol_name(), IncorrectUsageException);
 }
 
-TEST_P(Binders, ParamName)
+TEST_P(BinderTest, ParamName)
 {
   EXPECT_EQ(s->make_param("x", bvsort)->get_param_name(), "x");
   EXPECT_EQ(s->make_param("x_1", bvsort)->get_param_name(), "x_1");
@@ -212,14 +207,14 @@ TEST_P(Binders, ParamName)
 }
 
 // Boolector prefixes a name made after a push or pop with its count of them
-TEST_P(Binders, ParamNameAfterPush)
+TEST_P(BinderTest, ParamNameAfterPush)
 {
-  s->set_opt("incremental", "true");
+  enable_incremental();
   s->push();
   EXPECT_EQ(s->make_param("x", bvsort)->get_param_name(), "x");
 }
 
-TEST_P(Binders, NonParamHasNoParamName)
+TEST_P(BinderTest, NonParamHasNoParamName)
 {
   Term x = s->make_symbol("x", bvsort);
   EXPECT_THROW(x->get_param_name(), IncorrectUsageException);
@@ -229,7 +224,7 @@ TEST_P(Binders, NonParamHasNoParamName)
                IncorrectUsageException);
 }
 
-TEST_P(Binders, NoParam)
+TEST_P(BinderTest, NoParam)
 {
   Term body = s->make_symbol("b", boolsort);
   EXPECT_THROW(s->make_term(Op::Forall, body), IncorrectUsageException);
@@ -238,7 +233,7 @@ TEST_P(Binders, NoParam)
 }
 
 // binding a symbol would capture it, changing what the formula means
-TEST_P(Binders, SymbolAsBinder)
+TEST_P(BinderTest, SymbolAsBinder)
 {
   Term p = s->make_param("p", bvsort);
   Term q = s->make_param("q", bvsort);
@@ -252,14 +247,15 @@ TEST_P(Binders, SymbolAsBinder)
 }
 
 INSTANTIATE_TEST_SUITE_P(
-    ParameterizedQuantifierIterTests,
-    UnitQuantifierIterTests,
+    ,
+    QuantifierIterTest,
     testing::ValuesIn(filter_solver_configurations_with_generic(
-        { SolverAttribute::QUANTIFIERS, SolverAttribute::TERMITER })));
+        { SolverAttribute::QUANTIFIERS, SolverAttribute::TERMITER })),
+    ConfigName());
 
 INSTANTIATE_TEST_SUITE_P(
-    UnitQuantifiers,
-    Binders,
+    ,
+    BinderTest,
     testing::ValuesIn(filter_solver_configurations_with_generic(
         { SolverAttribute::QUANTIFIERS })),
     ConfigName());

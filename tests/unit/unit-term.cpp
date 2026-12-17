@@ -28,19 +28,19 @@
 #include "smt-switch/solver_enums.h"
 #include "smt-switch/sort.h"
 #include "smt-switch/term.h"
+#include "solver_test.h"
 
 namespace smt::tests {
 
 namespace {
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(UnitTermTests);
-class UnitTermTests : public testing::Test,
-                      public testing::WithParamInterface<SolverConfiguration>
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(TermTest);
+class TermTest : public SolverTest
 {
  protected:
   void SetUp() override
   {
-    s = create_solver(GetParam());
+    SolverTest::SetUp();
     s->set_opt("produce-models", "true");
 
     boolsort = s->make_sort(SortKind::BOOL);
@@ -48,24 +48,23 @@ class UnitTermTests : public testing::Test,
     funsort = s->make_sort(SortKind::FUNCTION, SortVec{ bvsort, bvsort });
     arrsort = s->make_sort(SortKind::ARRAY, bvsort, bvsort);
   }
-  SmtSolver s;
   Sort boolsort, bvsort, funsort, arrsort;
 };
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(UnitTermArithTests);
-class UnitTermArithTests : public UnitTermTests
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(TermArithTest);
+class TermArithTest : public TermTest
 {
  protected:
   void SetUp() override
   {
-    UnitTermTests::SetUp();
+    TermTest::SetUp();
     intsort = s->make_sort(SortKind::INT);
     realsort = s->make_sort(SortKind::REAL);
   }
   Sort intsort, realsort;
 };
 
-TEST_P(UnitTermTests, FunOp)
+TEST_P(TermTest, FunOp)
 {
   Term x = s->make_symbol("x", bvsort);
   Term f = s->make_symbol("f", funsort);
@@ -86,7 +85,7 @@ TEST_P(UnitTermTests, FunOp)
   EXPECT_EQ(fx->get_sort(), bvsort);
 }
 
-TEST_P(UnitTermTests, MultiArgFunOp)
+TEST_P(TermTest, MultiArgFunOp)
 {
   Sort bvsort8 = s->make_sort(SortKind::BV, 8);
   Term x = s->make_symbol("x", bvsort);
@@ -107,7 +106,7 @@ TEST_P(UnitTermTests, MultiArgFunOp)
   EXPECT_EQ(hxyx->get_sort(), boolsort);
 }
 
-TEST_P(UnitTermTests, BoolValues)
+TEST_P(TermTest, BoolValues)
 {
   Term t = s->make_term(true);
   Term f = s->make_term(false);
@@ -118,7 +117,7 @@ TEST_P(UnitTermTests, BoolValues)
   EXPECT_EQ(f->get_sort(), boolsort);
 }
 
-TEST_P(UnitTermTests, ToBool)
+TEST_P(TermTest, ToBool)
 {
   EXPECT_TRUE(s->make_term(true)->to_bool());
   EXPECT_FALSE(s->make_term(false)->to_bool());
@@ -127,7 +126,7 @@ TEST_P(UnitTermTests, ToBool)
   EXPECT_THROW(s->make_term(1, bvsort)->to_bool(), IncorrectUsageException);
 }
 
-TEST_P(UnitTermTests, ToBoolOfOneBitValue)
+TEST_P(TermTest, ToBoolOfOneBitValue)
 {
   Sort bvsort1 = s->make_sort(SortKind::BV, 1);
   Term one = s->make_term(1, bvsort1);
@@ -162,7 +161,7 @@ TEST(DefaultToBool, ReadsBooleanValues)
                IncorrectUsageException);
 }
 
-TEST_P(UnitTermTests, TermShorthands)
+TEST_P(TermTest, Shorthands)
 {
   Term a = s->make_symbol("a", boolsort);
   Term b = s->make_symbol("b", boolsort);
@@ -177,7 +176,7 @@ TEST_P(UnitTermTests, TermShorthands)
             s->make_term(Op::And, TermVec{ a, b, c, d }));
 }
 
-TEST_P(UnitTermTests, BVSorts)
+TEST_P(TermTest, BVSorts)
 {
   EXPECT_EQ(s->make_term(5, bvsort)->get_sort(), bvsort);
   Term x = s->make_symbol("x", bvsort);
@@ -189,7 +188,7 @@ TEST_P(UnitTermTests, BVSorts)
             s->make_sort(SortKind::BV, 5));
 }
 
-TEST_P(UnitTermTests, BVValuesHaveNullOp)
+TEST_P(TermTest, BVValuesHaveNullOp)
 {
   // an odd and an even value, which some solvers store differently
   for (int v : { 4, 5 })
@@ -199,14 +198,14 @@ TEST_P(UnitTermTests, BVValuesHaveNullOp)
   }
 }
 
-TEST_P(UnitTermTests, Array)
+TEST_P(TermTest, Array)
 {
   Term arr = s->make_symbol("arr", arrsort);
   ASSERT_TRUE(arr->is_symbol());
   ASSERT_TRUE(arr->is_symbolic_const());
 }
 
-TEST_P(UnitTermTests, SymbolSurvivesSubstitution)
+TEST_P(TermTest, SymbolSurvivesSubstitution)
 {
   Term x = s->make_symbol("x", bvsort);
   Term y = s->make_symbol("y", bvsort);
@@ -232,7 +231,7 @@ TEST_P(UnitTermTests, SymbolSurvivesSubstitution)
   }
 }
 
-TEST_P(UnitTermTests, TermContainers)
+TEST_P(TermTest, Containers)
 {
   const std::size_t num_terms = 20;
   Sort bvsort8 = s->make_sort(SortKind::BV, 8);
@@ -307,7 +306,7 @@ TEST(NullTerm, CannotBeIterated)
   EXPECT_THROW(smt::end(t), IncorrectUsageException);
 }
 
-TEST_P(UnitTermTests, NullTermSortsBeforeTerm)
+TEST_P(TermTest, NullTermSortsBeforeTerm)
 {
   Term x = s->make_symbol("x", bvsort);
   Term null;
@@ -321,7 +320,7 @@ TEST_P(UnitTermTests, NullTermSortsBeforeTerm)
   EXPECT_FALSE(null > x);
 }
 
-TEST_P(UnitTermTests, NullTermInSet)
+TEST_P(TermTest, NullTermInSet)
 {
   Term x = s->make_symbol("x", bvsort);
   Term y = s->make_symbol("y", bvsort);
@@ -330,7 +329,7 @@ TEST_P(UnitTermTests, NullTermInSet)
   EXPECT_EQ(uts.count(Term()), 1u);
 }
 
-TEST_P(UnitTermArithTests, Sorts)
+TEST_P(TermArithTest, Sorts)
 {
   EXPECT_EQ(s->make_term(1, intsort)->get_sort(), intsort);
   // not an integer, which MathSAT and Yices2 would give sort Int
@@ -339,13 +338,13 @@ TEST_P(UnitTermArithTests, Sorts)
   EXPECT_EQ(s->make_term(Op::Is_Int, u)->get_sort(), boolsort);
 }
 
-TEST_P(UnitTermArithTests, NegatedValueIsDifferent)
+TEST_P(TermArithTest, NegatedValueIsDifferent)
 {
   EXPECT_NE(s->make_term(2, intsort), s->make_term(-2, intsort));
   EXPECT_NE(s->make_term(2, realsort), s->make_term(-2, realsort));
 }
 
-TEST_P(UnitTermArithTests, MalformedIntStringThrows)
+TEST_P(TermArithTest, MalformedIntStringThrows)
 {
   for (const char * val : { "abc", "", "-", "+", "+-5", "++5", "1/2", "1.5" })
   {
@@ -354,14 +353,14 @@ TEST_P(UnitTermArithTests, MalformedIntStringThrows)
   }
 }
 
-TEST_P(UnitTermArithTests, IntStringValues)
+TEST_P(TermArithTest, IntStringValues)
 {
   EXPECT_EQ(s->make_term("5", intsort), s->make_term(5, intsort));
   EXPECT_EQ(s->make_term("-5", intsort), s->make_term(-5, intsort));
   EXPECT_EQ(s->make_term("+5", intsort), s->make_term(5, intsort));
 }
 
-TEST_P(UnitTermArithTests, MalformedRealStringThrows)
+TEST_P(TermArithTest, MalformedRealStringThrows)
 {
   for (const char * val : { "abc", "", "-", "+", "+-5", "++5", "1/", "1.2.3" })
   {
@@ -370,9 +369,9 @@ TEST_P(UnitTermArithTests, MalformedRealStringThrows)
   }
 }
 
-TEST_P(UnitTermArithTests, RealStringValues)
+TEST_P(TermArithTest, RealStringValues)
 {
-  s->set_opt("incremental", "true");
+  enable_incremental();
   // each string, and the numerator and denominator of its value
   const std::vector<std::tuple<const char *, std::int64_t, std::int64_t>>
       cases = {
@@ -385,26 +384,19 @@ TEST_P(UnitTermArithTests, RealStringValues)
     SCOPED_TRACE(val);
     Term expected = s->make_term(
         Op::Div, s->make_term(num, realsort), s->make_term(den, realsort));
-    s->push();
-    s->assert_formula(s->make_term(
-        Op::Not,
-        s->make_term(Op::Equal, s->make_term(val, realsort), expected)));
-    EXPECT_TRUE(s->check_sat().is_unsat());
-    s->pop();
+    EXPECT_TRUE(equivalent(s->make_term(val, realsort), expected));
   }
 }
 
-TEST_P(UnitTermArithTests, SpacedFractionString)
+TEST_P(TermArithTest, SpacedFractionString)
 {
   // as TermTranslator writes a fraction
   Term half = s->make_term(
       Op::Div, s->make_term(1, realsort), s->make_term(2, realsort));
-  s->assert_formula(s->make_term(
-      Op::Not, s->make_term(Op::Equal, s->make_term("1 / 2", realsort), half)));
-  EXPECT_TRUE(s->check_sat().is_unsat());
+  EXPECT_TRUE(equivalent(s->make_term("1 / 2", realsort), half));
 }
 
-TEST_P(UnitTermArithTests, ToReal)
+TEST_P(TermArithTest, ToReal)
 {
   Term i = s->make_symbol("i", intsort);
   Term x = s->make_symbol("x", realsort);
@@ -414,10 +406,10 @@ TEST_P(UnitTermArithTests, ToReal)
   EXPECT_TRUE(s->check_sat().is_unsat());
 }
 
-TEST_P(UnitTermArithTests, IteOverIntegerValuedReal)
+TEST_P(TermArithTest, IteOverIntegerValuedReal)
 {
   // MathSAT and Yices2 make 0.0 an Int and 1/10 a Real
-  s->set_opt("incremental", "true");
+  enable_incremental();
   Term b = s->make_symbol("b", boolsort);
   Term x = s->make_symbol("x", realsort);
   Term zero = s->make_term("0.0", realsort);
@@ -444,61 +436,58 @@ TEST_P(UnitTermArithTests, IteOverIntegerValuedReal)
 }
 
 INSTANTIATE_TEST_SUITE_P(
-    ParameterizedSolverUnitTerm,
-    UnitTermTests,
-    testing::ValuesIn(available_solver_configurations_with_generic()));
+    ,
+    TermTest,
+    testing::ValuesIn(available_solver_configurations_with_generic()),
+    ConfigName());
 
 INSTANTIATE_TEST_SUITE_P(
-    ParameterizedSolverUnitTermArith,
-    UnitTermArithTests,
+    ,
+    TermArithTest,
     testing::ValuesIn(filter_solver_configurations_with_generic(
-        { SolverAttribute::THEORY_INT, SolverAttribute::THEORY_REAL })));
+        { SolverAttribute::THEORY_INT, SolverAttribute::THEORY_REAL })),
+    ConfigName());
 
-class NegativeValueTests
-    : public testing::Test,
-      public testing::WithParamInterface<SolverConfiguration>
+class NegativeValueTest : public SolverTest
 {
- protected:
-  void SetUp() override { s = create_solver(GetParam()); }
-  SmtSolver s;
 };
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(NegativeBVTests);
-class NegativeBVTests : public NegativeValueTests
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(NegativeBVTest);
+class NegativeBVTest : public NegativeValueTest
 {
  protected:
   void SetUp() override
   {
-    NegativeValueTests::SetUp();
+    NegativeValueTest::SetUp();
     bvsort = s->make_sort(SortKind::BV, 8);
   }
   Sort bvsort;
 };
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(NegativeIntTests);
-class NegativeIntTests : public NegativeValueTests
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(NegativeIntTest);
+class NegativeIntTest : public NegativeValueTest
 {
  protected:
   void SetUp() override
   {
-    NegativeValueTests::SetUp();
+    NegativeValueTest::SetUp();
     intsort = s->make_sort(SortKind::INT);
   }
   Sort intsort;
 };
 
-TEST_P(NegativeBVTests, IntAndStringAgree)
+TEST_P(NegativeBVTest, IntAndStringAgree)
 {
   EXPECT_EQ(s->make_term(-4, bvsort), s->make_term("-4", bvsort));
 }
 
-TEST_P(NegativeBVTests, OutOfRangeThrows)
+TEST_P(NegativeBVTest, OutOfRangeThrows)
 {
   EXPECT_THROW(s->make_term("-129", bvsort), IncorrectUsageException);
 }
 
 // An 8-bit string may be read unsigned or signed, so -128..255 fit.
-TEST_P(NegativeBVTests, UnsignedStringsAtTheEndsOfTheRange)
+TEST_P(NegativeBVTest, UnsignedStringsAtTheEndsOfTheRange)
 {
   for (std::uint64_t base : { 2u, 10u, 16u })
   {
@@ -510,7 +499,7 @@ TEST_P(NegativeBVTests, UnsignedStringsAtTheEndsOfTheRange)
   }
 }
 
-TEST_P(NegativeBVTests, SignedStringsAtTheEndsOfTheRange)
+TEST_P(NegativeBVTest, SignedStringsAtTheEndsOfTheRange)
 {
   if (GetParam().solver_kind == solvers::BZLA)
   {
@@ -526,39 +515,35 @@ TEST_P(NegativeBVTests, SignedStringsAtTheEndsOfTheRange)
   }
 }
 
-TEST_P(NegativeBVTests, CancelsItsPositive)
+TEST_P(NegativeBVTest, CancelsItsPositive)
 {
   Term sum = s->make_term(
       Op::BVAdd, s->make_term(4, bvsort), s->make_term(-4, bvsort));
-  s->assert_formula(s->make_term(
-      Op::Not, s->make_term(Op::Equal, sum, s->make_term(0, bvsort))));
-  EXPECT_TRUE(s->check_sat().is_unsat());
+  EXPECT_TRUE(equivalent(sum, s->make_term(0, bvsort)));
 }
 
-TEST_P(NegativeIntTests, IntAndStringAgree)
+TEST_P(NegativeIntTest, IntAndStringAgree)
 {
   EXPECT_EQ(s->make_term(-5, intsort), s->make_term("-5", intsort));
 }
 
-TEST_P(NegativeIntTests, CancelsItsPositive)
+TEST_P(NegativeIntTest, CancelsItsPositive)
 {
   Term sum = s->make_term(
       Op::Plus, s->make_term(5, intsort), s->make_term(-5, intsort));
-  s->assert_formula(s->make_term(
-      Op::Not, s->make_term(Op::Equal, sum, s->make_term(0, intsort))));
-  EXPECT_TRUE(s->check_sat().is_unsat());
+  EXPECT_TRUE(equivalent(sum, s->make_term(0, intsort)));
 }
 
 INSTANTIATE_TEST_SUITE_P(
     ,
-    NegativeBVTests,
+    NegativeBVTest,
     testing::ValuesIn(filter_solver_configurations_with_generic(
         { SolverAttribute::THEORY_BV })),
     ConfigName());
 
 INSTANTIATE_TEST_SUITE_P(
     ,
-    NegativeIntTests,
+    NegativeIntTest,
     testing::ValuesIn(filter_solver_configurations_with_generic(
         { SolverAttribute::THEORY_INT })),
     ConfigName());

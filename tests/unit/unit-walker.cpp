@@ -27,19 +27,19 @@
 #include "smt-switch/term_builder.h"
 #include "smt-switch/tree_walker.h"
 #include "smt-switch/visit_result.h"
+#include "solver_test.h"
 
 namespace smt::tests {
 
 namespace {
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(UnitWalkerTests);
-class UnitWalkerTests : public testing::Test,
-                        public testing::WithParamInterface<SolverConfiguration>
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(WalkerTest);
+class WalkerTest : public SolverTest
 {
  protected:
   void SetUp() override
   {
-    s = create_solver(GetParam());
+    SolverTest::SetUp();
 
     bvsort = s->make_sort(SortKind::BV, 4);
     funsort = s->make_sort(SortKind::FUNCTION, SortVec{ bvsort, bvsort });
@@ -48,7 +48,6 @@ class UnitWalkerTests : public testing::Test,
     arrsort = s->make_sort(SortKind::ARRAY, bvsort, bvsort);
     boolsort = s->make_sort(SortKind::BOOL);
   }
-  SmtSolver s;
   Sort bvsort, funsort, fun2sort, arrsort, boolsort;
 };
 
@@ -159,13 +158,13 @@ class RecordingTreeWalker : public TreeWalker
   }
 };
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(TreeWalkerSteps);
-class TreeWalkerSteps : public UnitWalkerTests
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(TreeWalkerStepTest);
+class TreeWalkerStepTest : public WalkerTest
 {
  protected:
   void SetUp() override
   {
-    UnitWalkerTests::SetUp();
+    WalkerTest::SetUp();
     if (!GetParam().is_logging_solver)
     {
       GTEST_SKIP() << "only a logging solver keeps the children in the order "
@@ -181,14 +180,14 @@ class TreeWalkerSteps : public UnitWalkerTests
   Term x, y, z, a, b, f;
 };
 
-TEST_P(TreeWalkerSteps, VisitsEveryOccurrenceInPreOrder)
+TEST_P(TreeWalkerStepTest, VisitsEveryOccurrenceInPreOrder)
 {
   RecordingTreeWalker w(s);
   w.visit(f);
   EXPECT_EQ(w.visited, (TermVec{ f, b, z, y, a, y, x }));
 }
 
-TEST_P(TreeWalkerSteps, SkipLeavesOutTheChildren)
+TEST_P(TreeWalkerStepTest, SkipLeavesOutTheChildren)
 {
   RecordingTreeWalker w(s);
   w.skip_at = b;
@@ -196,7 +195,7 @@ TEST_P(TreeWalkerSteps, SkipLeavesOutTheChildren)
   EXPECT_EQ(w.visited, (TermVec{ f, b, a, y, x }));
 }
 
-TEST_P(TreeWalkerSteps, AbortStopsTheWalk)
+TEST_P(TreeWalkerStepTest, AbortStopsTheWalk)
 {
   RecordingTreeWalker w(s);
   w.abort_at = b;
@@ -204,7 +203,7 @@ TEST_P(TreeWalkerSteps, AbortStopsTheWalk)
   EXPECT_EQ(w.visited, (TermVec{ f, b }));
 }
 
-TEST_P(TreeWalkerSteps, AbortAtTheTopVisitsNothingElse)
+TEST_P(TreeWalkerStepTest, AbortAtTheTopVisitsNothingElse)
 {
   RecordingTreeWalker w(s);
   w.abort_at = f;
@@ -212,7 +211,7 @@ TEST_P(TreeWalkerSteps, AbortAtTheTopVisitsNothingElse)
   EXPECT_EQ(w.visited, (TermVec{ f }));
 }
 
-TEST_P(UnitWalkerTests, Simple)
+TEST_P(WalkerTest, Simple)
 {
   Term x = s->make_symbol("x", bvsort);
   Term xp1 = s->make_term(Op::BVAdd, x, s->make_term(1, bvsort));
@@ -222,7 +221,7 @@ TEST_P(UnitWalkerTests, Simple)
   EXPECT_EQ(xp1, iw.visit(xp1));
 }
 
-TEST_P(UnitWalkerTests, SimpleSubstitution)
+TEST_P(WalkerTest, SimpleSubstitution)
 {
   // using IdentityWalker for substitution
   // no reason to use this over the substitute method
@@ -242,7 +241,7 @@ TEST_P(UnitWalkerTests, SimpleSubstitution)
   EXPECT_EQ(subs->size(), 3);  // should contain, x, 1, and x+1
 }
 
-TEST_P(UnitWalkerTests, ArraySubstitution)
+TEST_P(WalkerTest, ArraySubstitution)
 {
   // using IdentityWalker for substitution
   // no reason to use this over the substitute method
@@ -264,7 +263,7 @@ TEST_P(UnitWalkerTests, ArraySubstitution)
   EXPECT_EQ(arrx_0, iw.visit(arrx));
 }
 
-TEST_P(UnitWalkerTests, FunSubstitution)
+TEST_P(WalkerTest, FunSubstitution)
 {
   // using IdentityWalker for substitution
   // no reason to use this over the substitute method
@@ -285,7 +284,7 @@ TEST_P(UnitWalkerTests, FunSubstitution)
   EXPECT_EQ(fy, iw.visit(fx));
 }
 
-TEST_P(UnitWalkerTests, KeepsOwnSolverPointer)
+TEST_P(WalkerTest, KeepsOwnSolverPointer)
 {
   Term x = s->make_symbol("x", bvsort);
   Term xp1 = s->make_term(Op::BVAdd, x, s->make_term(1, bvsort));
@@ -323,7 +322,7 @@ void mapEqual(std::map<Term, std::pair<Term, std::vector<int>>> & expected_map,
   }
 }
 
-TEST_P(UnitWalkerTests, SimpleTree)
+TEST_P(WalkerTest, SimpleTree)
 {
   // traversal of simple formula using TreeWalker, test that cache gets built up
   // as expected
@@ -370,7 +369,7 @@ TEST_P(UnitWalkerTests, SimpleTree)
   }
 }
 
-TEST_P(UnitWalkerTests, PathDecomp)
+TEST_P(WalkerTest, PathDecomp)
 {
   // using TreeWalker to traverse slightly more complicated formula
 
@@ -443,7 +442,7 @@ TEST_P(UnitWalkerTests, PathDecomp)
   }
 }
 
-TEST_P(UnitWalkerTests, PathTests1)
+TEST_P(WalkerTest, Paths1)
 {
   // testing traversal using TreeWalker for formula with repeated values
 
@@ -539,7 +538,7 @@ TEST_P(UnitWalkerTests, PathTests1)
   }
 }
 
-TEST_P(UnitWalkerTests, SimplePathTests1)
+TEST_P(WalkerTest, SimplePaths1)
 {
   // test traversal using TreeWalker of a single node
   SolverConfiguration sc = GetParam();
@@ -568,7 +567,7 @@ TEST_P(UnitWalkerTests, SimplePathTests1)
   }
 }
 
-TEST_P(UnitWalkerTests, SimplePathTests2)
+TEST_P(WalkerTest, SimplePaths2)
 {
   // test traversal using TreeWalker of a single node
 
@@ -598,7 +597,7 @@ TEST_P(UnitWalkerTests, SimplePathTests2)
   }
 }
 
-TEST_P(UnitWalkerTests, PathTests3)
+TEST_P(WalkerTest, Paths3)
 {
   // test traversal using TreeWalker of formula containing ITE
 
@@ -676,7 +675,7 @@ TEST_P(UnitWalkerTests, PathTests3)
   }
 }
 
-TEST_P(UnitWalkerTests, PathTestsUF1)
+TEST_P(WalkerTest, PathsUF1)
 {
   // test traversal using TreeWalker of formula with Uninterpreted Functions
 
@@ -748,7 +747,7 @@ TEST_P(UnitWalkerTests, PathTestsUF1)
   }
 }
 
-TEST_P(UnitWalkerTests, PathTestsUF2)
+TEST_P(WalkerTest, PathsUF2)
 {
   // test traversal using TreeWalker of formula with Uninterpreted Functions
   // that can more than one argument
@@ -837,7 +836,7 @@ TEST_P(UnitWalkerTests, PathTestsUF2)
   }
 }
 
-TEST_P(UnitWalkerTests, FreshVars)
+TEST_P(WalkerTest, FreshVars)
 {
   // test traversal using IndicatorTreeWalker of formula with repeated values
 
@@ -1041,14 +1040,15 @@ TEST_P(UnitWalkerTests, FreshVars)
 }
 
 INSTANTIATE_TEST_SUITE_P(
-    ParametrizedUnitWalker,
-    UnitWalkerTests,
+    ,
+    WalkerTest,
     testing::ValuesIn(filter_solver_configurations_with_generic(
-        { SolverAttribute::TERMITER })));
+        { SolverAttribute::TERMITER })),
+    ConfigName());
 
 INSTANTIATE_TEST_SUITE_P(
-    UnitWalker,
-    TreeWalkerSteps,
+    ,
+    TreeWalkerStepTest,
     testing::ValuesIn(filter_solver_configurations_with_generic(
         { SolverAttribute::TERMITER })),
     ConfigName());

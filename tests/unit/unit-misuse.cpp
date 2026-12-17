@@ -23,22 +23,18 @@
 #include "smt-switch/solver.h"
 #include "smt-switch/solver_enums.h"
 #include "smt-switch/sort.h"
+#include "solver_test.h"
 
 namespace smt::tests {
 
 namespace {
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(Misuse);
-class Misuse : public testing::Test,
-               public testing::WithParamInterface<SolverConfiguration>
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(MisuseTest);
+class MisuseTest : public SolverTest
 {
- protected:
-  void SetUp() override { s = create_solver(GetParam()); }
-
-  SmtSolver s;
 };
 
-TEST_P(Misuse, GetValueWithoutProduceModels)
+TEST_P(MisuseTest, GetValueWithoutProduceModels)
 {
   solvers::Kind kind = GetParam().solver_kind;
   if (kind == solvers::YICES2 || kind == solvers::Z3)
@@ -51,7 +47,7 @@ TEST_P(Misuse, GetValueWithoutProduceModels)
   EXPECT_THROW(s->get_value(x), IncorrectUsageException);
 }
 
-TEST_P(Misuse, GetValueWithProduceModelsOff)
+TEST_P(MisuseTest, GetValueWithProduceModelsOff)
 {
   try
   {
@@ -76,7 +72,7 @@ TEST_P(Misuse, GetValueWithProduceModelsOff)
   EXPECT_THROW(s->get_array_values(arr, base), IncorrectUsageException);
 }
 
-TEST_P(Misuse, GetValueAfterUnsat)
+TEST_P(MisuseTest, GetValueAfterUnsat)
 {
   s->set_opt("produce-models", "true");
   Term x = s->make_symbol("x", s->make_sort(SortKind::BOOL));
@@ -87,7 +83,7 @@ TEST_P(Misuse, GetValueAfterUnsat)
 
 // SMT-LIB allows push without any option, so a solver that needs one
 // cannot do what was asked
-TEST_P(Misuse, PushIsHonouredOrNotImplemented)
+TEST_P(MisuseTest, PushIsHonouredOrNotImplemented)
 {
   try
   {
@@ -99,7 +95,7 @@ TEST_P(Misuse, PushIsHonouredOrNotImplemented)
   }
 }
 
-TEST_P(Misuse, SecondCheckSatIsHonouredOrNotImplemented)
+TEST_P(MisuseTest, SecondCheckSatIsHonouredOrNotImplemented)
 {
   s->check_sat();
   try
@@ -112,16 +108,16 @@ TEST_P(Misuse, SecondCheckSatIsHonouredOrNotImplemented)
   }
 }
 
-TEST_P(Misuse, IllSortedApplication)
+TEST_P(MisuseTest, IllSortedApplication)
 {
   Term b = s->make_symbol("b", s->make_sort(SortKind::BOOL));
   Term v = s->make_symbol("v", s->make_sort(SortKind::BV, 4));
   EXPECT_THROW(s->make_term(Op::And, b, v), IncorrectUsageException);
 }
 
-TEST_P(Misuse, UnsatAssumptionsAfterSatCheck)
+TEST_P(MisuseTest, UnsatAssumptionsAfterSatCheck)
 {
-  s->set_opt("incremental", "true");
+  enable_incremental();
   s->set_opt("produce-unsat-assumptions", "true");
   Term b = s->make_symbol("b", s->make_sort(SortKind::BOOL));
   UnorderedTermSet core;
@@ -131,14 +127,14 @@ TEST_P(Misuse, UnsatAssumptionsAfterSatCheck)
   EXPECT_THROW(s->get_unsat_assumptions(core), IncorrectUsageException);
 }
 
-TEST_P(Misuse, UnsatAssumptionsAfterAssert)
+TEST_P(MisuseTest, UnsatAssumptionsAfterAssert)
 {
   if (GetParam().solver_kind == solvers::CVC5)
   {
     GTEST_SKIP() << "cvc5 stays unsat after an assertion and aborts when "
                     "asked for the unsat assumptions";
   }
-  s->set_opt("incremental", "true");
+  enable_incremental();
   s->set_opt("produce-unsat-assumptions", "true");
   Term b = s->make_symbol("b", s->make_sort(SortKind::BOOL));
   ASSERT_TRUE(
@@ -150,7 +146,7 @@ TEST_P(Misuse, UnsatAssumptionsAfterAssert)
 
 INSTANTIATE_TEST_SUITE_P(
     ,
-    Misuse,
+    MisuseTest,
     testing::ValuesIn(available_solver_configurations_with_generic()),
     ConfigName());
 

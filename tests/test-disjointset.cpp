@@ -19,26 +19,25 @@
 #include "smt-switch/solver.h"
 #include "smt-switch/sort.h"
 #include "smt-switch/term.h"
+#include "solver_test.h"
 
 namespace smt::tests {
 
 namespace {
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(DisjointSetTests);
-class DisjointSetTests : public testing::Test,
-                         public testing::WithParamInterface<SolverConfiguration>
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(DisjointSetTest);
+class DisjointSetTest : public SolverTest
 {
  protected:
   void SetUp() override
   {
-    s = create_solver(GetParam());
+    SolverTest::SetUp();
     bvsort = s->make_sort(SortKind::BV, 8);
     x = s->make_symbol("x", bvsort);
     y = s->make_symbol("y", bvsort);
     z = s->make_symbol("z", bvsort);
     w = s->make_symbol("w", bvsort);
   }
-  SmtSolver s;
   Sort bvsort;
   Term x, y, z, w;
 };
@@ -52,7 +51,7 @@ bool disjoint_set_rank(const Term & t1, const Term & t2)
   return !t1->is_value();
 }
 
-TEST_P(DisjointSetTests, TestDisjointSet)
+TEST_P(DisjointSetTest, AddedTermsShareARepresentative)
 {
   Term t1, t2, t3, t4;
   DisjointSet ds(disjoint_set_rank);
@@ -71,7 +70,7 @@ TEST_P(DisjointSetTests, TestDisjointSet)
   EXPECT_TRUE(t1 == t4);
 }
 
-TEST_P(DisjointSetTests, FindRefusesTermNeverAdded)
+TEST_P(DisjointSetTest, FindRefusesTermNeverAdded)
 {
   DisjointSet ds(disjoint_set_rank);
   ds.add(z, y);
@@ -79,9 +78,10 @@ TEST_P(DisjointSetTests, FindRefusesTermNeverAdded)
 }
 
 INSTANTIATE_TEST_SUITE_P(
-    ParameterizedSolverDisjointSetTests,
-    DisjointSetTests,
-    testing::ValuesIn(available_solver_configurations_with_generic()));
+    ,
+    DisjointSetTest,
+    testing::ValuesIn(available_solver_configurations_with_generic()),
+    ConfigName());
 
 }  // namespace
 

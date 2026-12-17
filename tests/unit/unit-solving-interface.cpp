@@ -30,6 +30,7 @@
 #include "smt-switch/solver_enums.h"
 #include "smt-switch/sort.h"
 #include "smt-switch/term.h"
+#include "solver_test.h"
 
 namespace smt::tests {
 
@@ -82,24 +83,22 @@ static_assert(AcceptsAssumptions<TermVec>::value
                   && AcceptsAssumptions<OwnRange>::value,
               "check_sat_assuming accepts ranges of Terms");
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(UnitSolveTests);
-class UnitSolveTests : public testing::Test,
-                       public testing::WithParamInterface<SolverConfiguration>
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(SolveTest);
+class SolveTest : public SolverTest
 {
  protected:
   void SetUp() override
   {
-    s = create_solver(GetParam());
-    s->set_opt("incremental", "true");
+    SolverTest::SetUp();
+    enable_incremental();
     s->set_opt("produce-models", "true");
     boolsort = s->make_sort(SortKind::BOOL);
     bvsort = s->make_sort(SortKind::BV, 4);
   }
-  SmtSolver s;
   Sort boolsort, bvsort;
 };
 
-TEST_P(UnitSolveTests, CheckSatAssuming)
+TEST_P(SolveTest, CheckSatAssuming)
 {
   Term b1 = s->make_symbol("b1", boolsort);
   Term b2 = s->make_symbol("b2", boolsort);
@@ -134,7 +133,7 @@ TEST_P(UnitSolveTests, CheckSatAssuming)
   EXPECT_TRUE(r.is_unsat());
 }
 
-TEST_P(UnitSolveTests, NoAssumptions)
+TEST_P(SolveTest, NoAssumptions)
 {
   Term b = s->make_symbol("b", boolsort);
   s->assert_formula(b);
@@ -143,7 +142,7 @@ TEST_P(UnitSolveTests, NoAssumptions)
   EXPECT_TRUE(s->check_sat_assuming(TermVec{}).is_unsat());
 }
 
-TEST_P(UnitSolveTests, PlainUnsatCheckHasNoUnsatAssumptions)
+TEST_P(SolveTest, PlainUnsatCheckHasNoUnsatAssumptions)
 {
   s->set_opt("produce-unsat-assumptions", "true");
   s->assert_formula(s->make_term(false));
@@ -153,7 +152,7 @@ TEST_P(UnitSolveTests, PlainUnsatCheckHasNoUnsatAssumptions)
   EXPECT_TRUE(core.empty());
 }
 
-TEST_P(UnitSolveTests, SatisfiableAssumption)
+TEST_P(SolveTest, SatisfiableAssumption)
 {
   Term b = s->make_symbol("b", boolsort);
   Term x = s->make_symbol("x", bvsort);
@@ -164,7 +163,7 @@ TEST_P(UnitSolveTests, SatisfiableAssumption)
   EXPECT_EQ(s->get_value(x)->to_int(), 0);
 }
 
-TEST_P(UnitSolveTests, ModelFollowsUnconstrainedAssumptions)
+TEST_P(SolveTest, ModelFollowsUnconstrainedAssumptions)
 {
   Term b1 = s->make_symbol("b1", boolsort);
   Term b2 = s->make_symbol("b2", boolsort);
@@ -182,7 +181,7 @@ TEST_P(UnitSolveTests, ModelFollowsUnconstrainedAssumptions)
   EXPECT_FALSE(s->get_value(b3)->to_bool());
 }
 
-TEST_P(UnitSolveTests, NonBooleanAssumptionAssumesNothing)
+TEST_P(SolveTest, NonBooleanAssumptionAssumesNothing)
 {
   Term p = s->make_symbol("p", boolsort);
   Term x = s->make_symbol("x", bvsort);
@@ -194,14 +193,14 @@ TEST_P(UnitSolveTests, NonBooleanAssumptionAssumesNothing)
   EXPECT_TRUE(s->check_sat().is_sat());
 }
 
-TEST_P(UnitSolveTests, RefusesNonBooleanAndNullAssertions)
+TEST_P(SolveTest, RefusesNonBooleanAndNullAssertions)
 {
   EXPECT_THROW(s->assert_formula(s->make_symbol("x", bvsort)),
                IncorrectUsageException);
   EXPECT_THROW(s->assert_formula(Term()), IncorrectUsageException);
 }
 
-TEST_P(UnitSolveTests, WrappersDumpAsWrappedSolver)
+TEST_P(SolveTest, WrappersDumpAsWrappedSolver)
 {
   solvers::Kind kind = GetParam().solver_kind;
   std::string prefix = testing::TempDir() + to_string(kind);
@@ -216,13 +215,13 @@ TEST_P(UnitSolveTests, WrappersDumpAsWrappedSolver)
             plain);
 }
 
-TEST_P(UnitSolveTests, DumpRefusesUnopenableFile)
+TEST_P(SolveTest, DumpRefusesUnopenableFile)
 {
   EXPECT_THROW(s->dump_smt2(testing::TempDir() + "no-such-dir/dump.smt2"),
                SystemException);
 }
 
-TEST_P(UnitSolveTests, DumpReportsFailedWrite)
+TEST_P(SolveTest, DumpReportsFailedWrite)
 {
   if (!std::filesystem::exists("/dev/full"))
   {
@@ -232,10 +231,11 @@ TEST_P(UnitSolveTests, DumpReportsFailedWrite)
 }
 
 INSTANTIATE_TEST_SUITE_P(
-    ParameterizedUnitSolveTests,
-    UnitSolveTests,
+    ,
+    SolveTest,
     testing::ValuesIn(filter_solver_configurations_with_generic(
-        { SolverAttribute::TERMITER })));
+        { SolverAttribute::TERMITER })),
+    ConfigName());
 
 TEST(Result, ComparesByKindAlone)
 {

@@ -32,6 +32,7 @@
 #include "smt-switch/solver_enums.h"
 #include "smt-switch/sort.h"
 #include "smt-switch/term.h"
+#include "solver_test.h"
 #include "test_paths.h"
 
 namespace smt::tests {
@@ -242,15 +243,14 @@ class AnswerRecorder : public SmtLibReader
   Result answer;
 };
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(Dump);
-class Dump : public testing::Test,
-             public testing::WithParamInterface<SolverConfiguration>
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(DumpTest);
+class DumpTest : public SolverTest
 {
  protected:
   void SetUp() override
   {
-    s = create_solver(GetParam());
-    s->set_opt("incremental", "true");
+    SolverTest::SetUp();
+    enable_incremental();
   }
 
   /** Makes x and y, after any set_logic, which some solvers refuse once
@@ -278,11 +278,10 @@ class Dump : public testing::Test,
     return reader.answer;
   }
 
-  SmtSolver s;
   Term x, y;
 };
 
-TEST_P(Dump, KeepsTheLogicAndTheAssertions)
+TEST_P(DumpTest, KeepsTheLogicAndTheAssertions)
 {
   s->set_logic("QF_BV");
   make_symbols();
@@ -291,7 +290,7 @@ TEST_P(Dump, KeepsTheLogicAndTheAssertions)
   EXPECT_TRUE(reread("assertions").is_unsat());
 }
 
-TEST_P(Dump, KeepsAssertionsMadeInAPush)
+TEST_P(DumpTest, KeepsAssertionsMadeInAPush)
 {
   make_symbols();
   s->push();
@@ -300,7 +299,7 @@ TEST_P(Dump, KeepsAssertionsMadeInAPush)
   EXPECT_TRUE(reread("pushed").is_unsat());
 }
 
-TEST_P(Dump, LeavesOutPoppedAssertions)
+TEST_P(DumpTest, LeavesOutPoppedAssertions)
 {
   make_symbols();
   s->assert_formula(s->make_term(Op::Equal, x, y));
@@ -310,7 +309,7 @@ TEST_P(Dump, LeavesOutPoppedAssertions)
   EXPECT_TRUE(reread("popped").is_sat());
 }
 
-TEST_P(Dump, LeavesOutResetAssertions)
+TEST_P(DumpTest, LeavesOutResetAssertions)
 {
   if (GetParam().solver_kind == solvers::BTOR)
   {
@@ -325,21 +324,21 @@ TEST_P(Dump, LeavesOutResetAssertions)
 }
 
 INSTANTIATE_TEST_SUITE_P(
-    SmtLibReader,
-    Dump,
+    ,
+    DumpTest,
     testing::ValuesIn(available_solver_configurations_with_generic()),
     ConfigName());
 
 // Two distinct sorts named S, so that the dump renames one. The other
 // assertions check that renaming does not change how the rest of the dump
 // is written.
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(DumpRenamedSorts);
-class DumpRenamedSorts : public Dump
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(DumpRenamedSortsTest);
+class DumpRenamedSortsTest : public DumpTest
 {
  protected:
   void SetUp() override
   {
-    Dump::SetUp();
+    DumpTest::SetUp();
     if (GetParam().solver_kind == solvers::GENERIC)
     {
       GTEST_SKIP()
@@ -395,14 +394,14 @@ class DumpRenamedSorts : public Dump
 };
 
 // x = 4 and y = 0 satisfy the assertions
-TEST_P(DumpRenamedSorts, KeepsASatisfiableQuery)
+TEST_P(DumpRenamedSortsTest, KeepsASatisfiableQuery)
 {
   EXPECT_TRUE(reread("renamed-sat").is_sat());
   EXPECT_TRUE(s->check_sat().is_sat());
 }
 
 // reading x back from where it was stored makes it y, which it is not
-TEST_P(DumpRenamedSorts, KeepsAnUnsatisfiableQuery)
+TEST_P(DumpRenamedSortsTest, KeepsAnUnsatisfiableQuery)
 {
   s->assert_formula(s->make_term(
       Op::Equal,
@@ -414,19 +413,19 @@ TEST_P(DumpRenamedSorts, KeepsAnUnsatisfiableQuery)
 }
 
 INSTANTIATE_TEST_SUITE_P(
-    SmtLibReader,
-    DumpRenamedSorts,
+    ,
+    DumpRenamedSortsTest,
     testing::ValuesIn(filter_solver_configurations_with_generic(
         { SolverAttribute::UNINTERP_SORT })),
     ConfigName());
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(DumpUninterpretedSort);
-class DumpUninterpretedSort : public Dump
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(DumpUninterpretedSortTest);
+class DumpUninterpretedSortTest : public DumpTest
 {
 };
 
 // The dump must declare S for a and f to read back.
-TEST_P(DumpUninterpretedSort, DeclaresTheSort)
+TEST_P(DumpUninterpretedSortTest, DeclaresTheSort)
 {
   make_symbols();
   Sort sort = s->make_sort("S", 0);
@@ -440,8 +439,8 @@ TEST_P(DumpUninterpretedSort, DeclaresTheSort)
 }
 
 INSTANTIATE_TEST_SUITE_P(
-    SmtLibReader,
-    DumpUninterpretedSort,
+    ,
+    DumpUninterpretedSortTest,
     testing::ValuesIn(filter_solver_configurations_with_generic(
         { SolverAttribute::UNINTERP_SORT })),
     ConfigName());
@@ -456,25 +455,23 @@ TEST(UnorderedScopedSymbolMap, PopOutermostScope)
   EXPECT_EQ(map.current_scope(), 0u);
 }
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(Scopes);
-class Scopes : public testing::Test,
-               public testing::WithParamInterface<SolverConfiguration>
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(ScopeTest);
+class ScopeTest : public SolverTest
 {
  protected:
   void SetUp() override
   {
-    s = create_solver(GetParam());
-    s->set_opt("incremental", "true");
+    SolverTest::SetUp();
+    enable_incremental();
     reader = std::make_unique<SmtLibReader>(s);
     bvsort = s->make_sort(SortKind::BV, 4);
   }
 
-  SmtSolver s;
   std::unique_ptr<SmtLibReader> reader;
   Sort bvsort;
 };
 
-TEST_P(Scopes, PopWithoutPush)
+TEST_P(ScopeTest, PopWithoutPush)
 {
   EXPECT_THROW(reader->pop(), IncorrectUsageException);
   EXPECT_THROW(reader->pop_scope(), IncorrectUsageException);
@@ -483,7 +480,7 @@ TEST_P(Scopes, PopWithoutPush)
   EXPECT_THROW(reader->pop(), IncorrectUsageException);
 }
 
-TEST_P(Scopes, BindOutsideScope)
+TEST_P(ScopeTest, BindOutsideScope)
 {
   Term t = s->make_symbol("t", bvsort);
   EXPECT_THROW(reader->register_arg("x", bvsort), IncorrectUsageException);
@@ -495,7 +492,7 @@ TEST_P(Scopes, BindOutsideScope)
   EXPECT_NO_THROW(reader->pop_scope());
 }
 
-TEST_P(Scopes, ShadowedBinding)
+TEST_P(ScopeTest, ShadowedBinding)
 {
   Term outer = s->make_symbol("outer", bvsort);
   Term inner = s->make_symbol("inner", bvsort);
@@ -511,7 +508,7 @@ TEST_P(Scopes, ShadowedBinding)
   EXPECT_FALSE(reader->lookup_symbol("z"));
 }
 
-TEST_P(Scopes, DefineOverOuterSymbol)
+TEST_P(ScopeTest, DefineOverOuterSymbol)
 {
   reader->new_symbol("x", bvsort);
   reader->push();
@@ -519,19 +516,18 @@ TEST_P(Scopes, DefineOverOuterSymbol)
                IncorrectUsageException);
 }
 
-INSTANTIATE_TEST_SUITE_P(SmtLibReader,
-                         Scopes,
+INSTANTIATE_TEST_SUITE_P(,
+                         ScopeTest,
                          testing::ValuesIn(available_solver_configurations()),
                          ConfigName());
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(Input);
-class Input : public testing::Test,
-              public testing::WithParamInterface<SolverConfiguration>
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(InputTest);
+class InputTest : public SolverTest
 {
  protected:
   void SetUp() override
   {
-    s = create_solver(GetParam());
+    SolverTest::SetUp();
     reader = std::make_unique<SmtLibReader>(s);
   }
 
@@ -556,30 +552,29 @@ class Input : public testing::Test,
     return "";
   }
 
-  SmtSolver s;
   std::unique_ptr<SmtLibReader> reader;
 };
 
-TEST_P(Input, MissingFile)
+TEST_P(InputTest, MissingFile)
 {
   EXPECT_THROW(reader->parse("no-such-directory/no-such-file.smt2"),
                SystemException);
 }
 
-TEST_P(Input, UnreadableFile)
+TEST_P(InputTest, UnreadableFile)
 {
   EXPECT_THROW(reader->parse(std::string(smtlib_resource_dir)),
                SystemException);
 }
 
-TEST_P(Input, SyntaxError)
+TEST_P(InputTest, SyntaxError)
 {
   const std::string message = parse_error("syntax-error.smt2");
   EXPECT_EQ(message.rfind(error_input("syntax-error.smt2") + ":3.", 0), 0u)
       << message;
 }
 
-TEST_P(Input, OutOfRangeNumeral)
+TEST_P(InputTest, OutOfRangeNumeral)
 {
   const std::string message = parse_error("out-of-range-numeral.smt2");
   EXPECT_EQ(message.rfind(error_input("out-of-range-numeral.smt2") + ":2.", 0),
@@ -587,28 +582,28 @@ TEST_P(Input, OutOfRangeNumeral)
       << message;
 }
 
-TEST_P(Input, Redeclaration)
+TEST_P(InputTest, Redeclaration)
 {
   const std::string message = parse_error("redeclaration.smt2");
   EXPECT_EQ(message.rfind(error_input("redeclaration.smt2") + ":3.", 0), 0u)
       << message;
 }
 
-TEST_P(Input, PopWithoutPush)
+TEST_P(InputTest, PopWithoutPush)
 {
   const std::string message = parse_error("pop-without-push.smt2");
   EXPECT_EQ(message.rfind(error_input("pop-without-push.smt2") + ":2.", 0), 0u)
       << message;
 }
 
-TEST_P(Input, ShortArraySort)
+TEST_P(InputTest, ShortArraySort)
 {
   const std::string message = parse_error("short-array-sort.smt2");
   EXPECT_EQ(message.rfind(error_input("short-array-sort.smt2") + ":2.", 0), 0u)
       << message;
 }
 
-TEST_P(Input, FailedParseClosesScopes)
+TEST_P(InputTest, FailedParseClosesScopes)
 {
   // the error comes inside the define-fun, with its argument b in scope
   EXPECT_THROW(reader->parse(error_input("failed-define-fun.smt2")),
@@ -619,7 +614,7 @@ TEST_P(Input, FailedParseClosesScopes)
       << message;
 }
 
-TEST_P(Input, ArrayLogic)
+TEST_P(InputTest, ArrayLogic)
 {
   if (GetParam().solver_kind == solvers::BTOR)
   {
@@ -628,45 +623,43 @@ TEST_P(Input, ArrayLogic)
   EXPECT_NO_THROW(reader->set_logic("QF_AX"));
 }
 
-TEST_P(Input, EmptyApplication)
+TEST_P(InputTest, EmptyApplication)
 {
   EXPECT_THROW(reader->parse(error_input("empty-application.smt2")),
                ParseException);
 }
 
-TEST_P(Input, UnknownSymbol)
+TEST_P(InputTest, UnknownSymbol)
 {
   EXPECT_THROW(reader->parse(error_input("unknown-symbol.smt2")),
                ParseException);
 }
 
-TEST_P(Input, UnknownCharacter)
+TEST_P(InputTest, UnknownCharacter)
 {
   EXPECT_THROW(reader->parse(error_input("unknown-character.smt2")),
                ParseException);
 }
 
-INSTANTIATE_TEST_SUITE_P(SmtLibReader,
-                         Input,
+INSTANTIATE_TEST_SUITE_P(,
+                         InputTest,
                          testing::ValuesIn(available_solver_configurations()),
                          ConfigName());
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(Logics);
-class Logics : public testing::Test,
-               public testing::WithParamInterface<SolverConfiguration>
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(LogicTest);
+class LogicTest : public SolverTest
 {
  protected:
   void SetUp() override
   {
-    s = create_solver(GetParam());
+    SolverTest::SetUp();
     reader = std::make_unique<SmtLibReader>(s);
   }
 
-  SmtSolver s;
   std::unique_ptr<SmtLibReader> reader;
 };
 
-TEST_P(Logics, AllLeavesFunctionUndeclared)
+TEST_P(LogicTest, AllLeavesFunctionUndeclared)
 {
   // SMT-LIB declares no sort named Function, so a script may define one
   reader->set_logic("ALL");
@@ -675,7 +668,7 @@ TEST_P(Logics, AllLeavesFunctionUndeclared)
   EXPECT_EQ(reader->make_sort("Function"), boolsort);
 }
 
-TEST_P(Logics, AllAfterTerm)
+TEST_P(LogicTest, AllAfterTerm)
 {
   // a client may make terms of its own before it reads a script in logic
   // ALL, which the native backends accept
@@ -683,7 +676,7 @@ TEST_P(Logics, AllAfterTerm)
   EXPECT_NO_THROW(reader->set_logic("ALL"));
 }
 
-TEST_P(Logics, StandardSpellings)
+TEST_P(LogicTest, StandardSpellings)
 {
   // SMT-LIB's spellings in both modes, older ones only outside strict mode
   SmtSolver fresh = create_solver(GetParam());
@@ -706,8 +699,8 @@ TEST_P(Logics, StandardSpellings)
 }
 
 INSTANTIATE_TEST_SUITE_P(
-    SmtLibReader,
-    Logics,
+    ,
+    LogicTest,
     testing::ValuesIn(available_solver_configurations_with_generic()),
     ConfigName());
 
@@ -725,14 +718,13 @@ class InfoRecorder : public SmtLibReader
   std::unordered_map<std::string, std::string> info;
 };
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(AttributeValues);
-class AttributeValues : public testing::Test,
-                        public testing::WithParamInterface<SolverConfiguration>
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(AttributeValueTest);
+class AttributeValueTest : public SolverTest
 {
  protected:
   void SetUp() override
   {
-    s = create_solver(GetParam());
+    SolverTest::SetUp();
     info = values_in("values.smt2");
   }
 
@@ -745,45 +737,44 @@ class AttributeValues : public testing::Test,
     return reader.info;
   }
 
-  SmtSolver s;
   std::unordered_map<std::string, std::string> info;
 };
 
-TEST_P(AttributeValues, ListElementsAreSpaced)
+TEST_P(AttributeValueTest, ListElementsAreSpaced)
 {
   EXPECT_EQ(info["list"], "(a (b c) 1 2.5)");
   EXPECT_EQ(info["empty"], "()");
 }
 
-TEST_P(AttributeValues, BitVecLiteralsKeepTheirPrefix)
+TEST_P(AttributeValueTest, BitVecLiteralsKeepTheirPrefix)
 {
   EXPECT_EQ(info["bits"], "#b01");
   EXPECT_EQ(info["hex"], "#x1f");
   EXPECT_EQ(info["bv-list"], "(#b01 #x1f)");
 }
 
-TEST_P(AttributeValues, StringsInListsKeepTheirQuotes)
+TEST_P(AttributeValueTest, StringsInListsKeepTheirQuotes)
 {
   EXPECT_EQ(info["strings"], "(a \"x y\")");
 }
 
-TEST_P(AttributeValues, SymbolsInListsKeepNeededBars)
+TEST_P(AttributeValueTest, SymbolsInListsKeepNeededBars)
 {
   EXPECT_EQ(info["symbols"], "(|a b| c d)");
 }
 
-TEST_P(AttributeValues, KeywordsInLists)
+TEST_P(AttributeValueTest, KeywordsInLists)
 {
   EXPECT_EQ(values_in("keyword-in-list.smt2")["keywords"], "(:a b)");
 }
 
-TEST_P(AttributeValues, TopLevelStringOrSymbolIsItsText)
+TEST_P(AttributeValueTest, TopLevelStringOrSymbolIsItsText)
 {
   EXPECT_EQ(info["string"], "x y");
   EXPECT_EQ(info["symbol"], "a b");
 }
 
-TEST_P(AttributeValues, ReservedWordsInLists)
+TEST_P(AttributeValueTest, ReservedWordsInLists)
 {
   std::unordered_map<std::string, std::string> reserved =
       values_in("reserved-words.smt2");
@@ -797,8 +788,8 @@ TEST_P(AttributeValues, ReservedWordsInLists)
   EXPECT_EQ(reserved["indexed"], "((_ bv5 8) (! x :named y))");
 }
 
-INSTANTIATE_TEST_SUITE_P(SmtLibReader,
-                         AttributeValues,
+INSTANTIATE_TEST_SUITE_P(,
+                         AttributeValueTest,
                          testing::ValuesIn(available_solver_configurations()),
                          ConfigName());
 
@@ -890,7 +881,7 @@ TEST_P(Commands, OverridesReceiveEachCommand)
                 { "echo", "x y" } }));
 }
 
-INSTANTIATE_TEST_SUITE_P(SmtLibReader,
+INSTANTIATE_TEST_SUITE_P(,
                          Commands,
                          testing::ValuesIn(available_solver_configurations()),
                          ConfigName());
