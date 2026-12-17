@@ -27,6 +27,7 @@
 #include "smt-switch/sort.h"
 #include "smt-switch/term.h"
 #include "smt-switch/text_utils.h"
+#include "solver_test.h"
 #include "term_utils.h"
 
 namespace smt::tests {
@@ -681,27 +682,17 @@ TEST_P(ToCnf, TopLevelAtomIsReturned)
   }
 }
 
-/** Expects a and b to be equal in every model of a solver with no
- *  assertions yet
- */
-void expect_equivalent(const SmtSolver & s, const Term & a, const Term & b)
-{
-  s->assert_formula(s->make_term(Op::Not, s->make_term(Op::Equal, a, b)));
-  EXPECT_TRUE(s->check_sat().is_unsat());
-}
-
 GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(CastTerm);
-class CastTerm : public testing::TestWithParam<SolverConfiguration>
+class CastTerm : public SolverTest
 {
  protected:
   void SetUp() override
   {
-    s = create_solver(GetParam());
+    SolverTest::SetUp();
     boolsort = s->make_sort(SortKind::BOOL);
     bv1sort = s->make_sort(SortKind::BV, 1);
     x = s->make_symbol("x", boolsort);
   }
-  SmtSolver s;
   Sort boolsort;
   Sort bv1sort;
   Term x;
@@ -713,7 +704,7 @@ TEST_P(CastTerm, BoolToBitAndBack)
   EXPECT_EQ(bit->get_sort(), bv1sort);
   Term back = s->cast_term(bit, boolsort);
   EXPECT_EQ(back->get_sort(), boolsort);
-  expect_equivalent(s, back, x);
+  EXPECT_TRUE(equivalent(back, x));
 }
 
 TEST_P(CastTerm, Values)
@@ -736,13 +727,12 @@ TEST_P(CastTerm, RefusesOtherSorts)
 }
 
 GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(CastTermArithmetic);
-class CastTermArithmetic : public testing::TestWithParam<SolverConfiguration>
+class CastTermArithmetic : public SolverTest
 {
 };
 
 TEST_P(CastTermArithmetic, IntToReal)
 {
-  SmtSolver s = create_solver(GetParam());
   Sort realsort = s->make_sort(SortKind::REAL);
   Term n = s->make_symbol("n", s->make_sort(SortKind::INT));
   Term r = s->cast_term(n, realsort);
@@ -752,7 +742,7 @@ TEST_P(CastTermArithmetic, IntToReal)
   {
     EXPECT_EQ(r->get_sort(), realsort);
   }
-  expect_equivalent(s, r, s->make_term(Op::To_Real, n));
+  EXPECT_TRUE(equivalent(r, s->make_term(Op::To_Real, n)));
 }
 
 GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(CastOp);
@@ -771,7 +761,7 @@ TEST_P(CastOp, BitVectorOpOverBooleans)
 {
   Term t = s->cast_op(Op::BVAnd, { x, y });
   EXPECT_EQ(t->get_sort(), boolsort);
-  expect_equivalent(s, t, s->make_term(Op::And, x, y));
+  EXPECT_TRUE(equivalent(t, s->make_term(Op::And, x, y)));
 }
 
 TEST_P(CastOp, BooleansUnderBitVectorOp)
@@ -779,7 +769,8 @@ TEST_P(CastOp, BooleansUnderBitVectorOp)
   Term z = s->make_symbol("z", bv1sort);
   Term t = s->cast_op(Op::BVAdd, { x, z });
   EXPECT_EQ(t->get_sort(), bv1sort);
-  expect_equivalent(s, t, s->make_term(Op::BVAdd, s->cast_term(x, bv1sort), z));
+  EXPECT_TRUE(
+      equivalent(t, s->make_term(Op::BVAdd, s->cast_term(x, bv1sort), z)));
 }
 
 TEST_P(CastOp, LeavesAWellSortedApplicationAlone)

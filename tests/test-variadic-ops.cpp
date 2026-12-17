@@ -18,10 +18,10 @@
 #include "available_solvers.h"
 #include "smt-switch/exceptions.h"
 #include "smt-switch/ops.h"
-#include "smt-switch/result.h"
 #include "smt-switch/smt_defs.h"
 #include "smt-switch/solver.h"
 #include "smt-switch/sort.h"
+#include "solver_test.h"
 
 namespace smt::tests {
 
@@ -60,14 +60,13 @@ INSTANTIATE_TEST_SUITE_P(ParameterizedSolverVariadicOpsTests,
  *  solver applies the operator to more arguments itself or the backend builds
  *  them from applications to two.
  */
-class NaryTests : public testing::Test,
-                  public testing::WithParamInterface<SolverConfiguration>
+class NaryTests : public SolverTest
 {
  protected:
   void SetUp() override
   {
-    s = create_solver(GetParam());
-    s->set_opt("incremental", "true");
+    SolverTest::SetUp();
+    enable_incremental();
   }
 
   /** Expects the applications of op to three and to four arguments of sort,
@@ -80,11 +79,13 @@ class NaryTests : public testing::Test,
     try
     {
       TermVec args = make_args(sort, 4);
-      expect_equivalent(s->make_term(kind, args), from_binary(kind, args));
+      EXPECT_TRUE(
+          equivalent(s->make_term(kind, args), from_binary(kind, args)));
       args.pop_back();
-      expect_equivalent(s->make_term(kind, args), from_binary(kind, args));
-      expect_equivalent(s->make_term(kind, args[0], args[1], args[2]),
-                        from_binary(kind, args));
+      EXPECT_TRUE(
+          equivalent(s->make_term(kind, args), from_binary(kind, args)));
+      EXPECT_TRUE(equivalent(s->make_term(kind, args[0], args[1], args[2]),
+                             from_binary(kind, args)));
     }
     catch (std::exception & e)
     {
@@ -161,18 +162,6 @@ class NaryTests : public testing::Test,
     return args;
   }
 
-  /** Expects term and expected to be equal in every model */
-  void expect_equivalent(const Term & term, const Term & expected)
-  {
-    s->push();
-    s->assert_formula(
-        s->make_term(Op::Not, s->make_term(Op::Equal, term, expected)));
-    EXPECT_TRUE(s->check_sat().is_unsat())
-        << term << " can differ from " << expected;
-    s->pop();
-  }
-
-  SmtSolver s;
   /** The sort of the arguments, which each subclass makes */
   Sort sort;
   std::size_t next_symbol = 0;
