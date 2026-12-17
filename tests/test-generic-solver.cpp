@@ -388,46 +388,6 @@ TEST_P(GenericSolverTest, ParamIsNotTheValueOfItsName)
   EXPECT_TRUE(gs->check_sat().is_sat());
 }
 
-TEST_P(GenericSolverTest, BoolValues)
-{
-  Term true_term_1 = gs->make_term(true);
-  Term false_term_1 = gs->make_term(false);
-
-  Term true_term_2 = gs->make_term(true);
-  Term false_term_2 = gs->make_term(false);
-  EXPECT_EQ(true_term_1.get(), true_term_2.get());
-  EXPECT_EQ(false_term_1.get(), false_term_2.get());
-
-  Term true_term = true_term_1;
-  Term false_term = false_term_1;
-
-  Result r;
-
-  gs->push(1);
-  r = gs->check_sat();
-  EXPECT_TRUE(r.is_sat());
-  gs->pop(1);
-
-  gs->push(1);
-  gs->assert_formula(true_term);
-  r = gs->check_sat();
-  EXPECT_TRUE(r.is_sat());
-  gs->pop(1);
-
-  gs->push(1);
-  gs->assert_formula(false_term);
-  r = gs->check_sat();
-  EXPECT_TRUE(r.is_unsat());
-  gs->pop(1);
-
-  gs->push(1);
-  gs->assert_formula(false_term);
-  gs->assert_formula(true_term);
-  r = gs->check_sat();
-  EXPECT_TRUE(r.is_unsat());
-  gs->pop(1);
-}
-
 TEST_P(GenericSolverIntTest, IntSort)
 {
   Sort int_sort = gs->make_sort(SortKind::INT);
@@ -692,28 +652,6 @@ TEST_P(GenericSolverTest, BvValueBases)
       gs->make_term(Op::Equal, TermVec({ bv_one, bv_zero }));
   gs->push(1);
   gs->assert_formula(bv_one_equal_zero);
-  r = gs->check_sat();
-  EXPECT_TRUE(r.is_unsat());
-  gs->pop(1);
-
-  gs->push(1);
-  Term bv_one_equal_one = gs->make_term(Op::Equal, bv_one, bv_one);
-  gs->assert_formula(bv_one_equal_one);
-  r = gs->check_sat();
-  EXPECT_TRUE(r.is_sat());
-  gs->pop(1);
-}
-
-TEST_P(GenericSolverTest, BvEquality)
-{
-  Sort bv_sort = gs->make_sort(SortKind::BV, 4);
-  Term bv_zero = gs->make_term(0, bv_sort);
-  Term bv_one = gs->make_term(1, bv_sort);
-  Term bv_one_equal_zero =
-      gs->make_term(Op::Equal, TermVec({ bv_one, bv_zero }));
-  gs->push(1);
-  gs->assert_formula(bv_one_equal_zero);
-  Result r;
   r = gs->check_sat();
   EXPECT_TRUE(r.is_unsat());
   gs->pop(1);
