@@ -6,7 +6,9 @@
  * \copyright See the LICENSE file in the top-level source directory.
  */
 #include <gtest/gtest.h>
+#include <magic_enum/magic_enum.hpp>
 
+#include <array>
 #include <climits>
 #include <cstddef>
 #include <cstdint>
@@ -28,20 +30,26 @@
 #include "smt-switch/term.h"
 #include "solver_test.h"
 
+/** The kinds OpKindTest covers: every one but Op::NONE */
+template <>
+struct magic_enum::customize::enum_range<smt::Op::Kind>
+{
+  static constexpr int min = 1;
+  static constexpr int max = smt::Op::num_kinds - 1;
+};
+
 namespace smt::tests {
 
 namespace {
 
 GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(OpKindTest);
-class OpKindTest : public testing::Test,
-                   // passing the operator kind as a std::size_t
-                   public testing::WithParamInterface<std::size_t>
+class OpKindTest : public testing::TestWithParam<Op::Kind>
 {
  protected:
   /** The Op of the kind under test, with as many indices as it takes */
   Op make_op() const
   {
-    const Op::Kind kind = static_cast<Op::Kind>(GetParam());
+    const Op::Kind kind = GetParam();
     try
     {
       return Op(kind);
@@ -94,7 +102,7 @@ TEST_P(OpKindTest, NaryArity)
 
 TEST_P(OpKindTest, ToString)
 {
-  Op::Kind kind = static_cast<Op::Kind>(GetParam());
+  const Op::Kind kind = GetParam();
   ASSERT_NO_THROW(smt::to_string(kind));
 }
 
@@ -102,7 +110,7 @@ TEST_P(OpKindTest, HasATheory) { ASSERT_NO_THROW(make_op().theory()); }
 
 TEST_P(OpKindTest, OneIndexCount)
 {
-  const Op::Kind kind = static_cast<Op::Kind>(GetParam());
+  const Op::Kind kind = GetParam();
   int accepted = 0;
   try
   {
@@ -323,9 +331,16 @@ TEST_P(OpTest, MultiArgFun)
   ASSERT_EQ(res2, s->make_term(Op::Apply, args2));
 }
 
+/** Names a case after its kind's enumerator, e.g. BVAdd */
+std::string kind_name(const testing::TestParamInfo<Op::Kind> & info)
+{
+  return std::string(magic_enum::enum_name(info.param));
+}
+
 INSTANTIATE_TEST_SUITE_P(,
                          OpKindTest,
-                         testing::Range(std::size_t{ 1 }, Op::num_kinds));
+                         testing::ValuesIn(magic_enum::enum_values<Op::Kind>()),
+                         kind_name);
 
 INSTANTIATE_TEST_SUITE_P(
     ,
