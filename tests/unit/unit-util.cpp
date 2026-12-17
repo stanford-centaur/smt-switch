@@ -52,9 +52,9 @@ class UtilTest : public SolverTest
   TermVec symbols;
 };
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(UnitUtilDimacsTests);
-class UnitUtilDimacsTests : public testing::Test,
-                            public testing::WithParamInterface<solvers::Kind>
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(DimacsTest);
+class DimacsTest : public testing::Test,
+                   public testing::WithParamInterface<solvers::Kind>
 {
  protected:
   void SetUp() override
@@ -224,7 +224,7 @@ TEST_P(UtilIntTest, Oracles)
   }
 }
 
-TEST_P(UnitUtilDimacsTests, ToDimacs)
+TEST_P(DimacsTest, ToDimacs)
 {
   Term a = s->make_symbol("a", boolsort);
   Term b = s->make_symbol("b", boolsort);
@@ -284,7 +284,7 @@ TEST_P(UnitUtilDimacsTests, ToDimacs)
   ASSERT_TRUE(ret4 == expected4) << ret4 << std::endl << cnf4 << std::endl;
 }
 
-TEST_P(UnitUtilDimacsTests, CnfToDimacsRefusesOtherFormulas)
+TEST_P(DimacsTest, CnfToDimacsRefusesOtherFormulas)
 {
   Term a = s->make_symbol("a", boolsort);
   Term b = s->make_symbol("b", boolsort);
@@ -309,7 +309,7 @@ TEST_P(UnitUtilDimacsTests, CnfToDimacsRefusesOtherFormulas)
                IncorrectUsageException);
 }
 
-TEST_P(UnitUtilDimacsTests, tseitin)
+TEST_P(DimacsTest, Tseitin)
 {
   s->set_opt("incremental", "true");
   Term p = s->make_symbol("p", boolsort);
@@ -823,11 +823,12 @@ INSTANTIATE_TEST_SUITE_P(
 
 INSTANTIATE_TEST_SUITE_P(
     ,
-    UnitUtilDimacsTests,
-    testing::ValuesIn(available_solver_kinds_with_generic()));
+    DimacsTest,
+    testing::ValuesIn(available_solver_kinds_with_generic()),
+    testing::PrintToStringParamName());
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(IsTheoryAtom);
-class IsTheoryAtom : public testing::TestWithParam<solvers::Kind>
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(IsTheoryAtomTest);
+class IsTheoryAtomTest : public testing::TestWithParam<solvers::Kind>
 {
  protected:
   void SetUp() override
@@ -849,14 +850,14 @@ class IsTheoryAtom : public testing::TestWithParam<solvers::Kind>
   Term x, y, z, b, c, less, equal;
 };
 
-TEST_P(IsTheoryAtom, TheoryRelations)
+TEST_P(IsTheoryAtomTest, TheoryRelations)
 {
   EXPECT_TRUE(less->is_theory_atom());
   EXPECT_TRUE(equal->is_theory_atom());
   EXPECT_TRUE(s->make_term(Op::Distinct, x, y, z)->is_theory_atom());
 }
 
-TEST_P(IsTheoryAtom, ConnectivesAndLeaves)
+TEST_P(IsTheoryAtomTest, ConnectivesAndLeaves)
 {
   EXPECT_FALSE(b->is_theory_atom());
   EXPECT_FALSE(s->make_term(true)->is_theory_atom());
@@ -867,12 +868,12 @@ TEST_P(IsTheoryAtom, ConnectivesAndLeaves)
   EXPECT_FALSE(s->make_term(Op::Equal, b, less)->is_theory_atom());
 }
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(GetTheoryAtoms);
-class GetTheoryAtoms : public IsTheoryAtom
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(GetTheoryAtomsTest);
+class GetTheoryAtomsTest : public IsTheoryAtomTest
 {
 };
 
-TEST_P(GetTheoryAtoms, StopsAtAtoms)
+TEST_P(GetTheoryAtomsTest, StopsAtAtoms)
 {
   Term f =
       s->make_term(Op::And,
@@ -883,7 +884,7 @@ TEST_P(GetTheoryAtoms, StopsAtAtoms)
   EXPECT_EQ(atoms, (UnorderedTermSet{ less, equal }));
 }
 
-TEST_P(GetTheoryAtoms, SplitsIfThenElse)
+TEST_P(GetTheoryAtomsTest, SplitsIfThenElse)
 {
   Term f = s->make_term(Op::BVUlt, s->make_term(Op::Ite, less, x, y), z);
   UnorderedTermSet whole;
@@ -899,17 +900,17 @@ TEST_P(GetTheoryAtoms, SplitsIfThenElse)
 }
 
 INSTANTIATE_TEST_SUITE_P(,
-                         IsTheoryAtom,
+                         IsTheoryAtomTest,
                          testing::ValuesIn(solvers::available()),
                          testing::PrintToStringParamName());
 
 INSTANTIATE_TEST_SUITE_P(,
-                         GetTheoryAtoms,
+                         GetTheoryAtomsTest,
                          testing::ValuesIn(solvers::available()),
                          testing::PrintToStringParamName());
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(GetJustifyingSymbols);
-class GetJustifyingSymbols : public testing::TestWithParam<solvers::Kind>
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(GetJustifyingSymbolsTest);
+class GetJustifyingSymbolsTest : public testing::TestWithParam<solvers::Kind>
 {
  protected:
   void SetUp() override
@@ -944,40 +945,40 @@ class GetJustifyingSymbols : public testing::TestWithParam<solvers::Kind>
   Term a, b, c, x, y;
 };
 
-TEST_P(GetJustifyingSymbols, TrueDisjunctNeedsOnlyItself)
+TEST_P(GetJustifyingSymbolsTest, TrueDisjunctNeedsOnlyItself)
 {
   Term t = s->make_term(Op::Or, a, b);
   EXPECT_EQ(justify(t, { a, s->make_term(Op::Not, b) }),
             (UnorderedTermSet{ a }));
 }
 
-TEST_P(GetJustifyingSymbols, FalseConjunctNeedsOnlyItself)
+TEST_P(GetJustifyingSymbolsTest, FalseConjunctNeedsOnlyItself)
 {
   Term t = s->make_term(Op::And, a, b, c);
   EXPECT_EQ(justify(t, { a, s->make_term(Op::Not, b), c }),
             (UnorderedTermSet{ b }));
 }
 
-TEST_P(GetJustifyingSymbols, TrueConjunctionNeedsEveryConjunct)
+TEST_P(GetJustifyingSymbolsTest, TrueConjunctionNeedsEveryConjunct)
 {
   Term t = s->make_term(Op::And, a, b);
   EXPECT_EQ(justify(t, { a, b }), (UnorderedTermSet{ a, b }));
 }
 
-TEST_P(GetJustifyingSymbols, FalsePremiseNeedsOnlyItself)
+TEST_P(GetJustifyingSymbolsTest, FalsePremiseNeedsOnlyItself)
 {
   Term t = s->make_term(Op::Implies, a, b);
   EXPECT_EQ(justify(t, { s->make_term(Op::Not, a), b }),
             (UnorderedTermSet{ a }));
 }
 
-TEST_P(GetJustifyingSymbols, IfThenElseNeedsOnlyTheTakenBranch)
+TEST_P(GetJustifyingSymbolsTest, IfThenElseNeedsOnlyTheTakenBranch)
 {
   Term t = s->make_term(Op::Ite, a, x, y);
   EXPECT_EQ(justify(t, { a }), (UnorderedTermSet{ a, x }));
 }
 
-TEST_P(GetJustifyingSymbols, ZeroOperandDecidesBitVectorAnd)
+TEST_P(GetJustifyingSymbolsTest, ZeroOperandDecidesBitVectorAnd)
 {
   Term t = s->make_term(Op::BVAnd, x, y);
   Term zero = s->make_term(0, bvsort);
@@ -989,17 +990,17 @@ TEST_P(GetJustifyingSymbols, ZeroOperandDecidesBitVectorAnd)
 }
 
 INSTANTIATE_TEST_SUITE_P(,
-                         GetJustifyingSymbols,
+                         GetJustifyingSymbolsTest,
                          testing::ValuesIn(solvers::available()),
                          testing::PrintToStringParamName());
 
-TEST(InternalName, KindAndIndex)
+TEST(InternalNameTest, KindAndIndex)
 {
   EXPECT_EQ(backend::internal_name("assump", 3),
             "smt_switch_internal_assump_3");
 }
 
-TEST(InternalName, CheckRefusesPrefix)
+TEST(InternalNameTest, CheckRefusesPrefix)
 {
   EXPECT_THROW(backend::check_internal_name(backend::internal_name("term", 1)),
                IncorrectUsageException);
@@ -1009,14 +1010,14 @@ TEST(InternalName, CheckRefusesPrefix)
   EXPECT_NO_THROW(backend::check_internal_name("x_smt_switch_internal_term_1"));
 }
 
-TEST(SmtLibQuoteSymbol, SimpleSymbolStaysBare)
+TEST(SmtLibQuoteSymbolTest, SimpleSymbolStaysBare)
 {
   EXPECT_EQ(smtlib::quote_symbol("x"), "x");
   EXPECT_EQ(smtlib::quote_symbol("a1"), "a1");
   EXPECT_EQ(smtlib::quote_symbol("~!@$%^&*_-+=<>.?/"), "~!@$%^&*_-+=<>.?/");
 }
 
-TEST(SmtLibQuoteSymbol, OtherSymbolGetsBars)
+TEST(SmtLibQuoteSymbolTest, OtherSymbolGetsBars)
 {
   EXPECT_EQ(smtlib::quote_symbol(""), "||");
   EXPECT_EQ(smtlib::quote_symbol("1a"), "|1a|");
@@ -1025,7 +1026,7 @@ TEST(SmtLibQuoteSymbol, OtherSymbolGetsBars)
   EXPECT_EQ(smtlib::quote_symbol("\xc3\xa9"), "|\xc3\xa9|");
 }
 
-TEST(SmtLibQuoteSymbol, ReservedWordGetsBars)
+TEST(SmtLibQuoteSymbolTest, ReservedWordGetsBars)
 {
   EXPECT_EQ(smtlib::quote_symbol("let"), "|let|");
   EXPECT_EQ(smtlib::quote_symbol("par"), "|par|");
@@ -1038,14 +1039,14 @@ TEST(SmtLibQuoteSymbol, ReservedWordGetsBars)
   EXPECT_EQ(smtlib::quote_symbol("Let"), "Let");
 }
 
-TEST(SmtLibUnquoteSymbol, QuotedSymbolLosesBars)
+TEST(SmtLibUnquoteSymbolTest, QuotedSymbolLosesBars)
 {
   EXPECT_EQ(smtlib::unquote_symbol("|a b|"), "a b");
   EXPECT_EQ(smtlib::unquote_symbol("|x|"), "x");
   EXPECT_EQ(smtlib::unquote_symbol("||"), "");
 }
 
-TEST(SmtLibUnquoteSymbol, OtherTextStaysAsIs)
+TEST(SmtLibUnquoteSymbolTest, OtherTextStaysAsIs)
 {
   EXPECT_EQ(smtlib::unquote_symbol("x"), "x");
   EXPECT_EQ(smtlib::unquote_symbol(""), "");
@@ -1055,7 +1056,7 @@ TEST(SmtLibUnquoteSymbol, OtherTextStaysAsIs)
   EXPECT_EQ(smtlib::unquote_symbol("a|"), "a|");
 }
 
-TEST(SmtLibArithValue, IntegerStaysANumeral)
+TEST(SmtLibArithValueTest, IntegerStaysANumeral)
 {
   EXPECT_EQ(smtlib::arith_value(SortKind::INT, "5"), "5");
   EXPECT_EQ(smtlib::arith_value(SortKind::INT, "-5"), "(- 5)");
@@ -1065,14 +1066,14 @@ TEST(SmtLibArithValue, IntegerStaysANumeral)
   EXPECT_EQ(smtlib::arith_value(SortKind::INT, "-00"), "(- 0)");
 }
 
-TEST(SmtLibArithValue, RealGetsADecimalPoint)
+TEST(SmtLibArithValueTest, RealGetsADecimalPoint)
 {
   EXPECT_EQ(smtlib::arith_value(SortKind::REAL, "5"), "5.0");
   EXPECT_EQ(smtlib::arith_value(SortKind::REAL, "0.5"), "0.5");
   EXPECT_EQ(smtlib::arith_value(SortKind::REAL, "-0.5"), "(- 0.5)");
 }
 
-TEST(SmtLibArithValue, DecimalGetsDigitsAroundItsPoint)
+TEST(SmtLibArithValueTest, DecimalGetsDigitsAroundItsPoint)
 {
   EXPECT_EQ(smtlib::arith_value(SortKind::REAL, ".1"), "0.1");
   EXPECT_EQ(smtlib::arith_value(SortKind::REAL, "-.1"), "(- 0.1)");
@@ -1080,7 +1081,7 @@ TEST(SmtLibArithValue, DecimalGetsDigitsAroundItsPoint)
   EXPECT_EQ(smtlib::arith_value(SortKind::REAL, "00.50"), "0.50");
 }
 
-TEST(SmtLibArithValue, FractionIsADivision)
+TEST(SmtLibArithValueTest, FractionIsADivision)
 {
   EXPECT_EQ(smtlib::arith_value(SortKind::REAL, "1/2"), "(/ 1.0 2.0)");
   EXPECT_EQ(smtlib::arith_value(SortKind::REAL, "-1/2"), "(- (/ 1.0 2.0))");
@@ -1180,7 +1181,7 @@ INSTANTIATE_TEST_SUITE_P(
         { SolverAttribute::THEORY_INT })),
     ConfigName());
 
-TEST(SmtLibDeclareDatatypes, NoDatatypeIsRefused)
+TEST(SmtLibDeclareEmptyDatatypesTest, IsRefused)
 {
   EXPECT_THROW(smtlib::declare_datatypes({}), IncorrectUsageException);
 }
@@ -1236,7 +1237,7 @@ INSTANTIATE_TEST_SUITE_P(
         { SolverAttribute::THEORY_INT, SolverAttribute::THEORY_DATATYPE })),
     ConfigName());
 
-TEST(SmtLibBenchmark, NothingToDeclare)
+TEST(SmtLibBenchmarkTest, NothingToDeclare)
 {
   std::ostringstream out;
   smtlib::benchmark(out, "QF_LIA", {});
@@ -1441,7 +1442,7 @@ class SmtLibBenchmarkDatatypesTest : public SmtLibBenchmarkDeclarationsTest
 {
 };
 
-TEST_P(SmtLibBenchmarkDatatypesTest, DeclaresTheDatatypeWithItsConstructors)
+TEST_P(SmtLibBenchmarkDatatypesTest, DeclaresConstructors)
 {
   DatatypeDecl listdecl = s->make_datatype_decl("list");
   DatatypeConstructorDecl nildecl = s->make_datatype_constructor_decl("nil");

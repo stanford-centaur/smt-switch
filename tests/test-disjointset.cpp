@@ -51,7 +51,7 @@ bool disjoint_set_rank(const Term & t1, const Term & t2)
   return !t1->is_value();
 }
 
-TEST_P(DisjointSetTest, AddedTermsShareARepresentative)
+TEST_P(DisjointSetTest, SharedRepresentative)
 {
   Term t1, t2, t3, t4;
   DisjointSet ds(disjoint_set_rank);

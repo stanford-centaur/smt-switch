@@ -85,8 +85,8 @@ class SelfTranslationRealTest : public SolverTest
   Term x, y;
 };
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(TranslationTests);
-class TranslationTests
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(TranslationTest);
+class TranslationTest
     : public testing::Test,
       public testing::WithParamInterface<
           std::tuple<SolverConfiguration, SolverConfiguration>>
@@ -110,13 +110,13 @@ class TranslationTests
   Term a, b;
 };
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(BVTranslationTests);
-class BVTranslationTests : public TranslationTests
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(BVTranslationTest);
+class BVTranslationTest : public TranslationTest
 {
  protected:
   void SetUp() override
   {
-    TranslationTests::SetUp();
+    TranslationTest::SetUp();
     bvsort8 = s1->make_sort(SortKind::BV, 8);
 
     x = s1->make_symbol("x", bvsort8);
@@ -127,13 +127,13 @@ class BVTranslationTests : public TranslationTests
   Term x, y, z;
 };
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(BoolArrayTranslationTests);
-class BoolArrayTranslationTests : public BVTranslationTests
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(BoolArrayTranslationTest);
+class BoolArrayTranslationTest : public BVTranslationTest
 {
  protected:
   void SetUp() override
   {
-    BVTranslationTests::SetUp();
+    BVTranslationTest::SetUp();
     arrsort = s1->make_sort(SortKind::ARRAY, bvsort8, boolsort);
     arr = s1->make_symbol("arr", arrsort);
   }
@@ -141,25 +141,25 @@ class BoolArrayTranslationTests : public BVTranslationTests
   Term arr;
 };
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(StringTranslationTests);
-class StringTranslationTests : public TranslationTests
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(StringTranslationTest);
+class StringTranslationTest : public TranslationTest
 {
  protected:
   void SetUp() override
   {
-    TranslationTests::SetUp();
+    TranslationTest::SetUp();
     strsort = s1->make_sort(SortKind::STRING);
   }
   Sort strsort;
 };
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(IntTranslationTests);
-class IntTranslationTests : public TranslationTests
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(IntTranslationTest);
+class IntTranslationTest : public TranslationTest
 {
  protected:
   void SetUp() override
   {
-    TranslationTests::SetUp();
+    TranslationTest::SetUp();
     intsort = s1->make_sort(SortKind::INT);
     i = s1->make_symbol("i", intsort);
     j = s1->make_symbol("j", intsort);
@@ -169,37 +169,37 @@ class IntTranslationTests : public TranslationTests
   Term i, j, k;
 };
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(RealTranslationTests);
-class RealTranslationTests : public TranslationTests
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(RealTranslationTest);
+class RealTranslationTest : public TranslationTest
 {
  protected:
   void SetUp() override
   {
-    TranslationTests::SetUp();
+    TranslationTest::SetUp();
     realsort = s1->make_sort(SortKind::REAL);
   }
   Sort realsort;
 };
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(IntRealTranslationTests);
-class IntRealTranslationTests : public RealTranslationTests
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(IntRealTranslationTest);
+class IntRealTranslationTest : public RealTranslationTest
 {
  protected:
   void SetUp() override
   {
-    RealTranslationTests::SetUp();
+    RealTranslationTest::SetUp();
     intsort = s1->make_sort(SortKind::INT);
   }
   Sort intsort;
 };
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(DatatypeTranslationTests);
-class DatatypeTranslationTests : public TranslationTests
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(DatatypeTranslationTest);
+class DatatypeTranslationTest : public TranslationTest
 {
  protected:
   void SetUp() override
   {
-    TranslationTests::SetUp();
+    TranslationTest::SetUp();
     intsort = s1->make_sort(SortKind::INT);
     DatatypeDecl listdecl = s1->make_datatype_decl("list");
     DatatypeConstructorDecl nildecl = s1->make_datatype_constructor_decl("nil");
@@ -214,21 +214,21 @@ class DatatypeTranslationTests : public TranslationTests
   Sort intsort, listsort;
 };
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(SortConstructorTranslationTests);
-class SortConstructorTranslationTests : public TranslationTests
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(SortConstructorTranslationTest);
+class SortConstructorTranslationTest : public TranslationTest
 {
  protected:
   void SetUp() override
   {
-    TranslationTests::SetUp();
+    TranslationTest::SetUp();
     list = s1->make_sort("List", 1);
     list_bool = s1->make_sort(list, SortVec{ boolsort });
   }
   Sort list, list_bool;
 };
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(QuantifierTranslationTests);
-class QuantifierTranslationTests : public BVTranslationTests
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(QuantifierTranslationTest);
+class QuantifierTranslationTest : public BVTranslationTest
 {
 };
 
@@ -379,7 +379,7 @@ TEST_P(SelfTranslationRealTest, MalformedFractions)
                IncorrectUsageException);
 }
 
-TEST_P(TranslationTests, And)
+TEST_P(TranslationTest, And)
 {
   Term a_and_b = s1->make_term(Op::And, a, b);
   TermTranslator to_s2(s2);
@@ -394,7 +394,7 @@ TEST_P(TranslationTests, And)
 
 // A name SMT-LIB prints in bars keeps its name, and translating it back
 // finds the symbol it came from.
-TEST_P(TranslationTests, QuotedSymbolName)
+TEST_P(TranslationTest, QuotedSymbolName)
 {
   Term spaced = s1->make_symbol("a b", boolsort);
   TermTranslator to_s2(s2);
@@ -407,7 +407,7 @@ TEST_P(TranslationTests, QuotedSymbolName)
 
 // So does a symbol made after a push. By default, Boolector's API prefixes its
 // name, but smt-switch's Boolector backend names the symbol directly.
-TEST_P(TranslationTests, SymbolMadeAfterPush)
+TEST_P(TranslationTest, SymbolMadeAfterPush)
 {
   s1->set_opt("incremental", "true");
   s1->push();
@@ -420,7 +420,7 @@ TEST_P(TranslationTests, SymbolMadeAfterPush)
   EXPECT_EQ(to_s1.transfer_term(c_2), c);
 }
 
-TEST_P(TranslationTests, Equal)
+TEST_P(TranslationTest, Equal)
 {
   Term a_equal_b = s1->make_term(Op::Equal, a, b);
   TermTranslator to_s2(s2);
@@ -442,7 +442,7 @@ TEST_P(TranslationTests, Equal)
   ASSERT_TRUE(r.is_unsat());
 }
 
-TEST_P(BVTranslationTests, NaryApplications)
+TEST_P(BVTranslationTest, NaryApplications)
 {
   // a source solver may keep these as applications to three arguments, of
   // which a target solver may only take two at a time
@@ -466,7 +466,7 @@ TEST_P(BVTranslationTests, NaryApplications)
   ASSERT_TRUE(s1->check_sat().is_unsat());
 }
 
-TEST_P(IntTranslationTests, Divisible)
+TEST_P(IntTranslationTest, Divisible)
 {
   // MathSAT keeps the constant apart, as the congruence i = 2 mod 3
   Term divisible =
@@ -480,7 +480,7 @@ TEST_P(IntTranslationTests, Divisible)
   ASSERT_TRUE(s1->check_sat().is_unsat());
 }
 
-TEST_P(IntTranslationTests, NaryApplications)
+TEST_P(IntTranslationTest, NaryApplications)
 {
   // a source solver may keep these as applications to three arguments, as
   // Yices2 keeps a sum
@@ -503,7 +503,7 @@ TEST_P(IntTranslationTests, NaryApplications)
   ASSERT_TRUE(s1->check_sat().is_unsat());
 }
 
-TEST_P(BVTranslationTests, Ite)
+TEST_P(BVTranslationTest, Ite)
 {
   Term a_ite_x_y = s1->make_term(Op::Ite, a, x, y);
 
@@ -516,7 +516,7 @@ TEST_P(BVTranslationTests, Ite)
       round_trip_matches(std::get<1>(GetParam()), s1, a_ite_x_y_1, a_ite_x_y));
 }
 
-TEST_P(BVTranslationTests, Concat)
+TEST_P(BVTranslationTest, Concat)
 {
   Sort bvsort1 = s1->make_sort(SortKind::BV, 1);
   Term x_lt_y = s1->make_term(Op::BVUlt, x, y);
@@ -534,7 +534,7 @@ TEST_P(BVTranslationTests, Concat)
       std::get<1>(GetParam()), s1, concat_term_1, concat_term));
 }
 
-TEST_P(BVTranslationTests, Extract)
+TEST_P(BVTranslationTest, Extract)
 {
   Sort bvsort1 = s1->make_sort(SortKind::BV, 1);
   Term bv_a = s1->make_term(
@@ -558,7 +558,7 @@ TEST_P(BVTranslationTests, Extract)
   ASSERT_TRUE(r.is_unsat());
 }
 
-TEST_P(TranslationTests, UninterpretedSort)
+TEST_P(TranslationTest, UninterpretedSort)
 {
   Sort uninterp_sort;
   try
@@ -590,7 +590,7 @@ TEST_P(TranslationTests, UninterpretedSort)
   EXPECT_TRUE(round_trip_matches(std::get<1>(GetParam()), s1, fv_1, fv));
 }
 
-TEST_P(TranslationTests, ApplicationOfFewerArguments)
+TEST_P(TranslationTest, ApplicationOfFewerArguments)
 {
   Sort u1, u2;
   try
@@ -614,14 +614,14 @@ TEST_P(TranslationTests, ApplicationOfFewerArguments)
                IncorrectUsageException);
 }
 
-TEST_P(IntTranslationTests, SymbolOfAnotherSort)
+TEST_P(IntTranslationTest, SymbolOfAnotherSort)
 {
   s2->make_symbol("a", s2->make_sort(SortKind::INT));
   TermTranslator to_s2(s2);
   EXPECT_THROW(to_s2.transfer_term(a), IncorrectUsageException);
 }
 
-TEST_P(BoolArrayTranslationTests, Arrays)
+TEST_P(BoolArrayTranslationTest, Arrays)
 {
   Term f = s1->make_term(false);
   Term t = s1->make_term(true);
@@ -656,7 +656,7 @@ TEST_P(BoolArrayTranslationTests, Arrays)
   EXPECT_TRUE(s2->check_sat().is_unsat());
 }
 
-TEST_P(BoolArrayTranslationTests, StoreChainValue)
+TEST_P(BoolArrayTranslationTest, StoreChainValue)
 {
   Term t = s1->make_term(true);
   Term stores = s1->make_term(Op::Store,
@@ -688,7 +688,7 @@ TEST_P(BoolArrayTranslationTests, StoreChainValue)
   EXPECT_TRUE(s2->check_sat().is_unsat());
 }
 
-TEST_P(RealTranslationTests, IteOverIntegerValuedReal)
+TEST_P(RealTranslationTest, IteOverIntegerValuedReal)
 {
   // MathSAT and Yices2 make 0.0, 1.0 and an Ite over them Ints, and 1/10 a
   // Real, so these Ites have one branch of each
@@ -723,7 +723,7 @@ TEST_P(RealTranslationTests, IteOverIntegerValuedReal)
   EXPECT_TRUE(s2->check_sat().is_unsat());
 }
 
-TEST_P(RealTranslationTests, EqualOverIntegerValuedReal)
+TEST_P(RealTranslationTest, EqualOverIntegerValuedReal)
 {
   // MathSAT and Yices2 make 1.0 an Int, so this = and this distinct over
   // Reals have an Int side
@@ -735,7 +735,7 @@ TEST_P(RealTranslationTests, EqualOverIntegerValuedReal)
   EXPECT_TRUE(s2->check_sat().is_unsat());
 }
 
-TEST_P(IntRealTranslationTests, Conversions)
+TEST_P(IntRealTranslationTest, Conversions)
 {
   // x is i + 1/2, so i is the integer part of x
   Term i = s1->make_symbol("i", intsort);
@@ -755,7 +755,7 @@ TEST_P(IntRealTranslationTests, Conversions)
   EXPECT_TRUE(s2->check_sat().is_unsat());
 }
 
-TEST_P(StringTranslationTests, Strings)
+TEST_P(StringTranslationTest, Strings)
 {
   Term t = s1->make_term("\\u{a}-\"foo\"", true, strsort);
   Term nt = s1->make_term("", false, strsort);
@@ -774,7 +774,7 @@ TEST_P(StringTranslationTests, Strings)
   EXPECT_EQ(nt, nt1);
 }
 
-TEST_P(DatatypeTranslationTests, DatatypeSort)
+TEST_P(DatatypeTranslationTest, DatatypeSort)
 {
   TermTranslator to_s2(s2);
   Sort list2 = to_s2.transfer_sort(listsort);
@@ -805,7 +805,7 @@ TEST_P(DatatypeTranslationTests, DatatypeSort)
   EXPECT_TRUE(s2->check_sat().is_sat());
 }
 
-TEST_P(DatatypeTranslationTests, NestedDatatype)
+TEST_P(DatatypeTranslationTest, NestedDatatype)
 {
   // a datatype with a selector of another datatype brings that one along
   DatatypeDecl pairdecl = s1->make_datatype_decl("pair");
@@ -825,7 +825,7 @@ TEST_P(DatatypeTranslationTests, NestedDatatype)
   EXPECT_EQ(to_s2.transfer_sort(listsort), list2);
 }
 
-TEST_P(DatatypeTranslationTests, DatatypeTerms)
+TEST_P(DatatypeTranslationTest, DatatypeTerms)
 {
   Term nilc = s1->get_constructor(listsort, "nil");
   Term cons = s1->get_constructor(listsort, "cons");
@@ -861,7 +861,7 @@ TEST_P(DatatypeTranslationTests, DatatypeTerms)
   EXPECT_TRUE(s2->check_sat().is_unsat());
 }
 
-TEST_P(DatatypeTranslationTests, DatatypeValues)
+TEST_P(DatatypeTranslationTest, DatatypeValues)
 {
   Term nil = s1->make_term(Op::Apply_Constructor,
                            s1->get_constructor(listsort, "nil"));
@@ -883,7 +883,7 @@ TEST_P(DatatypeTranslationTests, DatatypeValues)
                           nil2));
 }
 
-TEST_P(DatatypeTranslationTests, QuotedComponentNames)
+TEST_P(DatatypeTranslationTest, QuotedComponentNames)
 {
   // names that SMT-LIB quotes
   DatatypeDecl boxdecl = s1->make_datatype_decl("box");
@@ -904,7 +904,7 @@ TEST_P(DatatypeTranslationTests, QuotedComponentNames)
             s2->get_tester(box2, "full box"));
 }
 
-TEST_P(SortConstructorTranslationTests, SortConstructor)
+TEST_P(SortConstructorTranslationTest, SortConstructor)
 {
   TermTranslator to_s2(s2);
   Sort list2 = to_s2.transfer_sort(list);
@@ -913,7 +913,7 @@ TEST_P(SortConstructorTranslationTests, SortConstructor)
   EXPECT_EQ(list2->get_arity(), 1);
 }
 
-TEST_P(SortConstructorTranslationTests, AppliedSorts)
+TEST_P(SortConstructorTranslationTest, AppliedSorts)
 {
   // (List (List Bool)) nests one application of the constructor in another
   Sort list_list_bool = s1->make_sort(list, SortVec{ list_bool });
@@ -941,7 +941,7 @@ TEST_P(SortConstructorTranslationTests, AppliedSorts)
   EXPECT_TRUE(s2->check_sat().is_sat());
 }
 
-TEST_P(SortConstructorTranslationTests, ArityClash)
+TEST_P(SortConstructorTranslationTest, ArityClash)
 {
   // a nullary sort with a constructor's name cannot share its declaration
   Sort list0 = s1->make_sort("List", 0);
@@ -950,7 +950,7 @@ TEST_P(SortConstructorTranslationTests, ArityClash)
   EXPECT_THROW(to_s2.transfer_sort(list0), IncorrectUsageException);
 }
 
-TEST_P(QuantifierTranslationTests, Forall)
+TEST_P(QuantifierTranslationTest, Forall)
 {
   // x is the largest value only if every i is at most x
   Term i = s1->make_param("i", bvsort8);
@@ -964,7 +964,7 @@ TEST_P(QuantifierTranslationTests, Forall)
   EXPECT_TRUE(s2->check_sat().is_unsat());
 }
 
-TEST_P(QuantifierTranslationTests, ParamName)
+TEST_P(QuantifierTranslationTest, ParamName)
 {
   // SMT-LIB quotes this name, but the copy is named as the param was
   Term i = s1->make_param("i j", bvsort8);
@@ -998,7 +998,7 @@ INSTANTIATE_TEST_SUITE_P(,
 
 INSTANTIATE_TEST_SUITE_P(
     ,
-    TranslationTests,
+    TranslationTest,
     testing::Combine(testing::ValuesIn(filter_solver_configurations(
                          { SolverAttribute::TERMITER })),
                      testing::ValuesIn(filter_solver_configurations(
@@ -1007,7 +1007,7 @@ INSTANTIATE_TEST_SUITE_P(
 
 INSTANTIATE_TEST_SUITE_P(
     ,
-    BVTranslationTests,
+    BVTranslationTest,
     testing::Combine(
         testing::ValuesIn(filter_solver_configurations(
             { SolverAttribute::TERMITER, SolverAttribute::THEORY_BV })),
@@ -1017,7 +1017,7 @@ INSTANTIATE_TEST_SUITE_P(
 
 INSTANTIATE_TEST_SUITE_P(
     ,
-    BoolArrayTranslationTests,
+    BoolArrayTranslationTest,
     testing::Combine(testing::ValuesIn(filter_solver_configurations(
                          { SolverAttribute::TERMITER,
                            SolverAttribute::CONSTARR,
@@ -1030,7 +1030,7 @@ INSTANTIATE_TEST_SUITE_P(
 
 INSTANTIATE_TEST_SUITE_P(
     ,
-    IntTranslationTests,
+    IntTranslationTest,
     testing::Combine(
         testing::ValuesIn(filter_solver_configurations(
             { SolverAttribute::TERMITER, SolverAttribute::THEORY_INT })),
@@ -1040,7 +1040,7 @@ INSTANTIATE_TEST_SUITE_P(
 
 INSTANTIATE_TEST_SUITE_P(
     ,
-    RealTranslationTests,
+    RealTranslationTest,
     testing::Combine(
         testing::ValuesIn(filter_solver_configurations(
             { SolverAttribute::TERMITER, SolverAttribute::THEORY_REAL })),
@@ -1050,7 +1050,7 @@ INSTANTIATE_TEST_SUITE_P(
 
 INSTANTIATE_TEST_SUITE_P(
     ,
-    IntRealTranslationTests,
+    IntRealTranslationTest,
     testing::Combine(testing::ValuesIn(filter_solver_configurations(
                          { SolverAttribute::TERMITER,
                            SolverAttribute::THEORY_INT,
@@ -1063,7 +1063,7 @@ INSTANTIATE_TEST_SUITE_P(
 
 INSTANTIATE_TEST_SUITE_P(
     ,
-    StringTranslationTests,
+    StringTranslationTest,
     testing::Combine(
         testing::ValuesIn(filter_solver_configurations(
             { SolverAttribute::TERMITER, SolverAttribute::THEORY_STR })),
@@ -1073,7 +1073,7 @@ INSTANTIATE_TEST_SUITE_P(
 
 INSTANTIATE_TEST_SUITE_P(
     ,
-    DatatypeTranslationTests,
+    DatatypeTranslationTest,
     testing::Combine(
         testing::ValuesIn(filter_solver_configurations(
             { SolverAttribute::TERMITER, SolverAttribute::THEORY_DATATYPE })),
@@ -1083,7 +1083,7 @@ INSTANTIATE_TEST_SUITE_P(
 
 INSTANTIATE_TEST_SUITE_P(
     ,
-    SortConstructorTranslationTests,
+    SortConstructorTranslationTest,
     testing::Combine(testing::ValuesIn(filter_solver_configurations(
                          { SolverAttribute::TERMITER,
                            SolverAttribute::PARAM_UNINTERP_SORT })),
@@ -1094,7 +1094,7 @@ INSTANTIATE_TEST_SUITE_P(
 
 INSTANTIATE_TEST_SUITE_P(
     ,
-    QuantifierTranslationTests,
+    QuantifierTranslationTest,
     testing::Combine(testing::ValuesIn(filter_solver_configurations(
                          { SolverAttribute::TERMITER,
                            SolverAttribute::THEORY_BV,

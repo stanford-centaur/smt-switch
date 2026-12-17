@@ -50,7 +50,7 @@ class ConstArrTermIterTest : public TermIterTest
 {
 };
 
-TEST_P(TermIterTest, EqualsItselfAndItsCopy)
+TEST_P(TermIterTest, EqualsCopy)
 {
   Term x = s->make_symbol("x", bvsort);
   Term f = s->make_symbol("f", funsort);
@@ -91,7 +91,7 @@ TEST_P(TermIterTest, NestedApplication)
   EXPECT_EQ((*(*it)->begin())->get_sort()->get_kind(), SortKind::FUNCTION);
 }
 
-TEST_P(ConstArrTermIterTest, IsALeafOfTheArraySort)
+TEST_P(ConstArrTermIterTest, IsLeaf)
 {
   Term zero = s->make_term(0, bvsort);
   Term constarr = s->make_term(zero, arrsort);
@@ -193,7 +193,7 @@ TEST_P(TermIterTest, CopyDefaultConstructedIter)
   EXPECT_EQ(it, empty);
 }
 
-TEST(NullTermIter, CannotBeDereferencedOrIncremented)
+TEST(NullTermIterTest, CannotBeDereferencedOrIncremented)
 {
   TermIter it;
   EXPECT_THROW(*it, IncorrectUsageException);

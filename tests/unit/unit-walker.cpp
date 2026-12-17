@@ -442,7 +442,7 @@ TEST_P(WalkerTest, PathDecomp)
   }
 }
 
-TEST_P(WalkerTest, Paths1)
+TEST_P(WalkerTest, PathsRepeated)
 {
   // testing traversal using TreeWalker for formula with repeated values
 
@@ -538,7 +538,7 @@ TEST_P(WalkerTest, Paths1)
   }
 }
 
-TEST_P(WalkerTest, SimplePaths1)
+TEST_P(WalkerTest, PathsSymbol)
 {
   // test traversal using TreeWalker of a single node
   SolverConfiguration sc = GetParam();
@@ -567,7 +567,7 @@ TEST_P(WalkerTest, SimplePaths1)
   }
 }
 
-TEST_P(WalkerTest, SimplePaths2)
+TEST_P(WalkerTest, PathsValue)
 {
   // test traversal using TreeWalker of a single node
 
@@ -597,7 +597,7 @@ TEST_P(WalkerTest, SimplePaths2)
   }
 }
 
-TEST_P(WalkerTest, Paths3)
+TEST_P(WalkerTest, PathsIte)
 {
   // test traversal using TreeWalker of formula containing ITE
 
@@ -675,7 +675,7 @@ TEST_P(WalkerTest, Paths3)
   }
 }
 
-TEST_P(WalkerTest, PathsUF1)
+TEST_P(WalkerTest, PathsUf)
 {
   // test traversal using TreeWalker of formula with Uninterpreted Functions
 
@@ -747,7 +747,7 @@ TEST_P(WalkerTest, PathsUF1)
   }
 }
 
-TEST_P(WalkerTest, PathsUF2)
+TEST_P(WalkerTest, PathsBinaryUf)
 {
   // test traversal using TreeWalker of formula with Uninterpreted Functions
   // that can more than one argument

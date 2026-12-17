@@ -63,7 +63,7 @@ class SortArithTest : public SortTest
   Sort intsort, realsort;
 };
 
-TEST_P(SortTest, SameSortDiffObj)
+TEST_P(SortTest, EqualAcrossCalls)
 {
   Sort boolsort_2 = s->make_sort(SortKind::BOOL);
   EXPECT_EQ(boolsort->hash(), boolsort_2->hash());
@@ -87,7 +87,7 @@ TEST_P(SortTest, SameSortDiffObj)
   EXPECT_NE(funsort, bvsort);
 }
 
-TEST_P(SortTest, InUnorderedSet)
+TEST_P(SortTest, InSet)
 {
   UnorderedSortSet sset{ s->make_sort(SortKind::BV, 1),
                          s->make_sort(SortKind::BV, 4),
@@ -101,16 +101,16 @@ TEST_P(SortTest, InUnorderedSet)
   EXPECT_EQ(sset.size(), aliased ? 3 : 4);
 }
 
-TEST(NullSort, EqualsNullSort)
+TEST(NullSortTest, EqualsNullSort)
 {
   Sort s1, s2;
   EXPECT_EQ(s1, s2);
   EXPECT_FALSE(s1 != s2);
 }
 
-TEST(NullSort, HashesToZero) { EXPECT_EQ(std::hash<Sort>{}(Sort()), 0u); }
+TEST(NullSortTest, HashesToZero) { EXPECT_EQ(std::hash<Sort>{}(Sort()), 0u); }
 
-TEST(NullSort, PrintsNull)
+TEST(NullSortTest, PrintsNull)
 {
   std::ostringstream out;
   out << Sort();
@@ -208,7 +208,7 @@ TEST_P(SortTest, FunctionSortArrayDomain)
   EXPECT_EQ(domain->get_elemsort(), bvsort);
 }
 
-TEST_P(SortTest, WidthIndexAndElementSorts)
+TEST_P(SortTest, ComponentSorts)
 {
   EXPECT_EQ(bvsort->get_width(), 4);
   EXPECT_EQ(arrsort->get_indexsort(), bvsort);
@@ -311,7 +311,7 @@ TEST_P(SortTest, AccessorsOnlyForTheirKinds)
   }
 }
 
-TEST_P(SortArithTest, SameSortDiffObj)
+TEST_P(SortArithTest, EqualAcrossCalls)
 {
   Sort intsort_2 = s->make_sort(SortKind::INT);
   EXPECT_EQ(intsort->hash(), intsort_2->hash());

@@ -148,7 +148,7 @@ TEST_P(QuantifierIterTest, ParamAsChild)
   EXPECT_FALSE(children[1]->is_param());
 }
 
-TEST_P(QuantifierIterTest, ExistsOverApplication)
+TEST_P(QuantifierIterTest, ExistsOverUf)
 {
   Term b = s->make_param("b", boolsort);
   Term x = s->make_param("x", bvsort);

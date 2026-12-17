@@ -24,9 +24,9 @@ namespace smt::tests {
 
 namespace {
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(UnitTestsHashTable);
-class UnitTestsHashTable : public testing::Test,
-                           public testing::WithParamInterface<solvers::Kind>
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(TermHashTableTest);
+class TermHashTableTest : public testing::Test,
+                          public testing::WithParamInterface<solvers::Kind>
 {
  protected:
   void SetUp() override
@@ -47,7 +47,7 @@ class UnitTestsHashTable : public testing::Test,
   TermHashTable table;
 };
 
-TEST_P(UnitTestsHashTable, HashTable)
+TEST_P(TermHashTableTest, SharesTerm)
 {
   Term x = s->make_symbol("x", bvsort);
   Term one = s->make_term(1, bvsort);
@@ -74,9 +74,10 @@ TEST_P(UnitTestsHashTable, HashTable)
 // similarly to logging solvers, generic solvers
 // increase the usage count and so we ignore
 // them in this test
-INSTANTIATE_TEST_SUITE_P(ParametrizedUnitHashTable,
-                         UnitTestsHashTable,
-                         testing::ValuesIn(solvers::available()));
+INSTANTIATE_TEST_SUITE_P(,
+                         TermHashTableTest,
+                         testing::ValuesIn(solvers::available()),
+                         testing::PrintToStringParamName());
 
 }  // namespace
 

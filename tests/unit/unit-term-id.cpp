@@ -44,7 +44,7 @@ class TermIdTest : public SolverTest
   Term a, b, x, y, one;
 };
 
-TEST_P(TermIdTest, IdsFollowTermEquality)
+TEST_P(TermIdTest, FollowsEquality)
 {
   EXPECT_EQ(a->get_id(), a->get_id());
   EXPECT_EQ(x->get_id(), x->get_id());

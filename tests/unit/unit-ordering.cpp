@@ -23,9 +23,9 @@ namespace smt::tests {
 
 namespace {
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(SortOrder);
-class SortOrder : public testing::Test,
-                  public testing::WithParamInterface<SolverConfiguration>
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(SortOrderTest);
+class SortOrderTest : public testing::Test,
+                      public testing::WithParamInterface<SolverConfiguration>
 {
  protected:
   void SetUp() override { s = create_solver(GetParam()); }
@@ -50,12 +50,12 @@ class SortOrder : public testing::Test,
   SmtSolver s;
 };
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(DatatypeOrder);
-class DatatypeOrder : public SortOrder
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(DatatypeOrderTest);
+class DatatypeOrderTest : public SortOrderTest
 {
 };
 
-TEST_P(SortOrder, AgreesWithEquality)
+TEST_P(SortOrderTest, AgreesWithEquality)
 {
   Sort boolsort = s->make_sort(SortKind::BOOL);
   Sort bvsort = s->make_sort(SortKind::BV, 4);
@@ -72,7 +72,7 @@ TEST_P(SortOrder, AgreesWithEquality)
   EXPECT_EQ(ordered.size(), 2u);
 }
 
-TEST_P(DatatypeOrder, AgreesWithEquality)
+TEST_P(DatatypeOrderTest, AgreesWithEquality)
 {
   Sort intsort = s->make_sort(SortKind::INT);
   DatatypeConstructorDecl nothing =
@@ -105,14 +105,14 @@ TEST_P(DatatypeOrder, AgreesWithEquality)
 }
 
 INSTANTIATE_TEST_SUITE_P(
-    UnitOrdering,
-    SortOrder,
+    ,
+    SortOrderTest,
     testing::ValuesIn(available_solver_configurations_with_generic()),
     ConfigName());
 
 INSTANTIATE_TEST_SUITE_P(
-    UnitOrdering,
-    DatatypeOrder,
+    ,
+    DatatypeOrderTest,
     testing::ValuesIn(filter_solver_configurations_with_generic(
         { SolverAttribute::THEORY_DATATYPE })),
     ConfigName());

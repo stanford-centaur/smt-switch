@@ -28,8 +28,8 @@ namespace smt::tests {
 
 namespace {
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(UnsatCoreReducerTests);
-class UnsatCoreReducerTests
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(UnsatCoreReducerTest);
+class UnsatCoreReducerTest
     : public testing::Test,
       public testing::WithParamInterface<SolverConfiguration>
 {
@@ -48,7 +48,7 @@ class UnsatCoreReducerTests
   SmtSolver r;
 };
 
-TEST_P(UnsatCoreReducerTests, UnsatCoreReducer)
+TEST_P(UnsatCoreReducerTest, Reduce)
 {
   UnsatCoreReducer uscr(r);
 
@@ -64,7 +64,7 @@ TEST_P(UnsatCoreReducerTests, UnsatCoreReducer)
   EXPECT_TRUE(rem[0] != red[0]);
 }
 
-TEST_P(UnsatCoreReducerTests, UnsatCoreReducerSingle)
+TEST_P(UnsatCoreReducerTest, Single)
 {
   UnsatCoreReducer uscr(r, /* iter_limit */ 1U);
 
@@ -97,7 +97,7 @@ TEST_P(UnsatCoreReducerTests, UnsatCoreReducerSingle)
   EXPECT_TRUE(rafter.is_unsat());
 }
 
-TEST_P(UnsatCoreReducerTests, UnsatCoreReducerLinear)
+TEST_P(UnsatCoreReducerTest, Linear)
 {
   UnsatCoreReducer uscr(r);
 
@@ -113,7 +113,7 @@ TEST_P(UnsatCoreReducerTests, UnsatCoreReducerLinear)
   EXPECT_NE(rem[0], red[0]);
 }
 
-TEST_P(UnsatCoreReducerTests, LinearRefusesRepeatedAssumption)
+TEST_P(UnsatCoreReducerTest, LinearRefusesRepeatedAssumption)
 {
   UnsatCoreReducer uscr(r);
 
@@ -137,7 +137,7 @@ class UnknownAssumingSolver : public LoggingSolver
   }
 };
 
-TEST_P(UnsatCoreReducerTests, ReducersRefuseUnknown)
+TEST_P(UnsatCoreReducerTest, ReducersRefuseUnknown)
 {
   SolverConfiguration sc(GetParam().solver_kind, false);
   UnsatCoreReducer uscr(
@@ -157,11 +157,12 @@ TEST_P(UnsatCoreReducerTests, ReducersRefuseUnknown)
 // The unsat cores reducer module requires the
 // underlying solver to support both unsat cores
 // and term translation.
-INSTANTIATE_TEST_SUITE_P(ParameterizedSolverUnsatCoreReducerTests,
-                         UnsatCoreReducerTests,
+INSTANTIATE_TEST_SUITE_P(,
+                         UnsatCoreReducerTest,
                          testing::ValuesIn(filter_solver_configurations(
                              { SolverAttribute::UNSAT_CORE,
-                               SolverAttribute::FULL_TRANSFER })));
+                               SolverAttribute::FULL_TRANSFER })),
+                         ConfigName());
 
 }  // namespace
 

@@ -32,10 +32,10 @@ namespace smt::tests {
 
 namespace {
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(UnitOpKindTests);
-class UnitOpKindTests : public testing::Test,
-                        // passing the operator kind as a std::size_t
-                        public testing::WithParamInterface<std::size_t>
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(OpKindTest);
+class OpKindTest : public testing::Test,
+                   // passing the operator kind as a std::size_t
+                   public testing::WithParamInterface<std::size_t>
 {
  protected:
   /** The Op of the kind under test, with as many indices as it takes */
@@ -75,9 +75,9 @@ class OpTest : public SolverTest
   Sort boolsort, bvsort, funsort;
 };
 
-TEST_P(UnitOpKindTests, HasAnArity) { ASSERT_NO_THROW(make_op().arity()); }
+TEST_P(OpKindTest, HasAnArity) { ASSERT_NO_THROW(make_op().arity()); }
 
-TEST_P(UnitOpKindTests, NaryArity)
+TEST_P(OpKindTest, NaryArity)
 {
   const Op op = make_op();
   int attributes = op.is_left_assoc() + op.is_right_assoc() + op.is_chainable()
@@ -92,15 +92,15 @@ TEST_P(UnitOpKindTests, NaryArity)
   }
 }
 
-TEST_P(UnitOpKindTests, ToString)
+TEST_P(OpKindTest, ToString)
 {
   Op::Kind kind = static_cast<Op::Kind>(GetParam());
   ASSERT_NO_THROW(smt::to_string(kind));
 }
 
-TEST_P(UnitOpKindTests, HasATheory) { ASSERT_NO_THROW(make_op().theory()); }
+TEST_P(OpKindTest, HasATheory) { ASSERT_NO_THROW(make_op().theory()); }
 
-TEST_P(UnitOpKindTests, TakesZeroOneOrTwoIndices)
+TEST_P(OpKindTest, OneIndexCount)
 {
   const Op::Kind kind = static_cast<Op::Kind>(GetParam());
   int accepted = 0;
@@ -169,7 +169,7 @@ TEST_P(OpTest, IndexedOps)
 // Not parameterized: neither case involves a solver. The narrowing itself is
 // only reached by the backends whose API takes 32-bit indices, so testing it
 // through make_term would exercise nothing on mathsat or bitwuzla.
-TEST(UnitOpIndexTests, IndicesFollowTheConstructor)
+TEST(OpIndexTest, IndicesFollowTheConstructor)
 {
   EXPECT_TRUE(Op().indices.empty());
   EXPECT_TRUE(Op(Op::BVAdd).indices.empty());
@@ -185,7 +185,7 @@ TEST(UnitOpIndexTests, IndicesFollowTheConstructor)
   EXPECT_EQ(extract.indices[1], 0);
 }
 
-TEST(UnitOpIndexTests, IndexCountMustMatchTheOperator)
+TEST(OpIndexTest, CountMatchesOp)
 {
   EXPECT_THROW(Op{ Op::Extract }, IncorrectUsageException);
   EXPECT_THROW((Op{ Op::Extract, 3 }), IncorrectUsageException);
@@ -193,7 +193,7 @@ TEST(UnitOpIndexTests, IndexCountMustMatchTheOperator)
   EXPECT_THROW((Op{ Op::BVAdd, 1 }), IncorrectUsageException);
 }
 
-TEST(UnitOpIndexTests, NarrowIndexRejectsTooLarge)
+TEST(OpIndexTest, NarrowIndexRejectsTooLarge)
 {
   constexpr std::uint64_t max32 = std::numeric_limits<std::uint32_t>::max();
   Op op = Op(Op::Extract, 2, 0);
@@ -203,7 +203,7 @@ TEST(UnitOpIndexTests, NarrowIndexRejectsTooLarge)
   ASSERT_THROW(backend::narrow_index(op, max32 + 1), IncorrectUsageException);
 }
 
-TEST(Narrow, UnsignedToNarrowerUnsigned)
+TEST(NarrowTest, UnsignedToNarrowerUnsigned)
 {
   constexpr std::uint64_t max = std::numeric_limits<std::uint32_t>::max();
   EXPECT_EQ(backend::narrow<std::uint32_t>(max, "a value"), max);
@@ -211,7 +211,7 @@ TEST(Narrow, UnsignedToNarrowerUnsigned)
                IncorrectUsageException);
 }
 
-TEST(Narrow, UnsignedToSigned)
+TEST(NarrowTest, UnsignedToSigned)
 {
   constexpr std::uint64_t max = std::numeric_limits<std::int32_t>::max();
   EXPECT_EQ(backend::narrow<std::int32_t>(max, "a value"), max);
@@ -219,7 +219,7 @@ TEST(Narrow, UnsignedToSigned)
                IncorrectUsageException);
 }
 
-TEST(Narrow, SignedToNarrowerSigned)
+TEST(NarrowTest, SignedToNarrowerSigned)
 {
   constexpr std::int64_t min = std::numeric_limits<std::int32_t>::min();
   constexpr std::int64_t max = std::numeric_limits<std::int32_t>::max();
@@ -231,7 +231,7 @@ TEST(Narrow, SignedToNarrowerSigned)
                IncorrectUsageException);
 }
 
-TEST(Narrow, SignedToUnsigned)
+TEST(NarrowTest, SignedToUnsigned)
 {
   constexpr std::int64_t max = std::numeric_limits<std::uint32_t>::max();
   EXPECT_EQ(backend::narrow<std::uint32_t>(std::int64_t{ 0 }, "a value"), 0u);
@@ -242,7 +242,7 @@ TEST(Narrow, SignedToUnsigned)
                IncorrectUsageException);
 }
 
-TEST(Narrow, WiderTypeKeepsEveryValue)
+TEST(NarrowTest, WiderTypeKeepsEveryValue)
 {
   constexpr std::uint32_t umax = std::numeric_limits<std::uint32_t>::max();
   constexpr std::int32_t smin = std::numeric_limits<std::int32_t>::min();
@@ -251,12 +251,12 @@ TEST(Narrow, WiderTypeKeepsEveryValue)
   EXPECT_EQ(backend::narrow<std::int64_t>(umax, "a value"), umax);
 }
 
-TEST(UnitOpKindInfoTests, NullHasNoArity)
+TEST(OpKindInfoTest, NullHasNoArity)
 {
   EXPECT_THROW(Op().arity(), IncorrectUsageException);
 }
 
-TEST(UnitOpKindInfoTests, IsApply)
+TEST(OpKindInfoTest, IsApply)
 {
   EXPECT_TRUE(Op(Op::Apply).is_apply());
   EXPECT_TRUE(Op(Op::Apply_Constructor).is_apply());
@@ -267,7 +267,7 @@ TEST(UnitOpKindInfoTests, IsApply)
   EXPECT_FALSE(Op().is_apply());
 }
 
-TEST(UnitOpKindInfoTests, Theory)
+TEST(OpKindInfoTest, Theory)
 {
   EXPECT_EQ(Op(Op::And).theory(), Op::Theory::CORE);
   EXPECT_EQ(Op(Op::Plus).theory(), Op::Theory::ARITH);
@@ -324,7 +324,7 @@ TEST_P(OpTest, MultiArgFun)
 }
 
 INSTANTIATE_TEST_SUITE_P(,
-                         UnitOpKindTests,
+                         OpKindTest,
                          testing::Range(std::size_t{ 1 }, Op::num_kinds));
 
 INSTANTIATE_TEST_SUITE_P(
