@@ -101,7 +101,7 @@ TEST_P(UnitArrayTests, ValueHoldsTheAssertedEntries)
   Term t = value;
   while (t->get_op() == Op(Op::Store))
   {
-    TermVec children(t->begin(), t->end());
+    const TermVec children = t->get_children();
     entries.emplace(children[1], children[2]);
     t = children[0];
   }

@@ -57,7 +57,7 @@ class TheoryAtomsVisitor : public TermVisitor<UnorderedTermSet>
         if (c->get_op() == Op::Ite)
         {
           has_ite = true;
-          TermVec ite(c->begin(), c->end());
+          const TermVec ite = c->get_children();
           visit(ite[0], out);
           choices.push_back({ ite[1], ite[2] });
         }
@@ -123,7 +123,7 @@ class JustificationVisitor : public TermVisitor<UnorderedTermSet>
       }
       return VisitResult::Skip;
     }
-    TermVec children(term->begin(), term->end());
+    const TermVec children = term->get_children();
     if (op == Op::Ite)
     {
       visit(children[0], out);

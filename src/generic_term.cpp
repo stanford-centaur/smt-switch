@@ -110,11 +110,6 @@ bool GenericTerm::compute_ground()
 
 Op GenericTerm::get_op() const { return op; }
 
-TermVec GenericTerm::get_children() const
-{
-  return children ? TermVec(children->begin(), children->end()) : TermVec{};
-}
-
 Sort GenericTerm::get_sort() const { return sort; }
 
 std::size_t GenericTerm::get_id() const { return hash(); }

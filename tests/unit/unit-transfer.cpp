@@ -62,10 +62,7 @@ TEST_P(UnitTransferTests, SimpleUFTransfer)
   Term a2 = tr.transfer_term(a);
   Term fa_2 = tr.transfer_term(fa);
 
-  TermVec children(fa_2->begin(), fa_2->end());
-  ASSERT_EQ(children.size(), 2);
-  EXPECT_EQ(f2, children[0]);
-  EXPECT_EQ(a2, children[1]);
+  EXPECT_EQ(fa_2->get_children(), (TermVec{ f2, a2 }));
 }
 
 TEST_P(UnitTransferTests, MonotonicUF)

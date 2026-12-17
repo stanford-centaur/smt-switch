@@ -46,7 +46,7 @@ class OpRoundTripTests : public testing::Test,
   {
     Op op = t->get_op();
     ASSERT_FALSE(op.is_null()) << t;
-    TermVec children(t->begin(), t->end());
+    const TermVec children = t->get_children();
     ASSERT_FALSE(children.empty()) << t;
     for (const Term & child : children)
     {

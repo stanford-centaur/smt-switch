@@ -44,10 +44,8 @@ TEST(Z3Quantifier, BindingSeveralListsTheFirstThenTheRest)
       z3::forall(bound, std::static_pointer_cast<Z3Term>(body)->get_z3_expr()));
 
   EXPECT_EQ(both->get_op(), Op::Forall);
-  TermVec children(both->begin(), both->end());
-  ASSERT_EQ(children.size(), 2u);
-  EXPECT_EQ(children[0], i);
-  EXPECT_EQ(children[1], s->make_term(Op::Forall, j, body));
+  EXPECT_EQ(both->get_children(),
+            (TermVec{ i, s->make_term(Op::Forall, j, body) }));
 }
 
 }  // namespace

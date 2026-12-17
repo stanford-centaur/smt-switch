@@ -589,7 +589,7 @@ TEST_P(Datatypes, ComponentsAndApplications)
     EXPECT_FALSE(leaf->is_symbolic_const()) << leaf;
     EXPECT_FALSE(leaf->is_value()) << leaf;
     EXPECT_TRUE(leaf->get_op().is_null()) << leaf;
-    EXPECT_THAT(TermVec(leaf->begin(), leaf->end()), IsEmpty()) << leaf;
+    EXPECT_THAT(leaf->get_children(), IsEmpty()) << leaf;
   }
 
   // an application has the component it applies as its first child, even
@@ -599,17 +599,16 @@ TEST_P(Datatypes, ComponentsAndApplications)
   Term nil = s->make_term(Op::Apply_Constructor, nilc);
   EXPECT_FALSE(nil->is_symbol());
   EXPECT_EQ(nil->get_op(), Op(Op::Apply_Constructor));
-  EXPECT_THAT(TermVec(nil->begin(), nil->end()), ElementsAre(nilc));
+  EXPECT_THAT(nil->get_children(), ElementsAre(nilc));
   Term list5 = s->make_term(Op::Apply_Constructor, cons, five, nil);
   EXPECT_EQ(list5->get_op(), Op(Op::Apply_Constructor));
-  EXPECT_THAT(TermVec(list5->begin(), list5->end()),
-              ElementsAre(cons, five, nil));
+  EXPECT_THAT(list5->get_children(), ElementsAre(cons, five, nil));
   Term head_l = s->make_term(Op::Apply_Selector, head, l);
   EXPECT_EQ(head_l->get_op(), Op(Op::Apply_Selector));
-  EXPECT_THAT(TermVec(head_l->begin(), head_l->end()), ElementsAre(head, l));
+  EXPECT_THAT(head_l->get_children(), ElementsAre(head, l));
   Term isnil_l = s->make_term(Op::Apply_Tester, isnil, l);
   EXPECT_EQ(isnil_l->get_op(), Op(Op::Apply_Tester));
-  EXPECT_THAT(TermVec(isnil_l->begin(), isnil_l->end()), ElementsAre(isnil, l));
+  EXPECT_THAT(isnil_l->get_children(), ElementsAre(isnil, l));
 
   // only the declared constant is free, not the constructor it is compared to
   UnorderedTermSet free_consts;

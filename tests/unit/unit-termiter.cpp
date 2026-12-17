@@ -85,9 +85,8 @@ TEST_P(UnitTests, NestedApplication)
   Term gxy = s->make_term(Op::Apply, g, x, y);
   Term eq = s->make_term(Op::Equal, gxy, x);
   // the solver may order the children either way
-  TermVec children(eq->begin(), eq->end());
-  auto it = std::find(children.begin(), children.end(), gxy);
-  ASSERT_NE(it, children.end());
+  auto it = std::find(eq->begin(), eq->end(), gxy);
+  ASSERT_NE(it, eq->end());
   EXPECT_EQ((*it)->get_op(), Op::Apply);
   ASSERT_NE((*it)->begin(), (*it)->end());
   EXPECT_EQ((*(*it)->begin())->get_sort()->get_kind(), SortKind::FUNCTION);
@@ -133,6 +132,15 @@ TEST_P(UnitTests, InputIterator)
   TermVec children(fx->begin(), fx->end());
   ASSERT_EQ(children[0], f);
   ASSERT_EQ(children[1], x);
+}
+
+TEST_P(UnitTests, GetChildren)
+{
+  Term x = s->make_symbol("x", bvsort);
+  Term f = s->make_symbol("f", funsort);
+  Term fx = s->make_term(Op::Apply, f, x);
+  EXPECT_EQ(fx->get_children(), (TermVec{ f, x }));
+  EXPECT_TRUE(x->get_children().empty());
 }
 
 TEST_P(UnitTests, ConstTermRangeFor)
