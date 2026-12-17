@@ -18,5 +18,14 @@ BreakBeforeBraces: Custom
 BreakConstructorInitializers: BeforeColon
 Cpp11BracedListStyle: false
 DerivePointerAlignment: false
+# Angled headers with an extension (libraries and C headers) before those
+# without one (the C++ standard library), whatever the extension
+IncludeCategories:
+  - Regex: '^<.*\.[[:alnum:]]+>'
+    Priority: 1
+  - Regex: '^<'
+    Priority: 2
+  - Regex: '.*'
+    Priority: 3
 PointerAlignment: Middle
 Standard: c++17
