@@ -20,20 +20,19 @@
 #include "smt-switch/sort.h"
 #include "smt-switch/substitution_walker.h"
 #include "smt-switch/term.h"
+#include "solver_test.h"
 
 namespace smt::tests {
 
 namespace {
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(UnitSubstituteTests);
-class UnitSubstituteTests
-    : public testing::Test,
-      public testing::WithParamInterface<SolverConfiguration>
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(SubstituteTest);
+class SubstituteTest : public SolverTest
 {
  protected:
   void SetUp() override
   {
-    s = create_solver(GetParam());
+    SolverTest::SetUp();
     bvsort = s->make_sort(SortKind::BV, 4);
     x = s->make_symbol("x", bvsort);
     y = s->make_symbol("y", bvsort);
@@ -42,22 +41,21 @@ class UnitSubstituteTests
     a = s->make_symbol("a", bvsort);
     b = s->make_symbol("b", bvsort);
   }
-  SmtSolver s;
   Sort bvsort;
   Term x, y, xpy, a, b;
 };
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(UnitSubstituteIterTests);
-class UnitSubstituteIterTests : public UnitSubstituteTests
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(SubstituteIterTest);
+class SubstituteIterTest : public SubstituteTest
 {
 };
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(SubstituteConstArrayTests);
-class SubstituteConstArrayTests : public UnitSubstituteTests
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(SubstituteConstArrayTest);
+class SubstituteConstArrayTest : public SubstituteTest
 {
 };
 
-TEST_P(UnitSubstituteTests, CheckSubstitution1)
+TEST_P(SubstituteTest, CheckSubstitution1)
 {
   UnorderedTermMap subs_map({ { x, a }, { y, b } });
   Term apb = s->substitute(xpy, subs_map);
@@ -65,7 +63,7 @@ TEST_P(UnitSubstituteTests, CheckSubstitution1)
   EXPECT_EQ(apb, apb_expect);
 }
 
-TEST_P(UnitSubstituteTests, CheckSubstitution2)
+TEST_P(SubstituteTest, CheckSubstitution2)
 {
   UnorderedTermMap subs_map({ { x, a } });
   Term apy = s->substitute(xpy, subs_map);
@@ -73,12 +71,12 @@ TEST_P(UnitSubstituteTests, CheckSubstitution2)
   EXPECT_EQ(apy, apy_expect);
 }
 
-TEST_P(UnitSubstituteTests, EmptySubstitution)
+TEST_P(SubstituteTest, EmptySubstitution)
 {
   EXPECT_EQ(s->substitute(xpy, UnorderedTermMap{}), xpy);
 }
 
-TEST_P(UnitSubstituteTests, CheckSubstitution3)
+TEST_P(SubstituteTest, CheckSubstitution3)
 {
   Term apb = s->make_term(Op::BVAdd, a, b);
   UnorderedTermMap subs_map({ { x, xpy }, { y, apb } });
@@ -87,7 +85,7 @@ TEST_P(UnitSubstituteTests, CheckSubstitution3)
   EXPECT_EQ(result, expect);
 }
 
-TEST_P(UnitSubstituteTests, SubstitutesUnderNestedTerms)
+TEST_P(SubstituteTest, SubstitutesUnderNestedTerms)
 {
   Sort arrsort = s->make_sort(SortKind::ARRAY, bvsort, bvsort);
   Term arr = s->make_symbol("arr", arrsort);
@@ -108,7 +106,7 @@ TEST_P(UnitSubstituteTests, SubstitutesUnderNestedTerms)
   EXPECT_EQ(result, constraint(arr0, idx0, a, b));
 }
 
-TEST_P(UnitSubstituteTests, SubstitutesUnderApplication)
+TEST_P(SubstituteTest, SubstitutesUnderApplication)
 {
   Term g = s->make_symbol(
       "g", s->make_sort(SortKind::FUNCTION, SortVec{ bvsort, bvsort, bvsort }));
@@ -117,7 +115,7 @@ TEST_P(UnitSubstituteTests, SubstitutesUnderApplication)
   EXPECT_EQ(result->get_op(), Op::Apply);
 }
 
-TEST_P(UnitSubstituteIterTests, SimpleSubstitution)
+TEST_P(SubstituteIterTest, SimpleSubstitution)
 {
   UnorderedTermMap subs_map({ { x, a }, { y, b } });
   Term apb = s->substitute(xpy, subs_map);
@@ -132,7 +130,7 @@ TEST_P(UnitSubstituteIterTests, SimpleSubstitution)
   }
 }
 
-TEST_P(UnitSubstituteTests, SubstituteTerms)
+TEST_P(SubstituteTest, SubstituteTerms)
 {
   UnorderedTermMap subs_map({ { x, a }, { y, b } });
   Term apb = s->substitute(xpy, subs_map);
@@ -144,7 +142,7 @@ TEST_P(UnitSubstituteTests, SubstituteTerms)
   EXPECT_EQ(subs[2], apb);
 }
 
-TEST_P(UnitSubstituteTests, SimpleSubstitutionWalker)
+TEST_P(SubstituteTest, SimpleSubstitutionWalker)
 {
   // substitution walker can substitute arbitrary terms
   // not just symbol keys
@@ -160,7 +158,7 @@ TEST_P(UnitSubstituteTests, SimpleSubstitutionWalker)
   EXPECT_EQ(apb, apb_spec);
 }
 
-TEST_P(UnitSubstituteTests, SubstitutesCompositeKeyOrNotImplemented)
+TEST_P(SubstituteTest, SubstitutesCompositeKeyOrNotImplemented)
 {
   Term outer = s->make_term(Op::BVMul, xpy, x);
   UnorderedTermMap subs_map({ { xpy, a } });
@@ -182,7 +180,7 @@ TEST_P(UnitSubstituteTests, SubstitutesCompositeKeyOrNotImplemented)
   EXPECT_EQ(both[1], a);
 }
 
-TEST_P(UnitSubstituteTests, BadSubstitution)
+TEST_P(SubstituteTest, BadSubstitution)
 {
   Sort diff_bvsort = s->make_sort(SortKind::BV, bvsort->get_width() + 1);
   Term newvar = s->make_symbol("newvar", diff_bvsort);
@@ -192,7 +190,7 @@ TEST_P(UnitSubstituteTests, BadSubstitution)
   EXPECT_THROW(s->substitute(xpy, { { x, newvar } }), IncorrectUsageException);
 }
 
-TEST_P(SubstituteConstArrayTests, ReplacesInsideConstArray)
+TEST_P(SubstituteConstArrayTest, ReplacesInsideConstArray)
 {
   Sort arrsort = s->make_sort(SortKind::ARRAY, bvsort, bvsort);
   Term zero = s->make_term(0, bvsort);
@@ -216,21 +214,24 @@ TEST_P(SubstituteConstArrayTests, ReplacesInsideConstArray)
 }
 
 INSTANTIATE_TEST_SUITE_P(
-    ParametrizedUnitSubstitute,
-    UnitSubstituteTests,
-    testing::ValuesIn(available_solver_configurations_with_generic()));
+    ,
+    SubstituteTest,
+    testing::ValuesIn(available_solver_configurations_with_generic()),
+    ConfigName());
 
 INSTANTIATE_TEST_SUITE_P(
-    ParametrizedUnitSubstitute,
-    UnitSubstituteIterTests,
+    ,
+    SubstituteIterTest,
     testing::ValuesIn(filter_solver_configurations_with_generic(
-        { SolverAttribute::TERMITER })));
+        { SolverAttribute::TERMITER })),
+    ConfigName());
 
 INSTANTIATE_TEST_SUITE_P(
-    ParametrizedUnitSubstitute,
-    SubstituteConstArrayTests,
+    ,
+    SubstituteConstArrayTest,
     testing::ValuesIn(filter_solver_configurations_with_generic(
-        { SolverAttribute::CONSTARR, SolverAttribute::TERMITER })));
+        { SolverAttribute::CONSTARR, SolverAttribute::TERMITER })),
+    ConfigName());
 
 }  // namespace
 

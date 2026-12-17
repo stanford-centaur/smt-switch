@@ -18,26 +18,25 @@
 #include "smt-switch/solver.h"
 #include "smt-switch/sort.h"
 #include "smt-switch/term.h"
+#include "solver_test.h"
 
 namespace smt::tests {
 
 namespace {
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(StrTests);
-class StrTests : public testing::Test,
-                 public testing::WithParamInterface<SolverConfiguration>
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(StrTest);
+class StrTest : public SolverTest
 {
  protected:
   void SetUp() override
   {
-    s = create_solver(GetParam());
+    SolverTest::SetUp();
     s->set_opt("produce-models", "true");
-    s->set_opt("incremental", "true");
+    enable_incremental();
   }
-  SmtSolver s;
 };
 
-TEST_P(StrTests, StrChildren)
+TEST_P(StrTest, ConcatChildren)
 {
   Sort strsort = s->make_sort(SortKind::STRING);
 
@@ -74,7 +73,7 @@ TEST_P(StrTests, StrChildren)
   EXPECT_EQ(children_tw[1], w);
 }
 
-TEST_P(StrTests, EqualVars)
+TEST_P(StrTest, EqualVars)
 {
   Sort str_sort = s->make_sort(SortKind::STRING);
   Term x1 = s->make_symbol("x1", str_sort);
@@ -86,7 +85,7 @@ TEST_P(StrTests, EqualVars)
   ASSERT_EQ(strx1, strx2);
 }
 
-TEST_P(StrTests, EqualStrConsts)
+TEST_P(StrTest, EqualStrConsts)
 {
   Sort str_sort = s->make_sort(SortKind::STRING);
   Term x1 = s->make_term("A", false, str_sort);
@@ -97,7 +96,7 @@ TEST_P(StrTests, EqualStrConsts)
   ASSERT_EQ(strx1, strx2);
 }
 
-TEST_P(StrTests, UseEscSequences)
+TEST_P(StrTest, UseEscSequences)
 {
   Sort str_sort = s->make_sort(SortKind::STRING);
 
@@ -120,7 +119,7 @@ TEST_P(StrTests, UseEscSequences)
   EXPECT_NE(wstrx4.find(wchar_u), std::wstring::npos);
 }
 
-TEST_P(StrTests, EqualVarStrVals)
+TEST_P(StrTest, EqualVarStrVals)
 {
   Sort str_sort = s->make_sort(SortKind::STRING);
   Term x1 = s->make_symbol("x1", str_sort);
@@ -134,7 +133,7 @@ TEST_P(StrTests, EqualVarStrVals)
   ASSERT_EQ(strx1, strx2);
 }
 
-TEST_P(StrTests, EqualWStrConsts)
+TEST_P(StrTest, EqualWStrConsts)
 {
   Sort str_sort = s->make_sort(SortKind::STRING);
   Term x1 = s->make_term(L"A", str_sort);
@@ -145,7 +144,7 @@ TEST_P(StrTests, EqualWStrConsts)
   ASSERT_EQ(strx1, strx2);
 }
 
-TEST_P(StrTests, EqualVarWStrVals)
+TEST_P(StrTest, EqualVarWStrVals)
 {
   Sort str_sort = s->make_sort(SortKind::STRING);
   Term x1 = s->make_symbol("x1", str_sort);
@@ -159,7 +158,7 @@ TEST_P(StrTests, EqualVarWStrVals)
   ASSERT_EQ(strx1, strx2);
 }
 
-TEST_P(StrTests, StringOperators)
+TEST_P(StrTest, StringOperators)
 {
   s->set_logic("QF_SLIA");
   Sort strsort = s->make_sort(SortKind::STRING);
@@ -279,10 +278,11 @@ TEST_P(StrTests, StringOperators)
 }
 
 INSTANTIATE_TEST_SUITE_P(
-    ParameterizedSolverStrTests,
-    StrTests,
+    ,
+    StrTest,
     testing::ValuesIn(filter_solver_configurations_with_generic(
-        { SolverAttribute::THEORY_INT, SolverAttribute::THEORY_STR })));
+        { SolverAttribute::THEORY_INT, SolverAttribute::THEORY_STR })),
+    ConfigName());
 
 }  // namespace
 

@@ -26,6 +26,7 @@
 #include "smt-switch/solver_utils.h"
 #include "smt-switch/sort.h"
 #include "smt-switch/term.h"
+#include "solver_test.h"
 
 namespace smt::tests {
 
@@ -59,20 +60,18 @@ class UnitOpKindTests : public testing::Test,
   }
 };
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(UnitTests);
-class UnitTests : public testing::Test,
-                  public testing::WithParamInterface<SolverConfiguration>
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(OpTest);
+class OpTest : public SolverTest
 {
  protected:
   void SetUp() override
   {
-    s = create_solver(GetParam());
+    SolverTest::SetUp();
 
     boolsort = s->make_sort(SortKind::BOOL);
     bvsort = s->make_sort(SortKind::BV, 4);
     funsort = s->make_sort(SortKind::FUNCTION, SortVec{ bvsort, bvsort });
   }
-  SmtSolver s;
   Sort boolsort, bvsort, funsort;
 };
 
@@ -132,7 +131,7 @@ TEST_P(UnitOpKindTests, TakesZeroOneOrTwoIndices)
   EXPECT_EQ(accepted, 1);
 }
 
-TEST_P(UnitTests, FunOp)
+TEST_P(OpTest, FunOp)
 {
   Term x = s->make_symbol("x", bvsort);
   Term f = s->make_symbol("f", funsort);
@@ -141,7 +140,7 @@ TEST_P(UnitTests, FunOp)
   ASSERT_EQ(fx->get_op(), Op::Apply);
 }
 
-TEST_P(UnitTests, IndexedOps1)
+TEST_P(OpTest, IndexedOps)
 {
   Term x = s->make_symbol("x", bvsort);
   Op ext = Op(Op::Extract, 2, 0);
@@ -281,7 +280,7 @@ TEST(UnitOpKindInfoTests, Theory)
   EXPECT_THROW(Op().theory(), IncorrectUsageException);
 }
 
-TEST_P(UnitTests, RotateOps)
+TEST_P(OpTest, RotateOps)
 {
   Term x = s->make_symbol("x", bvsort);
   Term rotate_left = s->make_term(Op(Op::Rotate_Left, 2), x);
@@ -291,7 +290,7 @@ TEST_P(UnitTests, RotateOps)
   ASSERT_TRUE(r.is_unsat());
 }
 
-TEST_P(UnitTests, BoolFun)
+TEST_P(OpTest, BoolFun)
 {
   Term b = s->make_symbol("b", boolsort);
   Sort boolfunsort =
@@ -300,7 +299,7 @@ TEST_P(UnitTests, BoolFun)
   Term fb = s->make_term(Op::Apply, f, b);
 }
 
-TEST_P(UnitTests, MultiArgFun)
+TEST_P(OpTest, MultiArgFun)
 {
   SortVec argsorts(7, bvsort);
   // return sort
@@ -324,15 +323,16 @@ TEST_P(UnitTests, MultiArgFun)
   ASSERT_EQ(res2, s->make_term(Op::Apply, args2));
 }
 
-INSTANTIATE_TEST_SUITE_P(ParameterizedOpKind,
+INSTANTIATE_TEST_SUITE_P(,
                          UnitOpKindTests,
                          testing::Range(std::size_t{ 1 }, Op::num_kinds));
 
 INSTANTIATE_TEST_SUITE_P(
-    ParameterizedSolverUnit,
-    UnitTests,
+    ,
+    OpTest,
     testing::ValuesIn(filter_solver_configurations_with_generic(
-        { SolverAttribute::TERMITER })));
+        { SolverAttribute::TERMITER })),
+    ConfigName());
 
 }  // namespace
 

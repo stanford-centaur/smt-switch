@@ -25,22 +25,18 @@
 #include "smt-switch/smt_defs.h"
 #include "smt-switch/solver.h"
 #include "smt-switch/sort.h"
+#include "solver_test.h"
 
 namespace smt::tests {
 
 namespace {
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(SetLogic);
-class SetLogic : public testing::Test,
-                 public testing::WithParamInterface<SolverConfiguration>
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(SetLogicTest);
+class SetLogicTest : public SolverTest
 {
- protected:
-  void SetUp() override { s = create_solver(GetParam()); }
-
-  SmtSolver s;
 };
 
-TEST_P(SetLogic, AcceptedFirst)
+TEST_P(SetLogicTest, AcceptedFirst)
 {
   s->set_logic("QF_UFBV");
   Sort bv = s->make_sort(SortKind::BV, 4);
@@ -49,7 +45,7 @@ TEST_P(SetLogic, AcceptedFirst)
   EXPECT_TRUE(s->check_sat().is_sat());
 }
 
-TEST_P(SetLogic, AfterDeclaration)
+TEST_P(SetLogicTest, AfterDeclaration)
 {
   s->set_logic("QF_UFBV");
   Sort bv = s->make_sort(SortKind::BV, 4);
@@ -66,7 +62,7 @@ TEST_P(SetLogic, AfterDeclaration)
   EXPECT_TRUE(s->check_sat().is_sat());
 }
 
-TEST_P(SetLogic, AfterAssertion)
+TEST_P(SetLogicTest, AfterAssertion)
 {
   s->set_logic("QF_UFBV");
   Sort bv = s->make_sort(SortKind::BV, 4);
@@ -85,7 +81,7 @@ TEST_P(SetLogic, AfterAssertion)
   EXPECT_TRUE(s->check_sat().is_unsat());
 }
 
-TEST_P(SetLogic, AfterOption)
+TEST_P(SetLogicTest, AfterOption)
 {
   s->set_opt("produce-models", "true");
   s->set_logic("QF_UFBV");
@@ -97,7 +93,7 @@ TEST_P(SetLogic, AfterOption)
   EXPECT_EQ(s->get_value(x), three);
 }
 
-TEST_P(SetLogic, BeforeOption)
+TEST_P(SetLogicTest, BeforeOption)
 {
   s->set_logic("QF_UFBV");
   // SMT-LIB allows produce-models only before the logic
@@ -117,9 +113,9 @@ TEST_P(SetLogic, BeforeOption)
   EXPECT_EQ(s->get_value(x), three);
 }
 
-TEST_P(SetLogic, KeepsScopes)
+TEST_P(SetLogicTest, KeepsScopes)
 {
-  s->set_opt("incremental", "true");
+  enable_incremental();
   s->push();
   s->assert_formula(s->make_term(false));
   try
@@ -136,7 +132,7 @@ TEST_P(SetLogic, KeepsScopes)
   EXPECT_TRUE(s->check_sat().is_sat());
 }
 
-TEST_P(SetLogic, LogicNames)
+TEST_P(SetLogicTest, LogicNames)
 {
   EXPECT_THROW(s->set_logic("NOT_A_LOGIC"), IncorrectUsageException);
   EXPECT_THROW(s->set_logic("QF_"), IncorrectUsageException);
@@ -153,7 +149,7 @@ TEST_P(SetLogic, LogicNames)
 
 INSTANTIATE_TEST_SUITE_P(
     ,
-    SetLogic,
+    SetLogicTest,
     testing::ValuesIn(filter_solver_configurations_with_generic(
         { SolverAttribute::THEORY_BV })),
     ConfigName());

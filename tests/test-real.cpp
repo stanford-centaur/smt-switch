@@ -19,22 +19,21 @@
 #include "smt-switch/solver.h"
 #include "smt-switch/solver_enums.h"
 #include "smt-switch/sort.h"
+#include "solver_test.h"
 
 namespace smt::tests {
 
 namespace {
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(RealArithmeticTests);
-class RealArithmeticTests
-    : public testing::Test,
-      public testing::WithParamInterface<SolverConfiguration>
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(RealArithmeticTest);
+class RealArithmeticTest : public SolverTest
 {
  protected:
   void SetUp() override
   {
-    s = create_solver(GetParam());
+    SolverTest::SetUp();
     s->set_opt("produce-models", "true");
-    s->set_opt("incremental", "true");
+    enable_incremental();
     // whether a solver handles nonlinear arithmetic can depend on how it was
     // built: Yices2 needs MCSAT for it
     try
@@ -53,12 +52,11 @@ class RealArithmeticTests
     x = s->make_symbol("x", realsort);
     y = s->make_symbol("y", realsort);
   }
-  SmtSolver s;
   Sort realsort;
   Term x, y;
 };
 
-TEST_P(RealArithmeticTests, ProductAndSum)
+TEST_P(RealArithmeticTest, ProductAndSum)
 {
   // x * y = 6 and x + y = 5 with x > y have the one solution x = 3, y = 2
   s->assert_formula(s->make_term(
@@ -81,7 +79,7 @@ TEST_P(RealArithmeticTests, ProductAndSum)
 
 // x * x = 2 has only irrational solutions, so the value of x is not asked
 // for: Yices2 cannot turn the algebraic number it finds into a term
-TEST_P(RealArithmeticTests, IrrationalSolution)
+TEST_P(RealArithmeticTest, IrrationalSolution)
 {
   if (GetParam().solver_kind == solvers::MSAT)
   {
@@ -92,7 +90,7 @@ TEST_P(RealArithmeticTests, IrrationalSolution)
   EXPECT_TRUE(s->check_sat().is_sat());
 }
 
-TEST_P(RealArithmeticTests, NoSolution)
+TEST_P(RealArithmeticTest, NoSolution)
 {
   s->assert_formula(s->make_term(
       Op::Lt, s->make_term(Op::Mult, x, x), s->make_term(0, realsort)));
@@ -101,7 +99,7 @@ TEST_P(RealArithmeticTests, NoSolution)
 
 INSTANTIATE_TEST_SUITE_P(
     ,
-    RealArithmeticTests,
+    RealArithmeticTest,
     testing::ValuesIn(filter_solver_configurations_with_generic(
         { SolverAttribute::THEORY_REAL })),
     ConfigName());

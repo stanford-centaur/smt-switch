@@ -34,14 +34,13 @@ namespace smt::tests {
 
 namespace {
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(UnitUtilTests);
-class UnitUtilTests : public testing::Test,
-                      public testing::WithParamInterface<SolverConfiguration>
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(UtilTest);
+class UtilTest : public SolverTest
 {
  protected:
   void SetUp() override
   {
-    s = create_solver(GetParam());
+    SolverTest::SetUp();
 
     boolsort = s->make_sort(SortKind::BOOL);
     for (std::size_t i = 0; i < 30; ++i)
@@ -49,7 +48,6 @@ class UnitUtilTests : public testing::Test,
       symbols.push_back(s->make_symbol("x" + std::to_string(i), boolsort));
     }
   }
-  SmtSolver s;
   Sort boolsort;
   TermVec symbols;
 };
@@ -74,19 +72,19 @@ class UnitUtilDimacsTests : public testing::Test,
   Sort boolsort;
 };
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(UnitUtilIntTests);
-class UnitUtilIntTests : public UnitUtilTests
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(UtilIntTest);
+class UtilIntTest : public UtilTest
 {
  protected:
   void SetUp() override
   {
-    UnitUtilTests::SetUp();
+    UtilTest::SetUp();
     intsort = s->make_sort(SortKind::INT);
   }
   Sort intsort;
 };
 
-TEST_P(UnitUtilTests, ConjunctivePartition)
+TEST_P(UtilTest, ConjunctivePartition)
 {
   Term conjunction = symbols[0];
   for (std::size_t j = 1; j < symbols.size(); ++j)
@@ -125,7 +123,7 @@ TEST_P(UnitUtilTests, ConjunctivePartition)
   ASSERT_TRUE(round_trip_matches(GetParam(), s, rebuilt, conjunction));
 }
 
-TEST_P(UnitUtilTests, DisjunctivePartition)
+TEST_P(UtilTest, DisjunctivePartition)
 {
   if (s->get_kind() == solvers::BTOR)
   {
@@ -156,7 +154,7 @@ TEST_P(UnitUtilTests, DisjunctivePartition)
   }
 }
 
-TEST_P(UnitUtilTests, TermsWithOps)
+TEST_P(UtilTest, TermsWithOps)
 {
   Term inner = s->make_term(Op::And, symbols[2], symbols[3]);
   Term disjunction = s->make_term(Op::Or, symbols[1], inner);
@@ -182,7 +180,7 @@ TEST_P(UnitUtilTests, TermsWithOps)
   }
 }
 
-TEST_P(UnitUtilIntTests, Oracles)
+TEST_P(UtilIntTest, Oracles)
 {
   SolverConfiguration c = GetParam();
   // We only test get_ops and get_free_symbolic_consts
@@ -548,15 +546,14 @@ TEST_P(UnitUtilDimacsTests, tseitin)
   ASSERT_TRUE(st == expected);
 }
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(ToCnf);
-class ToCnf : public testing::Test,
-              public testing::WithParamInterface<SolverConfiguration>
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(ToCnfTest);
+class ToCnfTest : public SolverTest
 {
  protected:
   void SetUp() override
   {
-    s = create_solver(GetParam());
-    s->set_opt("incremental", "true");
+    SolverTest::SetUp();
+    enable_incremental();
     boolsort = s->make_sort(SortKind::BOOL);
     bvsort = s->make_sort(SortKind::BV, 4);
     p = s->make_symbol("p", boolsort);
@@ -586,13 +583,12 @@ class ToCnf : public testing::Test,
     }
   }
 
-  SmtSolver s;
   Sort boolsort;
   Sort bvsort;
   Term p, q, r, x, y;
 };
 
-TEST_P(ToCnf, ConnectivesKeepEveryAssignment)
+TEST_P(ToCnfTest, ConnectivesKeepEveryAssignment)
 {
   Term formula =
       s->make_term(Op::And,
@@ -603,7 +599,7 @@ TEST_P(ToCnf, ConnectivesKeepEveryAssignment)
   expect_same_answer_per_assignment(formula, cnf::convert(formula, s));
 }
 
-TEST_P(ToCnf, NaryImpliesKeepsEveryAssignment)
+TEST_P(ToCnfTest, NaryImpliesKeepsEveryAssignment)
 {
   Term formula = s->make_term(Op::And,
                               s->make_term(Op::Implies, { p, q, r }),
@@ -611,7 +607,7 @@ TEST_P(ToCnf, NaryImpliesKeepsEveryAssignment)
   expect_same_answer_per_assignment(formula, cnf::convert(formula, s));
 }
 
-TEST_P(ToCnf, NaryEqualKeepsEveryAssignment)
+TEST_P(ToCnfTest, NaryEqualKeepsEveryAssignment)
 {
   Term formula = s->make_term(Op::Or,
                               s->make_term(Op::Equal, { p, q, r }),
@@ -619,14 +615,14 @@ TEST_P(ToCnf, NaryEqualKeepsEveryAssignment)
   expect_same_answer_per_assignment(formula, cnf::convert(formula, s));
 }
 
-TEST_P(ToCnf, NestedNaryXorKeepsEveryAssignment)
+TEST_P(ToCnfTest, NestedNaryXorKeepsEveryAssignment)
 {
   Term formula = s->make_term(
       Op::Or, s->make_term(Op::Xor, { p, q, r }), s->make_term(Op::And, p, q));
   expect_same_answer_per_assignment(formula, cnf::convert(formula, s));
 }
 
-TEST_P(ToCnf, IteIsKeptAsAnAtom)
+TEST_P(ToCnfTest, IteIsKeptAsAnAtom)
 {
   Term formula = s->make_term(Op::And,
                               { s->make_term(Op::Ite, p, q, r),
@@ -637,7 +633,7 @@ TEST_P(ToCnf, IteIsKeptAsAnAtom)
   expect_same_answer_per_assignment(formula, cnf);
 }
 
-TEST_P(ToCnf, DistinctIsKeptAsAnAtom)
+TEST_P(ToCnfTest, DistinctIsKeptAsAnAtom)
 {
   Term formula = s->make_term(Op::And,
                               { s->make_term(Op::Distinct, p, q),
@@ -648,7 +644,7 @@ TEST_P(ToCnf, DistinctIsKeptAsAnAtom)
   expect_same_answer_per_assignment(formula, cnf);
 }
 
-TEST_P(ToCnf, BitVectorAtomsAreKept)
+TEST_P(ToCnfTest, BitVectorAtomsAreKept)
 {
   Term formula = s->make_term(
       Op::And,
@@ -666,7 +662,7 @@ TEST_P(ToCnf, BitVectorAtomsAreKept)
   EXPECT_TRUE(s->check_sat_assuming({ sat_cnf }).is_sat()) << sat_cnf;
 }
 
-TEST_P(ToCnf, TopLevelAtomIsReturned)
+TEST_P(ToCnfTest, TopLevelAtomIsReturned)
 {
   Term atom = s->make_term(Op::BVUlt, x, y);
   Term cnf = cnf::convert(atom, s);
@@ -682,8 +678,8 @@ TEST_P(ToCnf, TopLevelAtomIsReturned)
   }
 }
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(CastTerm);
-class CastTerm : public SolverTest
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(CastTermTest);
+class CastTermTest : public SolverTest
 {
  protected:
   void SetUp() override
@@ -698,7 +694,7 @@ class CastTerm : public SolverTest
   Term x;
 };
 
-TEST_P(CastTerm, BoolToBitAndBack)
+TEST_P(CastTermTest, BoolToBitAndBack)
 {
   Term bit = s->cast_term(x, bv1sort);
   EXPECT_EQ(bit->get_sort(), bv1sort);
@@ -707,7 +703,7 @@ TEST_P(CastTerm, BoolToBitAndBack)
   EXPECT_TRUE(equivalent(back, x));
 }
 
-TEST_P(CastTerm, Values)
+TEST_P(CastTermTest, Values)
 {
   Term bit = s->cast_term(s->make_term(true), bv1sort);
   EXPECT_EQ(bit->get_sort(), bv1sort);
@@ -719,19 +715,19 @@ TEST_P(CastTerm, Values)
   EXPECT_FALSE(b->to_bool());
 }
 
-TEST_P(CastTerm, RefusesOtherSorts)
+TEST_P(CastTermTest, RefusesOtherSorts)
 {
   Sort bv8sort = s->make_sort(SortKind::BV, 8);
   Term a = s->make_symbol("a", s->make_sort(SortKind::ARRAY, bv8sort, bv8sort));
   EXPECT_THROW(s->cast_term(a, boolsort), NotImplementedException);
 }
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(CastTermArithmetic);
-class CastTermArithmetic : public SolverTest
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(CastTermArithmeticTest);
+class CastTermArithmeticTest : public SolverTest
 {
 };
 
-TEST_P(CastTermArithmetic, IntToReal)
+TEST_P(CastTermArithmeticTest, IntToReal)
 {
   Sort realsort = s->make_sort(SortKind::REAL);
   Term n = s->make_symbol("n", s->make_sort(SortKind::INT));
@@ -745,26 +741,26 @@ TEST_P(CastTermArithmetic, IntToReal)
   EXPECT_TRUE(equivalent(r, s->make_term(Op::To_Real, n)));
 }
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(CastOp);
-class CastOp : public CastTerm
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(CastOpTest);
+class CastOpTest : public CastTermTest
 {
  protected:
   void SetUp() override
   {
-    CastTerm::SetUp();
+    CastTermTest::SetUp();
     y = s->make_symbol("y", boolsort);
   }
   Term y;
 };
 
-TEST_P(CastOp, BitVectorOpOverBooleans)
+TEST_P(CastOpTest, BitVectorOpOverBooleans)
 {
   Term t = s->cast_op(Op::BVAnd, { x, y });
   EXPECT_EQ(t->get_sort(), boolsort);
   EXPECT_TRUE(equivalent(t, s->make_term(Op::And, x, y)));
 }
 
-TEST_P(CastOp, BooleansUnderBitVectorOp)
+TEST_P(CastOpTest, BooleansUnderBitVectorOp)
 {
   Term z = s->make_symbol("z", bv1sort);
   Term t = s->cast_op(Op::BVAdd, { x, z });
@@ -773,7 +769,7 @@ TEST_P(CastOp, BooleansUnderBitVectorOp)
       equivalent(t, s->make_term(Op::BVAdd, s->cast_term(x, bv1sort), z)));
 }
 
-TEST_P(CastOp, LeavesAWellSortedApplicationAlone)
+TEST_P(CastOpTest, LeavesAWellSortedApplicationAlone)
 {
   Term t = s->cast_op(Op::And, { x, y });
   EXPECT_EQ(t->get_sort(), boolsort);
@@ -785,46 +781,48 @@ TEST_P(CastOp, LeavesAWellSortedApplicationAlone)
 }
 
 INSTANTIATE_TEST_SUITE_P(
-    UnitUtil,
-    ToCnf,
+    ,
+    ToCnfTest,
     testing::ValuesIn(available_solver_configurations_with_generic()),
     ConfigName());
 
 INSTANTIATE_TEST_SUITE_P(
-    UnitUtil,
-    CastTerm,
+    ,
+    CastTermTest,
     testing::ValuesIn(filter_solver_configurations_with_generic(
         { SolverAttribute::THEORY_BV })),
     ConfigName());
 
 INSTANTIATE_TEST_SUITE_P(
-    UnitUtil,
-    CastTermArithmetic,
+    ,
+    CastTermArithmeticTest,
     testing::ValuesIn(filter_solver_configurations_with_generic(
         { SolverAttribute::THEORY_INT, SolverAttribute::THEORY_REAL })),
     ConfigName());
 
 INSTANTIATE_TEST_SUITE_P(
-    UnitUtil,
-    CastOp,
+    ,
+    CastOpTest,
     testing::ValuesIn(filter_solver_configurations_with_generic(
         { SolverAttribute::THEORY_BV })),
     ConfigName());
 
 INSTANTIATE_TEST_SUITE_P(
-    ParameterizedUnitUtilTests,
-    UnitUtilTests,
+    ,
+    UtilTest,
     testing::ValuesIn(filter_solver_configurations_with_generic(
-        { SolverAttribute::TERMITER })));
+        { SolverAttribute::TERMITER })),
+    ConfigName());
 
 INSTANTIATE_TEST_SUITE_P(
-    ParameterizedUnitUtilIntTests,
-    UnitUtilIntTests,
+    ,
+    UtilIntTest,
     testing::ValuesIn(filter_solver_configurations_with_generic(
-        { SolverAttribute::TERMITER, SolverAttribute::THEORY_INT })));
+        { SolverAttribute::TERMITER, SolverAttribute::THEORY_INT })),
+    ConfigName());
 
 INSTANTIATE_TEST_SUITE_P(
-    ParameterizedUnitUtilDimacsTests,
+    ,
     UnitUtilDimacsTests,
     testing::ValuesIn(available_solver_kinds_with_generic()));
 
@@ -900,12 +898,12 @@ TEST_P(GetTheoryAtoms, SplitsIfThenElse)
                                s->make_term(Op::BVUlt, y, z) }));
 }
 
-INSTANTIATE_TEST_SUITE_P(UnitUtil,
+INSTANTIATE_TEST_SUITE_P(,
                          IsTheoryAtom,
                          testing::ValuesIn(solvers::available()),
                          testing::PrintToStringParamName());
 
-INSTANTIATE_TEST_SUITE_P(UnitUtil,
+INSTANTIATE_TEST_SUITE_P(,
                          GetTheoryAtoms,
                          testing::ValuesIn(solvers::available()),
                          testing::PrintToStringParamName());
@@ -990,7 +988,7 @@ TEST_P(GetJustifyingSymbols, ZeroOperandDecidesBitVectorAnd)
             (UnorderedTermSet{ x }));
 }
 
-INSTANTIATE_TEST_SUITE_P(UnitUtil,
+INSTANTIATE_TEST_SUITE_P(,
                          GetJustifyingSymbols,
                          testing::ValuesIn(solvers::available()),
                          testing::PrintToStringParamName());
@@ -1089,38 +1087,35 @@ TEST(SmtLibArithValue, FractionIsADivision)
   EXPECT_EQ(smtlib::arith_value(SortKind::REAL, "01/02"), "(/ 1.0 2.0)");
 }
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(SmtLibApplication);
-class SmtLibApplication
-    : public testing::Test,
-      public testing::WithParamInterface<SolverConfiguration>
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(SmtLibApplicationTest);
+class SmtLibApplicationTest : public SolverTest
 {
  protected:
   void SetUp() override
   {
-    s = create_solver(GetParam());
+    SolverTest::SetUp();
     intsort = s->make_sort(SortKind::INT);
     x = s->make_symbol("x", intsort);
     y = s->make_symbol("y", intsort);
   }
 
-  SmtSolver s;
   Sort intsort;
   Term x, y;
 };
 
-TEST_P(SmtLibApplication, OpThenChildren)
+TEST_P(SmtLibApplicationTest, OpThenChildren)
 {
   EXPECT_EQ(smtlib::application(Op(Op::Plus), { x, y }), "(+ x y)");
 }
 
-TEST_P(SmtLibApplication, AppliedFunctionStandsForTheOp)
+TEST_P(SmtLibApplicationTest, AppliedFunctionStandsForTheOp)
 {
   Term f = s->make_symbol(
       "f", s->make_sort(SortKind::FUNCTION, { intsort, intsort }));
   EXPECT_EQ(smtlib::application(Op(Op::Apply), { f, x }), "(f x)");
 }
 
-TEST_P(SmtLibApplication, QuantifierListsItsVariableWithItsSort)
+TEST_P(SmtLibApplicationTest, QuantifierListsItsVariableWithItsSort)
 {
   Term p = s->make_param("p", intsort);
   Term body = s->make_term(Op::Ge, p, x);
@@ -1132,13 +1127,13 @@ TEST_P(SmtLibApplication, QuantifierListsItsVariableWithItsSort)
             "(forall ((p Int)) body)");
 }
 
-TEST_P(SmtLibApplication, PowerIsAProduct)
+TEST_P(SmtLibApplicationTest, PowerIsAProduct)
 {
   EXPECT_EQ(smtlib::application(Op(Op::Pow), { x, s->make_term(3, intsort) }),
             "(* x x x)");
 }
 
-TEST_P(SmtLibApplication, PowerWithoutAProduct)
+TEST_P(SmtLibApplicationTest, PowerWithoutAProduct)
 {
   EXPECT_EQ(smtlib::application(Op(Op::Pow), { x, s->make_term(0, intsort) }),
             "(** x 0)");
@@ -1146,34 +1141,32 @@ TEST_P(SmtLibApplication, PowerWithoutAProduct)
 }
 
 INSTANTIATE_TEST_SUITE_P(
-    UnitUtil,
-    SmtLibApplication,
+    ,
+    SmtLibApplicationTest,
     testing::ValuesIn(filter_solver_configurations_with_generic(
         { SolverAttribute::THEORY_INT, SolverAttribute::QUANTIFIERS })),
     ConfigName());
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(SmtLibDeclareFun);
-class SmtLibDeclareFun : public testing::Test,
-                         public testing::WithParamInterface<SolverConfiguration>
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(SmtLibDeclareFunTest);
+class SmtLibDeclareFunTest : public SolverTest
 {
  protected:
   void SetUp() override
   {
-    s = create_solver(GetParam());
+    SolverTest::SetUp();
     intsort = s->make_sort(SortKind::INT);
   }
 
-  SmtSolver s;
   Sort intsort;
 };
 
-TEST_P(SmtLibDeclareFun, ConstantHasAnEmptyDomain)
+TEST_P(SmtLibDeclareFunTest, ConstantHasAnEmptyDomain)
 {
   EXPECT_EQ(smtlib::declare_fun(s->make_symbol("x", intsort)),
             "(declare-fun x () Int)");
 }
 
-TEST_P(SmtLibDeclareFun, FunctionListsItsDomain)
+TEST_P(SmtLibDeclareFunTest, FunctionListsItsDomain)
 {
   Sort fsort = s->make_sort(SortKind::FUNCTION, { intsort, intsort, intsort });
   EXPECT_EQ(smtlib::declare_fun(s->make_symbol("f", fsort)),
@@ -1181,8 +1174,8 @@ TEST_P(SmtLibDeclareFun, FunctionListsItsDomain)
 }
 
 INSTANTIATE_TEST_SUITE_P(
-    UnitUtil,
-    SmtLibDeclareFun,
+    ,
+    SmtLibDeclareFunTest,
     testing::ValuesIn(filter_solver_configurations_with_generic(
         { SolverAttribute::THEORY_INT })),
     ConfigName());
@@ -1192,15 +1185,13 @@ TEST(SmtLibDeclareDatatypes, NoDatatypeIsRefused)
   EXPECT_THROW(smtlib::declare_datatypes({}), IncorrectUsageException);
 }
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(SmtLibDeclareDatatypes);
-class SmtLibDeclareDatatypes
-    : public testing::Test,
-      public testing::WithParamInterface<SolverConfiguration>
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(SmtLibDeclareDatatypesTest);
+class SmtLibDeclareDatatypesTest : public SolverTest
 {
  protected:
   void SetUp() override
   {
-    s = create_solver(GetParam());
+    SolverTest::SetUp();
     DatatypeDecl colordecl = s->make_datatype_decl("color");
     s->add_constructor(colordecl, s->make_datatype_constructor_decl("red"));
     s->add_constructor(colordecl, s->make_datatype_constructor_decl("green"));
@@ -1215,33 +1206,32 @@ class SmtLibDeclareDatatypes
     list = s->make_sort(listdecl);
   }
 
-  SmtSolver s;
   Sort color, list;
 };
 
-TEST_P(SmtLibDeclareDatatypes, ListsConstructorsWithTheirSelectors)
+TEST_P(SmtLibDeclareDatatypesTest, ListsConstructorsWithTheirSelectors)
 {
   EXPECT_EQ(smtlib::declare_datatypes({ list }),
             "(declare-datatypes ((list 0)) "
             "(((nil) (cons (head Int) (tail list)))))");
 }
 
-TEST_P(SmtLibDeclareDatatypes, DeclaresSeveralTogether)
+TEST_P(SmtLibDeclareDatatypesTest, DeclaresSeveralTogether)
 {
   EXPECT_EQ(smtlib::declare_datatypes({ color, list }),
             "(declare-datatypes ((color 0) (list 0)) "
             "(((red) (green)) ((nil) (cons (head Int) (tail list)))))");
 }
 
-TEST_P(SmtLibDeclareDatatypes, NonDatatypeIsRefused)
+TEST_P(SmtLibDeclareDatatypesTest, NonDatatypeIsRefused)
 {
   EXPECT_THROW(smtlib::declare_datatypes({ list, s->make_sort(SortKind::INT) }),
                IncorrectUsageException);
 }
 
 INSTANTIATE_TEST_SUITE_P(
-    UnitUtil,
-    SmtLibDeclareDatatypes,
+    ,
+    SmtLibDeclareDatatypesTest,
     testing::ValuesIn(filter_solver_configurations_with_generic(
         { SolverAttribute::THEORY_INT, SolverAttribute::THEORY_DATATYPE })),
     ConfigName());
@@ -1253,23 +1243,20 @@ TEST(SmtLibBenchmark, NothingToDeclare)
   EXPECT_EQ(out.str(), "(set-logic QF_LIA)\n(check-sat)\n");
 }
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(SmtLibBenchmarkDeclarations);
-class SmtLibBenchmarkDeclarations
-    : public testing::Test,
-      public testing::WithParamInterface<SolverConfiguration>
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(SmtLibBenchmarkDeclarationsTest);
+class SmtLibBenchmarkDeclarationsTest : public SolverTest
 {
  protected:
   void SetUp() override
   {
-    s = create_solver(GetParam());
+    SolverTest::SetUp();
     intsort = s->make_sort(SortKind::INT);
   }
 
-  SmtSolver s;
   Sort intsort;
 };
 
-TEST_P(SmtLibBenchmarkDeclarations, DeclaresSortsThenSymbolsByName)
+TEST_P(SmtLibBenchmarkDeclarationsTest, DeclaresSortsThenSymbolsByName)
 {
   Sort usort = s->make_sort("U", 0);
   Sort boolsort = s->make_sort(SortKind::BOOL);
@@ -1293,7 +1280,7 @@ TEST_P(SmtLibBenchmarkDeclarations, DeclaresSortsThenSymbolsByName)
                   "(check-sat)\n");
 }
 
-TEST_P(SmtLibBenchmarkDeclarations, QuotesSortNames)
+TEST_P(SmtLibBenchmarkDeclarationsTest, QuotesSortNames)
 {
   Sort usort = s->make_sort("my sort", 0);
   Term u = s->make_symbol("u", usort);
@@ -1311,7 +1298,7 @@ TEST_P(SmtLibBenchmarkDeclarations, QuotesSortNames)
 }
 
 // SMT-LIB cannot declare two sorts with the same name, so one is renamed
-TEST_P(SmtLibBenchmarkDeclarations, RenamesSortsSharingAName)
+TEST_P(SmtLibBenchmarkDeclarationsTest, RenamesSortsSharingAName)
 {
   if (s->get_kind() == solvers::GENERIC)
   {
@@ -1347,20 +1334,20 @@ TEST_P(SmtLibBenchmarkDeclarations, RenamesSortsSharingAName)
 }
 
 INSTANTIATE_TEST_SUITE_P(
-    UnitUtil,
-    SmtLibBenchmarkDeclarations,
+    ,
+    SmtLibBenchmarkDeclarationsTest,
     testing::ValuesIn(filter_solver_configurations_with_generic(
         { SolverAttribute::TERMITER,
           SolverAttribute::THEORY_INT,
           SolverAttribute::UNINTERP_SORT })),
     ConfigName());
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(SmtLibBenchmarkParamSorts);
-class SmtLibBenchmarkParamSorts : public SmtLibBenchmarkDeclarations
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(SmtLibBenchmarkParamSortsTest);
+class SmtLibBenchmarkParamSortsTest : public SmtLibBenchmarkDeclarationsTest
 {
 };
 
-TEST_P(SmtLibBenchmarkParamSorts, DeclaresTheSortConstructor)
+TEST_P(SmtLibBenchmarkParamSortsTest, DeclaresTheSortConstructor)
 {
   Sort fint = s->make_sort(s->make_sort("F", 1), { intsort });
   Term a = s->make_symbol("a", fint);
@@ -1377,7 +1364,8 @@ TEST_P(SmtLibBenchmarkParamSorts, DeclaresTheSortConstructor)
                 + ")\n(check-sat)\n");
 }
 
-TEST_P(SmtLibBenchmarkParamSorts, DeclaresAConstructorOnceForItsApplications)
+TEST_P(SmtLibBenchmarkParamSortsTest,
+       DeclaresAConstructorOnceForItsApplications)
 {
   Sort f = s->make_sort("F", 1);
   Sort fint = s->make_sort(f, { intsort });
@@ -1402,7 +1390,7 @@ TEST_P(SmtLibBenchmarkParamSorts, DeclaresAConstructorOnceForItsApplications)
 
 // SMT-LIB cannot declare two sort constructors with the same name, so one is
 // renamed
-TEST_P(SmtLibBenchmarkParamSorts, RenamesConstructorsSharingAName)
+TEST_P(SmtLibBenchmarkParamSortsTest, RenamesConstructorsSharingAName)
 {
   if (s->get_kind() == solvers::GENERIC)
   {
@@ -1440,20 +1428,20 @@ TEST_P(SmtLibBenchmarkParamSorts, RenamesConstructorsSharingAName)
 }
 
 INSTANTIATE_TEST_SUITE_P(
-    UnitUtil,
-    SmtLibBenchmarkParamSorts,
+    ,
+    SmtLibBenchmarkParamSortsTest,
     testing::ValuesIn(filter_solver_configurations_with_generic(
         { SolverAttribute::TERMITER,
           SolverAttribute::THEORY_INT,
           SolverAttribute::PARAM_UNINTERP_SORT })),
     ConfigName());
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(SmtLibBenchmarkDatatypes);
-class SmtLibBenchmarkDatatypes : public SmtLibBenchmarkDeclarations
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(SmtLibBenchmarkDatatypesTest);
+class SmtLibBenchmarkDatatypesTest : public SmtLibBenchmarkDeclarationsTest
 {
 };
 
-TEST_P(SmtLibBenchmarkDatatypes, DeclaresTheDatatypeWithItsConstructors)
+TEST_P(SmtLibBenchmarkDatatypesTest, DeclaresTheDatatypeWithItsConstructors)
 {
   DatatypeDecl listdecl = s->make_datatype_decl("list");
   DatatypeConstructorDecl nildecl = s->make_datatype_constructor_decl("nil");
@@ -1480,7 +1468,7 @@ TEST_P(SmtLibBenchmarkDatatypes, DeclaresTheDatatypeWithItsConstructors)
                   "(check-sat)\n");
 }
 
-TEST_P(SmtLibBenchmarkDatatypes, RefusesTwoDatatypesWithTheSameName)
+TEST_P(SmtLibBenchmarkDatatypesTest, RefusesTwoDatatypesWithTheSameName)
 {
   DatatypeDecl firstdecl = s->make_datatype_decl("list");
   s->add_constructor(firstdecl, s->make_datatype_constructor_decl("one"));
@@ -1507,20 +1495,20 @@ TEST_P(SmtLibBenchmarkDatatypes, RefusesTwoDatatypesWithTheSameName)
 }
 
 INSTANTIATE_TEST_SUITE_P(
-    UnitUtil,
-    SmtLibBenchmarkDatatypes,
+    ,
+    SmtLibBenchmarkDatatypesTest,
     testing::ValuesIn(filter_solver_configurations_with_generic(
         { SolverAttribute::TERMITER,
           SolverAttribute::THEORY_INT,
           SolverAttribute::THEORY_DATATYPE })),
     ConfigName());
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(SmtLibBenchmarkQuantifiers);
-class SmtLibBenchmarkQuantifiers : public SmtLibBenchmarkDeclarations
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(SmtLibBenchmarkQuantifiersTest);
+class SmtLibBenchmarkQuantifiersTest : public SmtLibBenchmarkDeclarationsTest
 {
 };
 
-TEST_P(SmtLibBenchmarkQuantifiers, LeavesBoundVariablesUndeclared)
+TEST_P(SmtLibBenchmarkQuantifiersTest, LeavesBoundVariablesUndeclared)
 {
   Term x = s->make_symbol("x", intsort);
   Term i = s->make_param("i", intsort);
@@ -1537,21 +1525,21 @@ TEST_P(SmtLibBenchmarkQuantifiers, LeavesBoundVariablesUndeclared)
 }
 
 INSTANTIATE_TEST_SUITE_P(
-    UnitUtil,
-    SmtLibBenchmarkQuantifiers,
+    ,
+    SmtLibBenchmarkQuantifiersTest,
     testing::ValuesIn(filter_solver_configurations_with_generic(
         { SolverAttribute::TERMITER,
           SolverAttribute::THEORY_INT,
           SolverAttribute::QUANTIFIERS })),
     ConfigName());
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(SmtLibBenchmarkRenamedSorts);
-class SmtLibBenchmarkRenamedSorts : public SmtLibBenchmarkDeclarations
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(SmtLibBenchmarkRenamedSortsTest);
+class SmtLibBenchmarkRenamedSortsTest : public SmtLibBenchmarkDeclarationsTest
 {
 };
 
 // a renamed sort is written by its new name inside an assertion too
-TEST_P(SmtLibBenchmarkRenamedSorts, BinderUsesTheNewName)
+TEST_P(SmtLibBenchmarkRenamedSortsTest, BinderUsesTheNewName)
 {
   if (s->get_kind() == solvers::GENERIC)
   {
@@ -1586,8 +1574,8 @@ TEST_P(SmtLibBenchmarkRenamedSorts, BinderUsesTheNewName)
 }
 
 INSTANTIATE_TEST_SUITE_P(
-    UnitUtil,
-    SmtLibBenchmarkRenamedSorts,
+    ,
+    SmtLibBenchmarkRenamedSortsTest,
     testing::ValuesIn(filter_solver_configurations_with_generic(
         { SolverAttribute::TERMITER,
           SolverAttribute::THEORY_INT,

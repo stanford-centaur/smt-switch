@@ -16,21 +16,21 @@
 #include "smt-switch/solver.h"
 #include "smt-switch/sort.h"
 #include "smt-switch/term.h"
+#include "solver_test.h"
 
 namespace smt::tests {
 
 namespace {
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(UnitTermIdTests);
-class UnitTermIdTests : public testing::Test,
-                        public testing::WithParamInterface<SolverConfiguration>
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(TermIdTest);
+class TermIdTest : public SolverTest
 {
  protected:
   void SetUp() override
   {
-    s = create_solver(GetParam());
+    SolverTest::SetUp();
     s->set_opt("produce-models", "true");
-    s->set_opt("incremental", "true");
+    enable_incremental();
 
     boolsort = s->make_sort(SortKind::BOOL);
     bvsort = s->make_sort(SortKind::BV, 4);
@@ -40,12 +40,11 @@ class UnitTermIdTests : public testing::Test,
     y = s->make_symbol("y", bvsort);
     one = s->make_term(1, bvsort);
   }
-  SmtSolver s;
   Sort boolsort, bvsort;
   Term a, b, x, y, one;
 };
 
-TEST_P(UnitTermIdTests, BasicTest)
+TEST_P(TermIdTest, IdsFollowTermEquality)
 {
   EXPECT_EQ(a->get_id(), a->get_id());
   EXPECT_EQ(x->get_id(), x->get_id());
@@ -81,9 +80,10 @@ TEST_P(UnitTermIdTests, BasicTest)
 }
 
 INSTANTIATE_TEST_SUITE_P(
-    ParameterizedUnitTermIdTests,
-    UnitTermIdTests,
-    testing::ValuesIn(available_solver_configurations_with_generic()));
+    ,
+    TermIdTest,
+    testing::ValuesIn(available_solver_configurations_with_generic()),
+    ConfigName());
 
 }  // namespace
 

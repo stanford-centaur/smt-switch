@@ -27,16 +27,12 @@ namespace smt::tests {
 
 namespace {
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(VariadicOpsTests);
-class VariadicOpsTests : public testing::Test,
-                         public testing::WithParamInterface<SolverConfiguration>
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(VariadicOpTest);
+class VariadicOpTest : public SolverTest
 {
- protected:
-  void SetUp() override { s = create_solver(GetParam()); }
-  SmtSolver s;
 };
 
-TEST_P(VariadicOpsTests, NoArguments)
+TEST_P(VariadicOpTest, NoArguments)
 {
   for (Op::Kind kind : { Op::And,
                          Op::Implies,
@@ -51,16 +47,17 @@ TEST_P(VariadicOpsTests, NoArguments)
   }
 }
 
-INSTANTIATE_TEST_SUITE_P(ParameterizedSolverVariadicOpsTests,
-                         VariadicOpsTests,
-                         testing::ValuesIn(available_solver_configurations()));
+INSTANTIATE_TEST_SUITE_P(,
+                         VariadicOpTest,
+                         testing::ValuesIn(available_solver_configurations()),
+                         ConfigName());
 
 /** Checks a backend's applications of an operator to more than two arguments
  *  against the applications to two that SMT-LIB defines them as, whether the
  *  solver applies the operator to more arguments itself or the backend builds
  *  them from applications to two.
  */
-class NaryTests : public SolverTest
+class NaryTest : public SolverTest
 {
  protected:
   void SetUp() override
@@ -167,62 +164,62 @@ class NaryTests : public SolverTest
   std::size_t next_symbol = 0;
 };
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(BoolNaryTests);
-class BoolNaryTests : public NaryTests
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(BoolNaryTest);
+class BoolNaryTest : public NaryTest
 {
  protected:
   void SetUp() override
   {
-    NaryTests::SetUp();
+    NaryTest::SetUp();
     sort = s->make_sort(SortKind::BOOL);
   }
 };
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(IntNaryTests);
-class IntNaryTests : public NaryTests
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(IntNaryTest);
+class IntNaryTest : public NaryTest
 {
  protected:
   void SetUp() override
   {
-    NaryTests::SetUp();
+    NaryTest::SetUp();
     sort = s->make_sort(SortKind::INT);
   }
 };
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(RealNaryTests);
-class RealNaryTests : public NaryTests
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(RealNaryTest);
+class RealNaryTest : public NaryTest
 {
  protected:
   void SetUp() override
   {
-    NaryTests::SetUp();
+    NaryTest::SetUp();
     sort = s->make_sort(SortKind::REAL);
   }
 };
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(BVNaryTests);
-class BVNaryTests : public NaryTests
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(BVNaryTest);
+class BVNaryTest : public NaryTest
 {
  protected:
   void SetUp() override
   {
-    NaryTests::SetUp();
+    NaryTest::SetUp();
     sort = s->make_sort(SortKind::BV, 8);
   }
 };
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(StrNaryTests);
-class StrNaryTests : public NaryTests
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(StrNaryTest);
+class StrNaryTest : public NaryTest
 {
  protected:
   void SetUp() override
   {
-    NaryTests::SetUp();
+    NaryTest::SetUp();
     sort = s->make_sort(SortKind::STRING);
   }
 };
 
-TEST_P(BoolNaryTests, MatchesSmtLibDefinition)
+TEST_P(BoolNaryTest, MatchesSmtLibDefinition)
 {
   for (Op::Kind kind :
        { Op::And, Op::Or, Op::Xor, Op::Implies, Op::Equal, Op::Distinct })
@@ -231,7 +228,7 @@ TEST_P(BoolNaryTests, MatchesSmtLibDefinition)
   }
 }
 
-TEST_P(BoolNaryTests, OneArgument)
+TEST_P(BoolNaryTest, OneArgument)
 {
   TermVec args = make_args(sort, 1);
   for (Op::Kind kind : { Op::And, Op::Implies, Op::Equal, Op::Distinct })
@@ -241,7 +238,7 @@ TEST_P(BoolNaryTests, OneArgument)
   }
 }
 
-TEST_P(IntNaryTests, MatchesSmtLibDefinition)
+TEST_P(IntNaryTest, MatchesSmtLibDefinition)
 {
   for (Op::Kind kind : { Op::Plus,
                          Op::Minus,
@@ -258,7 +255,7 @@ TEST_P(IntNaryTests, MatchesSmtLibDefinition)
   }
 }
 
-TEST_P(RealNaryTests, MatchesSmtLibDefinition)
+TEST_P(RealNaryTest, MatchesSmtLibDefinition)
 {
   for (Op::Kind kind : { Op::Minus, Op::Div, Op::Lt })
   {
@@ -266,7 +263,7 @@ TEST_P(RealNaryTests, MatchesSmtLibDefinition)
   }
 }
 
-TEST_P(BVNaryTests, MatchesSmtLibDefinition)
+TEST_P(BVNaryTest, MatchesSmtLibDefinition)
 {
   for (Op::Kind kind : { Op::BVAnd,
                          Op::BVOr,
@@ -280,7 +277,7 @@ TEST_P(BVNaryTests, MatchesSmtLibDefinition)
   }
 }
 
-TEST_P(StrNaryTests, MatchesSmtLibDefinition)
+TEST_P(StrNaryTest, MatchesSmtLibDefinition)
 {
   for (Op::Kind kind : { Op::StrConcat, Op::StrLt, Op::StrLeq })
   {
@@ -288,31 +285,31 @@ TEST_P(StrNaryTests, MatchesSmtLibDefinition)
   }
 }
 
-INSTANTIATE_TEST_SUITE_P(ParameterizedSolverVariadicOpsTests,
-                         BoolNaryTests,
+INSTANTIATE_TEST_SUITE_P(,
+                         BoolNaryTest,
                          testing::ValuesIn(available_solver_configurations()),
                          ConfigName());
 
-INSTANTIATE_TEST_SUITE_P(ParameterizedSolverVariadicOpsTests,
-                         IntNaryTests,
+INSTANTIATE_TEST_SUITE_P(,
+                         IntNaryTest,
                          testing::ValuesIn(filter_solver_configurations(
                              { SolverAttribute::THEORY_INT })),
                          ConfigName());
 
-INSTANTIATE_TEST_SUITE_P(ParameterizedSolverVariadicOpsTests,
-                         RealNaryTests,
+INSTANTIATE_TEST_SUITE_P(,
+                         RealNaryTest,
                          testing::ValuesIn(filter_solver_configurations(
                              { SolverAttribute::THEORY_REAL })),
                          ConfigName());
 
-INSTANTIATE_TEST_SUITE_P(ParameterizedSolverVariadicOpsTests,
-                         BVNaryTests,
+INSTANTIATE_TEST_SUITE_P(,
+                         BVNaryTest,
                          testing::ValuesIn(filter_solver_configurations(
                              { SolverAttribute::THEORY_BV })),
                          ConfigName());
 
-INSTANTIATE_TEST_SUITE_P(ParameterizedSolverVariadicOpsTests,
-                         StrNaryTests,
+INSTANTIATE_TEST_SUITE_P(,
+                         StrNaryTest,
                          testing::ValuesIn(filter_solver_configurations(
                              { SolverAttribute::THEORY_STR })),
                          ConfigName());

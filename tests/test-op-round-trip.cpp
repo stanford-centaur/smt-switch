@@ -23,18 +23,18 @@
 #include "smt-switch/solver_enums.h"
 #include "smt-switch/sort.h"
 #include "smt-switch/term.h"
+#include "solver_test.h"
 
 namespace smt::tests {
 
 namespace {
 
-class OpRoundTripTests : public testing::Test,
-                         public testing::WithParamInterface<SolverConfiguration>
+class OpRoundTripTest : public SolverTest
 {
  protected:
   void SetUp() override
   {
-    s = create_solver(GetParam());
+    SolverTest::SetUp();
     boolsort = s->make_sort(SortKind::BOOL);
     p = s->make_symbol("p", boolsort);
     q = s->make_symbol("q", boolsort);
@@ -57,23 +57,22 @@ class OpRoundTripTests : public testing::Test,
                           << children.size() << " children, giving " << rebuilt;
   }
 
-  SmtSolver s;
   Sort boolsort;
   Term p, q, r;
 };
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(BoolRoundTripTests);
-class BoolRoundTripTests : public OpRoundTripTests
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(BoolRoundTripTest);
+class BoolRoundTripTest : public OpRoundTripTest
 {
 };
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(BVRoundTripTests);
-class BVRoundTripTests : public OpRoundTripTests
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(BVRoundTripTest);
+class BVRoundTripTest : public OpRoundTripTest
 {
  protected:
   void SetUp() override
   {
-    OpRoundTripTests::SetUp();
+    OpRoundTripTest::SetUp();
     bvsort = s->make_sort(SortKind::BV, 4);
     x = s->make_symbol("x", bvsort);
     y = s->make_symbol("y", bvsort);
@@ -82,13 +81,13 @@ class BVRoundTripTests : public OpRoundTripTests
   Term x, y;
 };
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(IntRoundTripTests);
-class IntRoundTripTests : public OpRoundTripTests
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(IntRoundTripTest);
+class IntRoundTripTest : public OpRoundTripTest
 {
  protected:
   void SetUp() override
   {
-    OpRoundTripTests::SetUp();
+    OpRoundTripTest::SetUp();
     intsort = s->make_sort(SortKind::INT);
     a = s->make_symbol("a", intsort);
     b = s->make_symbol("b", intsort);
@@ -97,13 +96,13 @@ class IntRoundTripTests : public OpRoundTripTests
   Term a, b;
 };
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(RealRoundTripTests);
-class RealRoundTripTests : public OpRoundTripTests
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(RealRoundTripTest);
+class RealRoundTripTest : public OpRoundTripTest
 {
  protected:
   void SetUp() override
   {
-    OpRoundTripTests::SetUp();
+    OpRoundTripTest::SetUp();
     intsort = s->make_sort(SortKind::INT);
     a = s->make_symbol("a", intsort);
     Sort realsort = s->make_sort(SortKind::REAL);
@@ -114,13 +113,13 @@ class RealRoundTripTests : public OpRoundTripTests
   Term a, u, v;
 };
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(IntBVRoundTripTests);
-class IntBVRoundTripTests : public OpRoundTripTests
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(IntBVRoundTripTest);
+class IntBVRoundTripTest : public OpRoundTripTest
 {
  protected:
   void SetUp() override
   {
-    OpRoundTripTests::SetUp();
+    OpRoundTripTest::SetUp();
     if (GetParam().solver_kind == solvers::YICES2)
     {
       GTEST_SKIP() << "Yices2 has no conversion between Int and bit-vectors, "
@@ -135,13 +134,13 @@ class IntBVRoundTripTests : public OpRoundTripTests
   Term a, x;
 };
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(ArrayRoundTripTests);
-class ArrayRoundTripTests : public OpRoundTripTests
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(ArrayRoundTripTest);
+class ArrayRoundTripTest : public OpRoundTripTest
 {
  protected:
   void SetUp() override
   {
-    OpRoundTripTests::SetUp();
+    OpRoundTripTest::SetUp();
     bvsort = s->make_sort(SortKind::BV, 4);
     x = s->make_symbol("x", bvsort);
     y = s->make_symbol("y", bvsort);
@@ -151,13 +150,13 @@ class ArrayRoundTripTests : public OpRoundTripTests
   Term x, y, arr;
 };
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(FunRoundTripTests);
-class FunRoundTripTests : public OpRoundTripTests
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(FunRoundTripTest);
+class FunRoundTripTest : public OpRoundTripTest
 {
  protected:
   void SetUp() override
   {
-    OpRoundTripTests::SetUp();
+    OpRoundTripTest::SetUp();
     bvsort = s->make_sort(SortKind::BV, 4);
     x = s->make_symbol("x", bvsort);
     y = s->make_symbol("y", bvsort);
@@ -171,13 +170,13 @@ class FunRoundTripTests : public OpRoundTripTests
   Term x, y, f, g;
 };
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(QuantifierRoundTripTests);
-class QuantifierRoundTripTests : public OpRoundTripTests
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(QuantifierRoundTripTest);
+class QuantifierRoundTripTest : public OpRoundTripTest
 {
  protected:
   void SetUp() override
   {
-    OpRoundTripTests::SetUp();
+    OpRoundTripTest::SetUp();
     bvsort = s->make_sort(SortKind::BV, 4);
     x = s->make_symbol("x", bvsort);
     i = s->make_param("i", bvsort);
@@ -187,274 +186,271 @@ class QuantifierRoundTripTests : public OpRoundTripTests
   Term x, i, j;
 };
 
-TEST_P(BoolRoundTripTests, Equal)
+TEST_P(BoolRoundTripTest, Equal)
 {
   expect_round_trip(s->make_term(Op::Equal, p, q));
 }
 
-TEST_P(BoolRoundTripTests, And)
+TEST_P(BoolRoundTripTest, And)
 {
   expect_round_trip(s->make_term(Op::And, p, q));
 }
 
-TEST_P(BoolRoundTripTests, Or)
-{
-  expect_round_trip(s->make_term(Op::Or, p, q));
-}
+TEST_P(BoolRoundTripTest, Or) { expect_round_trip(s->make_term(Op::Or, p, q)); }
 
-TEST_P(BoolRoundTripTests, Xor)
+TEST_P(BoolRoundTripTest, Xor)
 {
   expect_round_trip(s->make_term(Op::Xor, p, q));
 }
 
-TEST_P(BoolRoundTripTests, Not) { expect_round_trip(s->make_term(Op::Not, p)); }
+TEST_P(BoolRoundTripTest, Not) { expect_round_trip(s->make_term(Op::Not, p)); }
 
-TEST_P(BoolRoundTripTests, Implies)
+TEST_P(BoolRoundTripTest, Implies)
 {
   expect_round_trip(s->make_term(Op::Implies, p, q));
 }
 
-TEST_P(BoolRoundTripTests, Ite)
+TEST_P(BoolRoundTripTest, Ite)
 {
   expect_round_trip(s->make_term(Op::Ite, p, q, r));
 }
 
-TEST_P(BoolRoundTripTests, Distinct)
+TEST_P(BoolRoundTripTest, Distinct)
 {
   expect_round_trip(s->make_term(Op::Distinct, p, q));
 }
 
-TEST_P(BVRoundTripTests, BVNot)
+TEST_P(BVRoundTripTest, BVNot)
 {
   expect_round_trip(s->make_term(Op::BVNot, x));
 }
 
-TEST_P(BVRoundTripTests, BVNeg)
+TEST_P(BVRoundTripTest, BVNeg)
 {
   expect_round_trip(s->make_term(Op::BVNeg, x));
 }
 
-TEST_P(BVRoundTripTests, BVAnd)
+TEST_P(BVRoundTripTest, BVAnd)
 {
   expect_round_trip(s->make_term(Op::BVAnd, x, y));
 }
 
-TEST_P(BVRoundTripTests, BVOr)
+TEST_P(BVRoundTripTest, BVOr)
 {
   expect_round_trip(s->make_term(Op::BVOr, x, y));
 }
 
-TEST_P(BVRoundTripTests, BVXor)
+TEST_P(BVRoundTripTest, BVXor)
 {
   expect_round_trip(s->make_term(Op::BVXor, x, y));
 }
 
-TEST_P(BVRoundTripTests, BVNand)
+TEST_P(BVRoundTripTest, BVNand)
 {
   expect_round_trip(s->make_term(Op::BVNand, x, y));
 }
 
-TEST_P(BVRoundTripTests, BVNor)
+TEST_P(BVRoundTripTest, BVNor)
 {
   expect_round_trip(s->make_term(Op::BVNor, x, y));
 }
 
-TEST_P(BVRoundTripTests, BVXnor)
+TEST_P(BVRoundTripTest, BVXnor)
 {
   expect_round_trip(s->make_term(Op::BVXnor, x, y));
 }
 
-TEST_P(BVRoundTripTests, BVComp)
+TEST_P(BVRoundTripTest, BVComp)
 {
   expect_round_trip(s->make_term(Op::BVComp, x, y));
 }
 
-TEST_P(BVRoundTripTests, BVAdd)
+TEST_P(BVRoundTripTest, BVAdd)
 {
   expect_round_trip(s->make_term(Op::BVAdd, x, y));
 }
 
-TEST_P(BVRoundTripTests, BVSub)
+TEST_P(BVRoundTripTest, BVSub)
 {
   expect_round_trip(s->make_term(Op::BVSub, x, y));
 }
 
-TEST_P(BVRoundTripTests, BVMul)
+TEST_P(BVRoundTripTest, BVMul)
 {
   expect_round_trip(s->make_term(Op::BVMul, x, y));
 }
 
-TEST_P(BVRoundTripTests, BVUdiv)
+TEST_P(BVRoundTripTest, BVUdiv)
 {
   expect_round_trip(s->make_term(Op::BVUdiv, x, y));
 }
 
-TEST_P(BVRoundTripTests, BVSdiv)
+TEST_P(BVRoundTripTest, BVSdiv)
 {
   expect_round_trip(s->make_term(Op::BVSdiv, x, y));
 }
 
-TEST_P(BVRoundTripTests, BVUrem)
+TEST_P(BVRoundTripTest, BVUrem)
 {
   expect_round_trip(s->make_term(Op::BVUrem, x, y));
 }
 
-TEST_P(BVRoundTripTests, BVSrem)
+TEST_P(BVRoundTripTest, BVSrem)
 {
   expect_round_trip(s->make_term(Op::BVSrem, x, y));
 }
 
-TEST_P(BVRoundTripTests, BVSmod)
+TEST_P(BVRoundTripTest, BVSmod)
 {
   expect_round_trip(s->make_term(Op::BVSmod, x, y));
 }
 
-TEST_P(BVRoundTripTests, BVShl)
+TEST_P(BVRoundTripTest, BVShl)
 {
   expect_round_trip(s->make_term(Op::BVShl, x, y));
 }
 
-TEST_P(BVRoundTripTests, BVAshr)
+TEST_P(BVRoundTripTest, BVAshr)
 {
   expect_round_trip(s->make_term(Op::BVAshr, x, y));
 }
 
-TEST_P(BVRoundTripTests, BVLshr)
+TEST_P(BVRoundTripTest, BVLshr)
 {
   expect_round_trip(s->make_term(Op::BVLshr, x, y));
 }
 
-TEST_P(BVRoundTripTests, BVUlt)
+TEST_P(BVRoundTripTest, BVUlt)
 {
   expect_round_trip(s->make_term(Op::BVUlt, x, y));
 }
 
-TEST_P(BVRoundTripTests, BVUle)
+TEST_P(BVRoundTripTest, BVUle)
 {
   expect_round_trip(s->make_term(Op::BVUle, x, y));
 }
 
-TEST_P(BVRoundTripTests, BVUgt)
+TEST_P(BVRoundTripTest, BVUgt)
 {
   expect_round_trip(s->make_term(Op::BVUgt, x, y));
 }
 
-TEST_P(BVRoundTripTests, BVUge)
+TEST_P(BVRoundTripTest, BVUge)
 {
   expect_round_trip(s->make_term(Op::BVUge, x, y));
 }
 
-TEST_P(BVRoundTripTests, BVSlt)
+TEST_P(BVRoundTripTest, BVSlt)
 {
   expect_round_trip(s->make_term(Op::BVSlt, x, y));
 }
 
-TEST_P(BVRoundTripTests, BVSle)
+TEST_P(BVRoundTripTest, BVSle)
 {
   expect_round_trip(s->make_term(Op::BVSle, x, y));
 }
 
-TEST_P(BVRoundTripTests, BVSgt)
+TEST_P(BVRoundTripTest, BVSgt)
 {
   expect_round_trip(s->make_term(Op::BVSgt, x, y));
 }
 
-TEST_P(BVRoundTripTests, BVSge)
+TEST_P(BVRoundTripTest, BVSge)
 {
   expect_round_trip(s->make_term(Op::BVSge, x, y));
 }
 
-TEST_P(BVRoundTripTests, Concat)
+TEST_P(BVRoundTripTest, Concat)
 {
   expect_round_trip(s->make_term(Op::Concat, x, y));
 }
 
-TEST_P(BVRoundTripTests, Extract)
+TEST_P(BVRoundTripTest, Extract)
 {
   expect_round_trip(s->make_term(Op(Op::Extract, 2, 1), x));
 }
 
-TEST_P(BVRoundTripTests, ZeroExtend)
+TEST_P(BVRoundTripTest, ZeroExtend)
 {
   expect_round_trip(s->make_term(Op(Op::Zero_Extend, 2), x));
 }
 
-TEST_P(BVRoundTripTests, SignExtend)
+TEST_P(BVRoundTripTest, SignExtend)
 {
   expect_round_trip(s->make_term(Op(Op::Sign_Extend, 2), x));
 }
 
-TEST_P(BVRoundTripTests, Repeat)
+TEST_P(BVRoundTripTest, Repeat)
 {
   expect_round_trip(s->make_term(Op(Op::Repeat, 2), x));
 }
 
-TEST_P(BVRoundTripTests, RotateLeft)
+TEST_P(BVRoundTripTest, RotateLeft)
 {
   expect_round_trip(s->make_term(Op(Op::Rotate_Left, 2), x));
 }
 
-TEST_P(BVRoundTripTests, RotateRight)
+TEST_P(BVRoundTripTest, RotateRight)
 {
   expect_round_trip(s->make_term(Op(Op::Rotate_Right, 2), x));
 }
 
-TEST_P(BVRoundTripTests, SumOfProduct)
+TEST_P(BVRoundTripTest, SumOfProduct)
 {
   expect_round_trip(s->make_term(Op::BVAdd, x, s->make_term(Op::BVMul, y, x)));
 }
 
-TEST_P(BVRoundTripTests, Square)
+TEST_P(BVRoundTripTest, Square)
 {
   expect_round_trip(s->make_term(Op::BVMul, x, x));
 }
 
-TEST_P(BVRoundTripTests, Cube)
+TEST_P(BVRoundTripTest, Cube)
 {
   expect_round_trip(s->make_term(Op::BVMul, x, s->make_term(Op::BVMul, x, x)));
 }
 
-TEST_P(BVRoundTripTests, ProductOfSquare)
+TEST_P(BVRoundTripTest, ProductOfSquare)
 {
   expect_round_trip(s->make_term(Op::BVMul, y, s->make_term(Op::BVMul, x, x)));
 }
 
-TEST_P(IntRoundTripTests, Plus)
+TEST_P(IntRoundTripTest, Plus)
 {
   expect_round_trip(s->make_term(Op::Plus, a, b));
 }
 
-TEST_P(IntRoundTripTests, Minus)
+TEST_P(IntRoundTripTest, Minus)
 {
   expect_round_trip(s->make_term(Op::Minus, a, b));
 }
 
-TEST_P(IntRoundTripTests, Negate)
+TEST_P(IntRoundTripTest, Negate)
 {
   expect_round_trip(s->make_term(Op::Negate, a));
 }
 
-TEST_P(IntRoundTripTests, Mult)
+TEST_P(IntRoundTripTest, Mult)
 {
   expect_round_trip(s->make_term(Op::Mult, a, b));
 }
 
-TEST_P(IntRoundTripTests, IntDiv)
+TEST_P(IntRoundTripTest, IntDiv)
 {
   expect_round_trip(s->make_term(Op::IntDiv, a, b));
 }
 
-TEST_P(IntRoundTripTests, Mod)
+TEST_P(IntRoundTripTest, Mod)
 {
   expect_round_trip(s->make_term(Op::Mod, a, b));
 }
 
-TEST_P(IntRoundTripTests, Divisible)
+TEST_P(IntRoundTripTest, Divisible)
 {
   expect_round_trip(s->make_term(Op(Op::Divisible, 3), a));
 }
 
-TEST_P(IntRoundTripTests, DivisibleWithConstant)
+TEST_P(IntRoundTripTest, DivisibleWithConstant)
 {
   // MathSAT keeps the constant apart, as the congruence a = 2 mod 3
   expect_round_trip(
@@ -462,43 +458,43 @@ TEST_P(IntRoundTripTests, DivisibleWithConstant)
                    s->make_term(Op::Minus, a, s->make_term(2, intsort))));
 }
 
-TEST_P(IntRoundTripTests, Abs) { expect_round_trip(s->make_term(Op::Abs, a)); }
+TEST_P(IntRoundTripTest, Abs) { expect_round_trip(s->make_term(Op::Abs, a)); }
 
-TEST_P(IntRoundTripTests, Pow)
+TEST_P(IntRoundTripTest, Pow)
 {
   expect_round_trip(s->make_term(Op::Pow, a, s->make_term(4, intsort)));
 }
 
-TEST_P(IntRoundTripTests, Lt) { expect_round_trip(s->make_term(Op::Lt, a, b)); }
+TEST_P(IntRoundTripTest, Lt) { expect_round_trip(s->make_term(Op::Lt, a, b)); }
 
-TEST_P(IntRoundTripTests, Le) { expect_round_trip(s->make_term(Op::Le, a, b)); }
+TEST_P(IntRoundTripTest, Le) { expect_round_trip(s->make_term(Op::Le, a, b)); }
 
-TEST_P(IntRoundTripTests, Gt) { expect_round_trip(s->make_term(Op::Gt, a, b)); }
+TEST_P(IntRoundTripTest, Gt) { expect_round_trip(s->make_term(Op::Gt, a, b)); }
 
-TEST_P(IntRoundTripTests, Ge) { expect_round_trip(s->make_term(Op::Ge, a, b)); }
+TEST_P(IntRoundTripTest, Ge) { expect_round_trip(s->make_term(Op::Ge, a, b)); }
 
-TEST_P(IntRoundTripTests, ScaledSum)
+TEST_P(IntRoundTripTest, ScaledSum)
 {
   expect_round_trip(s->make_term(
       Op::Plus, s->make_term(Op::Mult, s->make_term(2, intsort), a), b));
 }
 
-TEST_P(IntRoundTripTests, ScaledTerm)
+TEST_P(IntRoundTripTest, ScaledTerm)
 {
   expect_round_trip(s->make_term(Op::Mult, s->make_term(-1, intsort), b));
 }
 
-TEST_P(IntRoundTripTests, ConstantSummand)
+TEST_P(IntRoundTripTest, ConstantSummand)
 {
   expect_round_trip(s->make_term(Op::Plus, a, s->make_term(2, intsort)));
 }
 
-TEST_P(RealRoundTripTests, Div)
+TEST_P(RealRoundTripTest, Div)
 {
   expect_round_trip(s->make_term(Op::Div, u, v));
 }
 
-TEST_P(RealRoundTripTests, ToReal)
+TEST_P(RealRoundTripTest, ToReal)
 {
   Term t = s->make_term(Op::To_Real, a);
   if (t == a)
@@ -509,62 +505,62 @@ TEST_P(RealRoundTripTests, ToReal)
   expect_round_trip(t);
 }
 
-TEST_P(RealRoundTripTests, ToInt)
+TEST_P(RealRoundTripTest, ToInt)
 {
   expect_round_trip(s->make_term(Op::To_Int, u));
 }
 
-TEST_P(RealRoundTripTests, IsInt)
+TEST_P(RealRoundTripTest, IsInt)
 {
   expect_round_trip(s->make_term(Op::Is_Int, u));
 }
 
-TEST_P(IntBVRoundTripTests, UBVToInt)
+TEST_P(IntBVRoundTripTest, UBVToInt)
 {
   expect_round_trip(s->make_term(Op::UBV_To_Int, x));
 }
 
-TEST_P(IntBVRoundTripTests, SBVToInt)
+TEST_P(IntBVRoundTripTest, SBVToInt)
 {
   expect_round_trip(s->make_term(Op::SBV_To_Int, x));
 }
 
-TEST_P(IntBVRoundTripTests, IntToBV)
+TEST_P(IntBVRoundTripTest, IntToBV)
 {
   expect_round_trip(s->make_term(Op(Op::Int_To_BV, 4), a));
 }
 
-TEST_P(ArrayRoundTripTests, Select)
+TEST_P(ArrayRoundTripTest, Select)
 {
   expect_round_trip(s->make_term(Op::Select, arr, x));
 }
 
-TEST_P(ArrayRoundTripTests, Store)
+TEST_P(ArrayRoundTripTest, Store)
 {
   expect_round_trip(s->make_term(Op::Store, arr, x, y));
 }
 
-TEST_P(FunRoundTripTests, ApplyUnary)
+TEST_P(FunRoundTripTest, ApplyUnary)
 {
   expect_round_trip(s->make_term(Op::Apply, f, x));
 }
 
-TEST_P(FunRoundTripTests, ApplyBinary)
+TEST_P(FunRoundTripTest, ApplyBinary)
 {
   expect_round_trip(s->make_term(Op::Apply, g, x, y));
 }
 
-TEST_P(QuantifierRoundTripTests, Forall)
+TEST_P(QuantifierRoundTripTest, Forall)
 {
   expect_round_trip(s->make_term(Op::Forall, i, s->make_term(Op::BVUle, i, x)));
 }
 
-TEST_P(QuantifierRoundTripTests, Exists)
+TEST_P(QuantifierRoundTripTest, Exists)
 {
   expect_round_trip(s->make_term(Op::Exists, i, s->make_term(Op::BVUle, i, x)));
 }
 
-TEST_P(QuantifierRoundTripTests, ForallTwoParams)
+TEST_P(QuantifierRoundTripTest, ForallTwoParams)
 {
   Term body = s->make_term(Op::BVUle, s->make_term(Op::BVAdd, i, j), x);
   expect_round_trip(s->make_term(Op::Forall, { i, j, body }));
@@ -572,28 +568,28 @@ TEST_P(QuantifierRoundTripTests, ForallTwoParams)
 
 INSTANTIATE_TEST_SUITE_P(
     ,
-    BoolRoundTripTests,
+    BoolRoundTripTest,
     testing::ValuesIn(filter_solver_configurations_with_generic(
         { SolverAttribute::TERMITER })),
     ConfigName());
 
 INSTANTIATE_TEST_SUITE_P(
     ,
-    BVRoundTripTests,
+    BVRoundTripTest,
     testing::ValuesIn(filter_solver_configurations_with_generic(
         { SolverAttribute::TERMITER, SolverAttribute::THEORY_BV })),
     ConfigName());
 
 INSTANTIATE_TEST_SUITE_P(
     ,
-    IntRoundTripTests,
+    IntRoundTripTest,
     testing::ValuesIn(filter_solver_configurations_with_generic(
         { SolverAttribute::TERMITER, SolverAttribute::THEORY_INT })),
     ConfigName());
 
 INSTANTIATE_TEST_SUITE_P(
     ,
-    RealRoundTripTests,
+    RealRoundTripTest,
     testing::ValuesIn(filter_solver_configurations_with_generic(
         { SolverAttribute::TERMITER,
           SolverAttribute::THEORY_INT,
@@ -602,7 +598,7 @@ INSTANTIATE_TEST_SUITE_P(
 
 INSTANTIATE_TEST_SUITE_P(
     ,
-    IntBVRoundTripTests,
+    IntBVRoundTripTest,
     testing::ValuesIn(filter_solver_configurations_with_generic(
         { SolverAttribute::TERMITER,
           SolverAttribute::THEORY_INT,
@@ -611,21 +607,21 @@ INSTANTIATE_TEST_SUITE_P(
 
 INSTANTIATE_TEST_SUITE_P(
     ,
-    ArrayRoundTripTests,
+    ArrayRoundTripTest,
     testing::ValuesIn(filter_solver_configurations_with_generic(
         { SolverAttribute::TERMITER, SolverAttribute::THEORY_BV })),
     ConfigName());
 
 INSTANTIATE_TEST_SUITE_P(
     ,
-    FunRoundTripTests,
+    FunRoundTripTest,
     testing::ValuesIn(filter_solver_configurations_with_generic(
         { SolverAttribute::TERMITER, SolverAttribute::THEORY_BV })),
     ConfigName());
 
 INSTANTIATE_TEST_SUITE_P(
     ,
-    QuantifierRoundTripTests,
+    QuantifierRoundTripTest,
     testing::ValuesIn(filter_solver_configurations_with_generic(
         { SolverAttribute::TERMITER,
           SolverAttribute::THEORY_BV,

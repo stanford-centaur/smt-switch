@@ -19,37 +19,35 @@
 #include "smt-switch/sort.h"
 #include "smt-switch/term.h"
 #include "smt-switch/term_translator.h"
+#include "solver_test.h"
 
 namespace smt::tests {
 
 namespace {
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(UnitTransferTests);
-class UnitTransferTests
-    : public testing::Test,
-      public testing::WithParamInterface<SolverConfiguration>
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(TransferTest);
+class TransferTest : public SolverTest
 {
  protected:
   void SetUp() override
   {
-    s = create_solver(GetParam());
+    SolverTest::SetUp();
 
     boolsort = s->make_sort(SortKind::BOOL);
     bvsort = s->make_sort(SortKind::BV, 4);
     funsort = s->make_sort(SortKind::FUNCTION, SortVec{ bvsort, bvsort });
   }
-  SmtSolver s;
   Sort boolsort, bvsort, funsort;
 };
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(UnitQuantifierTransferTests);
-class UnitQuantifierTransferTests : public UnitTransferTests
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(QuantifierTransferTest);
+class QuantifierTransferTest : public TransferTest
 {
 };
 
 // TODO: Eventually test transferring terms between each pair of solvers
 
-TEST_P(UnitTransferTests, SimpleUFTransfer)
+TEST_P(TransferTest, Application)
 {
   Term a = s->make_symbol("a", bvsort);
   Term f = s->make_symbol("f", funsort);
@@ -65,7 +63,7 @@ TEST_P(UnitTransferTests, SimpleUFTransfer)
   EXPECT_EQ(fa_2->get_children(), (TermVec{ f2, a2 }));
 }
 
-TEST_P(UnitTransferTests, MonotonicUF)
+TEST_P(TransferTest, MonotonicUF)
 {
   Term x = s->make_param("x", bvsort);
   Term y = s->make_param("y", bvsort);
@@ -84,11 +82,12 @@ TEST_P(UnitTransferTests, MonotonicUF)
   // EXPECT_NO_THROW(tr.transfer_term(fx_le_fy));
 }
 
-INSTANTIATE_TEST_SUITE_P(ParameterizedTransferUnit,
-                         UnitTransferTests,
+INSTANTIATE_TEST_SUITE_P(,
+                         TransferTest,
                          testing::ValuesIn(filter_solver_configurations(
                              { SolverAttribute::FULL_TRANSFER,
-                               SolverAttribute::QUANTIFIERS })));
+                               SolverAttribute::QUANTIFIERS })),
+                         ConfigName());
 
 }  // namespace
 

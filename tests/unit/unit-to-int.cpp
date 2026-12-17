@@ -28,6 +28,7 @@
 #include "smt-switch/solver.h"
 #include "smt-switch/sort.h"
 #include "smt-switch/term.h"
+#include "solver_test.h"
 
 namespace smt::tests {
 
@@ -38,15 +39,14 @@ const std::int64_t int64_max = std::numeric_limits<std::int64_t>::max();
 const std::int64_t int64_min = std::numeric_limits<std::int64_t>::min();
 constexpr std::int64_t two_to_the_40 = static_cast<std::int64_t>(1ULL << 40U);
 
-class ToIntTests : public testing::Test,
-                   public testing::WithParamInterface<SolverConfiguration>
+class ToIntTest : public SolverTest
 {
  protected:
   void SetUp() override
   {
-    s = create_solver(GetParam());
+    SolverTest::SetUp();
     s->set_opt("produce-models", "true");
-    s->set_opt("incremental", "true");
+    enable_incremental();
   }
 
   /** Returns the value a model gives a fresh symbol constrained to equal t */
@@ -65,17 +65,16 @@ class ToIntTests : public testing::Test,
   /** Returns the value t, followed by the same value from a model */
   TermVec with_model_value(const Term & t) { return { t, model_value(t) }; }
 
-  SmtSolver s;
   std::size_t num_symbols = 0;
 };
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(ToIntBVTests);
-class ToIntBVTests : public ToIntTests
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(ToIntBVTest);
+class ToIntBVTest : public ToIntTest
 {
 };
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(ToIntIntTests);
-class ToIntIntTests : public ToIntTests
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(ToIntIntTest);
+class ToIntIntTest : public ToIntTest
 {
  protected:
   /** Returns the integer n, outside the std::int64_t range, and equal to the
@@ -98,13 +97,13 @@ class ToIntIntTests : public ToIntTests
   }
 };
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(ToIntRealTests);
-class ToIntRealTests : public ToIntTests
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(ToIntRealTest);
+class ToIntRealTest : public ToIntTest
 {
 };
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(ToBits);
-class ToBits : public ToIntTests
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(ToBitsTest);
+class ToBitsTest : public ToIntTest
 {
  protected:
   /** The bits of the value of a bit-vector sort of the given width that val
@@ -119,7 +118,7 @@ class ToBits : public ToIntTests
   }
 };
 
-TEST_P(ToIntBVTests, Unsigned)
+TEST_P(ToIntBVTest, Unsigned)
 {
   Sort bv32 = s->make_sort(SortKind::BV, 32);
   Sort bv64 = s->make_sort(SortKind::BV, 64);
@@ -143,7 +142,7 @@ TEST_P(ToIntBVTests, Unsigned)
   }
 }
 
-TEST_P(ToIntBVTests, Signed)
+TEST_P(ToIntBVTest, Signed)
 {
   Sort bv4 = s->make_sort(SortKind::BV, 4);
   Sort bv64 = s->make_sort(SortKind::BV, 64);
@@ -174,7 +173,7 @@ TEST_P(ToIntBVTests, Signed)
   EXPECT_EQ(s->make_term("1000", bv4, 2)->to_int(), std::uint64_t(8));
 }
 
-TEST_P(ToIntBVTests, MadeFromInt64)
+TEST_P(ToIntBVTest, MadeFromInt64)
 {
   // values that need more than 32 bits
   Sort bv64 = s->make_sort(SortKind::BV, 64);
@@ -186,7 +185,7 @@ TEST_P(ToIntBVTests, MadeFromInt64)
   }
 }
 
-TEST_P(ToIntBVTests, WideValueThatFits)
+TEST_P(ToIntBVTest, WideValueThatFits)
 {
   for (std::uint64_t width : { 65u, 128u, 1024u })
   {
@@ -220,7 +219,7 @@ TEST_P(ToIntBVTests, WideValueThatFits)
   }
 }
 
-TEST_P(ToIntBVTests, WideValueThatDoesNotFit)
+TEST_P(ToIntBVTest, WideValueThatDoesNotFit)
 {
   for (std::uint64_t width : { 65u, 128u, 1024u })
   {
@@ -248,7 +247,7 @@ TEST_P(ToIntBVTests, WideValueThatDoesNotFit)
   }
 }
 
-TEST_P(ToIntBVTests, ConstantNeedsNoModel)
+TEST_P(ToIntBVTest, ConstantNeedsNoModel)
 {
   Sort bv4 = s->make_sort(SortKind::BV, 4);
   Term five = s->make_term(5, bv4);
@@ -262,14 +261,14 @@ TEST_P(ToIntBVTests, ConstantNeedsNoModel)
   EXPECT_EQ(minus_three->to_signed_int(), -3);
 }
 
-TEST_P(ToIntBVTests, NotAValue)
+TEST_P(ToIntBVTest, NotAValue)
 {
   Term x = s->make_symbol("y", s->make_sort(SortKind::BV, 8));
   EXPECT_THROW(x->to_int(), IncorrectUsageException);
   EXPECT_THROW(x->to_signed_int(), IncorrectUsageException);
 }
 
-TEST_P(ToIntIntTests, InRange)
+TEST_P(ToIntIntTest, InRange)
 {
   Sort intsort = s->make_sort(SortKind::INT);
   for (std::int64_t i :
@@ -284,7 +283,7 @@ TEST_P(ToIntIntTests, InRange)
   }
 }
 
-TEST_P(ToIntIntTests, Negative)
+TEST_P(ToIntIntTest, Negative)
 {
   Sort intsort = s->make_sort(SortKind::INT);
   for (std::int64_t i : { std::int64_t(-5), int64_min })
@@ -298,7 +297,7 @@ TEST_P(ToIntIntTests, Negative)
   }
 }
 
-TEST_P(ToIntIntTests, AboveInt64Max)
+TEST_P(ToIntIntTest, AboveInt64Max)
 {
   for (const Term & v : big_int_values("9223372036854775808", { int64_max, 1 }))
   {
@@ -315,7 +314,7 @@ TEST_P(ToIntIntTests, AboveInt64Max)
   }
 }
 
-TEST_P(ToIntIntTests, OutOfRange)
+TEST_P(ToIntIntTest, OutOfRange)
 {
   TermVec values =
       big_int_values("18446744073709551616", { int64_max, int64_max, 2 });
@@ -332,14 +331,14 @@ TEST_P(ToIntIntTests, OutOfRange)
   }
 }
 
-TEST_P(ToIntIntTests, NotAValue)
+TEST_P(ToIntIntTest, NotAValue)
 {
   Term x = s->make_symbol("y", s->make_sort(SortKind::INT));
   EXPECT_THROW(x->to_int(), IncorrectUsageException);
   EXPECT_THROW(x->to_signed_int(), IncorrectUsageException);
 }
 
-TEST_P(ToIntRealTests, IntegralValue)
+TEST_P(ToIntRealTest, IntegralValue)
 {
   Sort realsort = s->make_sort(SortKind::REAL);
   for (const Term & v : with_model_value(s->make_term(2, realsort)))
@@ -356,7 +355,7 @@ TEST_P(ToIntRealTests, IntegralValue)
   }
 }
 
-TEST_P(ToIntRealTests, NonIntegralValue)
+TEST_P(ToIntRealTest, NonIntegralValue)
 {
   Sort realsort = s->make_sort(SortKind::REAL);
   Term half = s->make_term(
@@ -367,7 +366,7 @@ TEST_P(ToIntRealTests, NonIntegralValue)
   EXPECT_THROW(v->to_signed_int(), IncorrectUsageException);
 }
 
-TEST_P(ToBits, Values)
+TEST_P(ToBitsTest, Values)
 {
   const std::pair<Term, std::string> cases[] = {
     { s->make_term(1, s->make_sort(SortKind::BV, 1)), "1" },
@@ -389,13 +388,13 @@ TEST_P(ToBits, Values)
   }
 }
 
-TEST_P(ToBits, NotAValue)
+TEST_P(ToBitsTest, NotAValue)
 {
   Term x = s->make_symbol("y", s->make_sort(SortKind::BV, 8));
   EXPECT_THROW(x->to_bits(), IncorrectUsageException);
 }
 
-TEST_P(ToBits, DecimalAcrossLimbs)
+TEST_P(ToBitsTest, DecimalAcrossLimbs)
 {
   // 2^32 - 1 and 2^32, either side of one 32-bit chunk
   EXPECT_EQ(bits("4294967295", 10, 33), "0" + std::string(32, '1'));
@@ -407,7 +406,7 @@ TEST_P(ToBits, DecimalAcrossLimbs)
             std::string(128, '1'));
 }
 
-TEST_P(ToBits, DecimalAtTheBounds)
+TEST_P(ToBitsTest, DecimalAtTheBounds)
 {
   EXPECT_EQ(bits("18446744073709551615", 10, 64), std::string(64, '1'));
   EXPECT_EQ(bits("-9223372036854775808", 10, 64), "1" + std::string(63, '0'));
@@ -417,7 +416,7 @@ TEST_P(ToBits, DecimalAtTheBounds)
   EXPECT_THROW(bits("4294967296", 10, 8), IncorrectUsageException);
 }
 
-TEST_P(ToBits, PowerOfTwoBases)
+TEST_P(ToBitsTest, PowerOfTwoBases)
 {
   EXPECT_EQ(bits("777", 8, 9), std::string(9, '1'));
   EXPECT_EQ(bits("-1", 4, 3), "111");
@@ -431,29 +430,32 @@ TEST_P(ToBits, PowerOfTwoBases)
 }
 
 INSTANTIATE_TEST_SUITE_P(
-    UnitToInt,
-    ToBits,
+    ,
+    ToBitsTest,
     testing::ValuesIn(filter_solver_configurations_with_generic(
         { SolverAttribute::THEORY_BV })),
     ConfigName());
 
 INSTANTIATE_TEST_SUITE_P(
-    ParameterizedSolverToIntBVTests,
-    ToIntBVTests,
+    ,
+    ToIntBVTest,
     testing::ValuesIn(filter_solver_configurations_with_generic(
-        { SolverAttribute::THEORY_BV })));
+        { SolverAttribute::THEORY_BV })),
+    ConfigName());
 
 INSTANTIATE_TEST_SUITE_P(
-    ParameterizedSolverToIntIntTests,
-    ToIntIntTests,
+    ,
+    ToIntIntTest,
     testing::ValuesIn(filter_solver_configurations_with_generic(
-        { SolverAttribute::THEORY_INT })));
+        { SolverAttribute::THEORY_INT })),
+    ConfigName());
 
 INSTANTIATE_TEST_SUITE_P(
-    ParameterizedSolverToIntRealTests,
-    ToIntRealTests,
+    ,
+    ToIntRealTest,
     testing::ValuesIn(filter_solver_configurations_with_generic(
-        { SolverAttribute::THEORY_REAL })));
+        { SolverAttribute::THEORY_REAL })),
+    ConfigName());
 
 // SMT-LIB numerals are never negative: a negative integer value is (- n)
 TEST(ToIntParsing, SmtlibNegativeInt)

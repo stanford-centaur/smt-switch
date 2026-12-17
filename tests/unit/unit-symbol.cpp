@@ -20,30 +20,29 @@
 #include "smt-switch/solver_enums.h"
 #include "smt-switch/sort.h"
 #include "smt-switch/term.h"
+#include "solver_test.h"
 
 namespace smt::tests {
 
 namespace {
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(UnitSymbolTests);
-class UnitSymbolTests : public testing::Test,
-                        public testing::WithParamInterface<SolverConfiguration>
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(SymbolTest);
+class SymbolTest : public SolverTest
 {
  protected:
   void SetUp() override
   {
-    s = create_solver(GetParam());
+    SolverTest::SetUp();
 
     boolsort = s->make_sort(SortKind::BOOL);
     bvsort = s->make_sort(SortKind::BV, 4);
     funsort = s->make_sort(SortKind::FUNCTION, SortVec{ bvsort, bvsort });
     arrsort = s->make_sort(SortKind::ARRAY, bvsort, bvsort);
   }
-  SmtSolver s;
   Sort boolsort, bvsort, funsort, arrsort;
 };
 
-TEST_P(UnitSymbolTests, RedeclareException)
+TEST_P(SymbolTest, RedeclareException)
 {
   Term b = s->make_symbol("b", boolsort);
   Term x = s->make_symbol("x", bvsort);
@@ -56,7 +55,7 @@ TEST_P(UnitSymbolTests, RedeclareException)
   EXPECT_THROW(s->make_symbol("a", arrsort), IncorrectUsageException);
 }
 
-TEST_P(UnitSymbolTests, GetSymbol)
+TEST_P(SymbolTest, GetSymbol)
 {
   Term b = s->make_symbol("b", boolsort);
   Term x = s->make_symbol("x", bvsort);
@@ -79,7 +78,7 @@ TEST_P(UnitSymbolTests, GetSymbol)
   EXPECT_THROW(s->get_symbol("nonexistent_symbol"), IncorrectUsageException);
 }
 
-TEST_P(UnitSymbolTests, SymbolName)
+TEST_P(SymbolTest, SymbolName)
 {
   Term b = s->make_symbol("b", boolsort);
   Term x = s->make_symbol("x", bvsort);
@@ -94,7 +93,7 @@ TEST_P(UnitSymbolTests, SymbolName)
 
 // Names SMT-LIB prints in bars are printed in them, and come back without
 // them.
-TEST_P(UnitSymbolTests, QuotedSymbolName)
+TEST_P(SymbolTest, QuotedSymbolName)
 {
   Term spaced = s->make_symbol("a b", boolsort);
   Term reserved = s->make_symbol("let", boolsort);
@@ -112,9 +111,9 @@ TEST_P(UnitSymbolTests, QuotedSymbolName)
 // Symbols made after a push keep their names. By default, Boolector's API
 // prefixes such a name with its count of pushes and pops, as in BTOR_1@x,
 // which smt-switch's Boolector backend avoids by naming the symbol directly.
-TEST_P(UnitSymbolTests, SymbolNameAfterPush)
+TEST_P(SymbolTest, SymbolNameAfterPush)
 {
-  s->set_opt("incremental", "true");
+  enable_incremental();
   Term prefixed = s->make_symbol("BTOR_1@x", bvsort);
   s->push();
   Term x = s->make_symbol("x", bvsort);
@@ -128,7 +127,7 @@ TEST_P(UnitSymbolTests, SymbolNameAfterPush)
   EXPECT_EQ(x->to_string(), "x");
 }
 
-TEST_P(UnitSymbolTests, EmptySymbolName)
+TEST_P(SymbolTest, EmptySymbolName)
 {
   if (GetParam().solver_kind == solvers::MSAT)
   {
@@ -141,7 +140,7 @@ TEST_P(UnitSymbolTests, EmptySymbolName)
   EXPECT_EQ(null_named->get_symbol_name(), "<null>");
 }
 
-TEST_P(UnitSymbolTests, AtSignSymbolName)
+TEST_P(SymbolTest, AtSignSymbolName)
 {
   if (GetParam().solver_kind == solvers::MSAT)
   {
@@ -159,7 +158,7 @@ TEST_P(UnitSymbolTests, AtSignSymbolName)
   EXPECT_EQ(x->get_symbol_name(), "@x");
 }
 
-TEST_P(UnitSymbolTests, InternalSymbolName)
+TEST_P(SymbolTest, InternalSymbolName)
 {
   std::string name = backend::internal_name("assump", 1);
   solvers::Kind kind = GetParam().solver_kind;
@@ -173,7 +172,7 @@ TEST_P(UnitSymbolTests, InternalSymbolName)
   EXPECT_EQ(x->get_symbol_name(), name);
 }
 
-TEST_P(UnitSymbolTests, NonSymbolHasNoSymbolName)
+TEST_P(SymbolTest, NonSymbolHasNoSymbolName)
 {
   Term x = s->make_symbol("x", bvsort);
   Term f = s->make_symbol("f", funsort);
@@ -186,14 +185,14 @@ TEST_P(UnitSymbolTests, NonSymbolHasNoSymbolName)
                IncorrectUsageException);
 }
 
-TEST_P(UnitSymbolTests, SymbolHasNoConstructorOrSelectorName)
+TEST_P(SymbolTest, SymbolHasNoConstructorOrSelectorName)
 {
   Term x = s->make_symbol("x", bvsort);
   EXPECT_THROW(x->get_constructor_name(), IncorrectUsageException);
   EXPECT_THROW(x->get_selector_name(), IncorrectUsageException);
 }
 
-TEST_P(UnitSymbolTests, GetSymbolOnFreshSolver)
+TEST_P(SymbolTest, GetSymbolOnFreshSolver)
 {
   // the fixture's sorts are made already, so this solver has made nothing
   SmtSolver fresh = create_solver(GetParam());
@@ -201,9 +200,10 @@ TEST_P(UnitSymbolTests, GetSymbolOnFreshSolver)
 }
 
 INSTANTIATE_TEST_SUITE_P(
-    ParameterizedSolverUnitSymbol,
-    UnitSymbolTests,
-    testing::ValuesIn(available_solver_configurations_with_generic()));
+    ,
+    SymbolTest,
+    testing::ValuesIn(available_solver_configurations_with_generic()),
+    ConfigName());
 
 }  // namespace
 

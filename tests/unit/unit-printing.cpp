@@ -17,29 +17,28 @@
 #include "smt-switch/smt_defs.h"
 #include "smt-switch/solver.h"
 #include "smt-switch/sort.h"
+#include "solver_test.h"
 
 namespace smt::tests {
 
 namespace {
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(UnitPrintTests);
-class UnitPrintTests : public testing::Test,
-                       public testing::WithParamInterface<SolverConfiguration>
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(PrintTest);
+class PrintTest : public SolverTest
 {
  protected:
   void SetUp() override
   {
-    s = create_solver(GetParam());
+    SolverTest::SetUp();
 
     boolsort = s->make_sort(SortKind::BOOL);
     bvsort4 = s->make_sort(SortKind::BV, 4);
     funsort = s->make_sort(SortKind::FUNCTION, SortVec{ bvsort4, bvsort4 });
   }
-  SmtSolver s;
   Sort boolsort, bvsort4, funsort;
 };
 
-TEST_P(UnitPrintTests, SortKind)
+TEST_P(PrintTest, SortKind)
 {
   EXPECT_EQ(smt::to_string(SortKind::ARRAY), "Array");
   EXPECT_EQ(smt::to_string(SortKind::BOOL), "Bool");
@@ -52,12 +51,9 @@ TEST_P(UnitPrintTests, SortKind)
   EXPECT_EQ(smt::to_string(SortKind::TESTER), "Tester");
 }
 
-TEST_P(UnitPrintTests, Sort)
-{
-  ASSERT_EQ(bvsort4->to_string(), "(_ BitVec 4)");
-}
+TEST_P(PrintTest, Sort) { ASSERT_EQ(bvsort4->to_string(), "(_ BitVec 4)"); }
 
-TEST_P(UnitPrintTests, Result)
+TEST_P(PrintTest, Result)
 {
   Result sat = Result::sat();
   Result unsat = Result::unsat();
@@ -67,7 +63,7 @@ TEST_P(UnitPrintTests, Result)
   ASSERT_EQ(unknown.to_string(), "unknown");
 }
 
-TEST_P(UnitPrintTests, Op)
+TEST_P(PrintTest, Op)
 {
   ASSERT_EQ(smt::to_string(Op::BVAdd), "bvadd");
   ASSERT_EQ(smt::to_string(Op::Implies), "=>");
@@ -76,9 +72,10 @@ TEST_P(UnitPrintTests, Op)
 }
 
 INSTANTIATE_TEST_SUITE_P(
-    ParameterizedSolverPringUnit,
-    UnitPrintTests,
-    testing::ValuesIn(available_solver_configurations_with_generic()));
+    ,
+    PrintTest,
+    testing::ValuesIn(available_solver_configurations_with_generic()),
+    ConfigName());
 
 }  // namespace
 

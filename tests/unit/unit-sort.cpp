@@ -26,45 +26,44 @@
 #include "smt-switch/solver_enums.h"
 #include "smt-switch/sort.h"
 #include "smt-switch/term.h"
+#include "solver_test.h"
 
 namespace smt::tests {
 
 namespace {
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(UnitSortTests);
-class UnitSortTests : public testing::Test,
-                      public testing::WithParamInterface<SolverConfiguration>
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(SortTest);
+class SortTest : public SolverTest
 {
  protected:
   void SetUp() override
   {
-    s = create_solver(GetParam());
+    SolverTest::SetUp();
     s->set_opt("produce-models", "true");
-    s->set_opt("incremental", "true");
+    enable_incremental();
 
     boolsort = s->make_sort(SortKind::BOOL);
     bvsort = s->make_sort(SortKind::BV, 4);
     funsort = s->make_sort(SortKind::FUNCTION, SortVec{ bvsort, bvsort });
     arrsort = s->make_sort(SortKind::ARRAY, bvsort, bvsort);
   }
-  SmtSolver s;
   Sort boolsort, bvsort, funsort, arrsort;
 };
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(UnitSortArithTests);
-class UnitSortArithTests : public UnitSortTests
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(SortArithTest);
+class SortArithTest : public SortTest
 {
  protected:
   void SetUp() override
   {
-    UnitSortTests::SetUp();
+    SortTest::SetUp();
     intsort = s->make_sort(SortKind::INT);
     realsort = s->make_sort(SortKind::REAL);
   }
   Sort intsort, realsort;
 };
 
-TEST_P(UnitSortTests, SameSortDiffObj)
+TEST_P(SortTest, SameSortDiffObj)
 {
   Sort boolsort_2 = s->make_sort(SortKind::BOOL);
   EXPECT_EQ(boolsort->hash(), boolsort_2->hash());
@@ -88,7 +87,7 @@ TEST_P(UnitSortTests, SameSortDiffObj)
   EXPECT_NE(funsort, bvsort);
 }
 
-TEST_P(UnitSortTests, SortSet)
+TEST_P(SortTest, InUnorderedSet)
 {
   UnorderedSortSet sset{ s->make_sort(SortKind::BV, 1),
                          s->make_sort(SortKind::BV, 4),
@@ -118,7 +117,7 @@ TEST(NullSort, PrintsNull)
   EXPECT_EQ(out.str(), "null");
 }
 
-TEST_P(UnitSortTests, NullSortDiffersFromSort)
+TEST_P(SortTest, NullSortDiffersFromSort)
 {
   Sort null;
   EXPECT_NE(bvsort, null);
@@ -127,14 +126,14 @@ TEST_P(UnitSortTests, NullSortDiffersFromSort)
   EXPECT_FALSE(null == bvsort);
 }
 
-TEST_P(UnitSortTests, NullSortInSet)
+TEST_P(SortTest, NullSortInSet)
 {
   UnorderedSortSet sset{ bvsort, Sort(), arrsort, Sort() };
   EXPECT_EQ(sset.size(), 3u);
   EXPECT_EQ(sset.count(Sort()), 1u);
 }
 
-TEST_P(UnitSortTests, FunctionSymbolSort)
+TEST_P(SortTest, FunctionSymbolSort)
 {
   Term f = s->make_symbol("f", funsort);
   EXPECT_EQ(f->get_sort()->hash(), funsort->hash());
@@ -145,7 +144,7 @@ TEST_P(UnitSortTests, FunctionSymbolSort)
   EXPECT_EQ(f->get_sort()->get_codomain_sort(), bvsort);
 }
 
-TEST_P(UnitSortTests, BinaryFunctionSymbolSort)
+TEST_P(SortTest, BinaryFunctionSymbolSort)
 {
   Sort bv8 = s->make_sort(SortKind::BV, 8);
   Sort binsort =
@@ -159,7 +158,7 @@ TEST_P(UnitSortTests, BinaryFunctionSymbolSort)
   EXPECT_EQ(g->get_sort()->get_codomain_sort(), bvsort);
 }
 
-TEST_P(UnitSortTests, ArrayTermSorts)
+TEST_P(SortTest, ArrayTermSorts)
 {
   Term a = s->make_symbol("a", arrsort);
   Term b = s->make_symbol("b", arrsort);
@@ -174,7 +173,7 @@ TEST_P(UnitSortTests, ArrayTermSorts)
   }
 }
 
-TEST_P(UnitSortTests, FunctionSortDomainAndCodomain)
+TEST_P(SortTest, FunctionSortDomainAndCodomain)
 {
   // no Bool argument: MathSAT does not take one, so its backend makes it a
   // bit-vector of width one, which the domain then reports
@@ -185,7 +184,7 @@ TEST_P(UnitSortTests, FunctionSortDomainAndCodomain)
   EXPECT_EQ(binsort->get_codomain_sort(), bvsort);
 }
 
-TEST_P(UnitSortTests, FunctionSortPrintsWithArrow)
+TEST_P(SortTest, FunctionSortPrintsWithArrow)
 {
   // no Bool: Boolector and MathSAT make it a bit-vector of width one
   Sort bvsort8 = s->make_sort(SortKind::BV, 8);
@@ -195,7 +194,7 @@ TEST_P(UnitSortTests, FunctionSortPrintsWithArrow)
             "(-> (_ BitVec 4) (_ BitVec 8) (_ BitVec 4))");
 }
 
-TEST_P(UnitSortTests, FunctionSortArrayDomain)
+TEST_P(SortTest, FunctionSortArrayDomain)
 {
   if (s->get_kind() == solvers::BTOR)
   {
@@ -209,7 +208,7 @@ TEST_P(UnitSortTests, FunctionSortArrayDomain)
   EXPECT_EQ(domain->get_elemsort(), bvsort);
 }
 
-TEST_P(UnitSortTests, SortParams)
+TEST_P(SortTest, WidthIndexAndElementSorts)
 {
   EXPECT_EQ(bvsort->get_width(), 4);
   EXPECT_EQ(arrsort->get_indexsort(), bvsort);
@@ -217,7 +216,7 @@ TEST_P(UnitSortTests, SortParams)
   // not every solver supports querying function types for domain/codomain yet
 }
 
-TEST_P(UnitSortTests, WidthAbove32Bits)
+TEST_P(SortTest, WidthAbove32Bits)
 {
   constexpr std::uint64_t width = 1ULL << 32U;
   solvers::Kind kind = GetParam().solver_kind;
@@ -233,7 +232,7 @@ TEST_P(UnitSortTests, WidthAbove32Bits)
   }
 }
 
-TEST_P(UnitSortTests, SortKinds)
+TEST_P(SortTest, Kinds)
 {
   // Boolector gives Bool and (_ BitVec 1) one sort, which the logging
   // solver keeps apart
@@ -246,7 +245,7 @@ TEST_P(UnitSortTests, SortKinds)
   EXPECT_EQ(arrsort->get_kind(), SortKind::ARRAY);
 }
 
-TEST_P(UnitSortTests, SortVecArgs)
+TEST_P(SortTest, FromSortVec)
 {
   if (s->get_kind() == solvers::GENERIC)
   {
@@ -268,7 +267,7 @@ TEST_P(UnitSortTests, SortVecArgs)
                IncorrectUsageException);
 }
 
-TEST_P(UnitSortTests, SortShorthands)
+TEST_P(SortTest, Shorthands)
 {
   EXPECT_EQ(s->make_sort(SortKind::FUNCTION, bvsort, boolsort),
             s->make_sort(SortKind::FUNCTION, SortVec{ bvsort, boolsort }));
@@ -281,7 +280,7 @@ TEST_P(UnitSortTests, SortShorthands)
   EXPECT_THROW(s->make_sort(SortKind::ARRAY, bvsort), IncorrectUsageException);
 }
 
-TEST_P(UnitSortTests, AccessorsOnlyForTheirKinds)
+TEST_P(SortTest, AccessorsOnlyForTheirKinds)
 {
   for (const Sort & sort : SortVec{ boolsort, bvsort, funsort, arrsort })
   {
@@ -312,7 +311,7 @@ TEST_P(UnitSortTests, AccessorsOnlyForTheirKinds)
   }
 }
 
-TEST_P(UnitSortArithTests, SameSortDiffObj)
+TEST_P(SortArithTest, SameSortDiffObj)
 {
   Sort intsort_2 = s->make_sort(SortKind::INT);
   EXPECT_EQ(intsort->hash(), intsort_2->hash());
@@ -323,19 +322,19 @@ TEST_P(UnitSortArithTests, SameSortDiffObj)
   EXPECT_EQ(realsort, realsort_2);
 }
 
-TEST_P(UnitSortArithTests, SortKinds)
+TEST_P(SortArithTest, Kinds)
 {
   EXPECT_EQ(intsort->get_kind(), SortKind::INT);
   EXPECT_EQ(realsort->get_kind(), SortKind::REAL);
 }
 
-TEST_P(UnitSortArithTests, FunctionSortLeavesNamesFree)
+TEST_P(SortArithTest, FunctionSortLeavesNamesFree)
 {
   s->make_sort(SortKind::FUNCTION, SortVec{ intsort, intsort });
   EXPECT_NO_THROW(s->make_symbol("internal_ref_fun_Int_return_Int", intsort));
 }
 
-TEST_P(UnitSortArithTests, FunctionSortAfterSymbolOfAnyName)
+TEST_P(SortArithTest, FunctionSortAfterSymbolOfAnyName)
 {
   s->make_symbol("internal_ref_fun_Int_return_Int", intsort);
   Sort f = s->make_sort(SortKind::FUNCTION, SortVec{ intsort, intsort });
@@ -343,13 +342,13 @@ TEST_P(UnitSortArithTests, FunctionSortAfterSymbolOfAnyName)
   EXPECT_EQ(f->get_codomain_sort(), intsort);
 }
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(UninterpretedSorts);
-class UninterpretedSorts : public UnitSortTests
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(UninterpretedSortTest);
+class UninterpretedSortTest : public SortTest
 {
  protected:
   void SetUp() override
   {
-    UnitSortTests::SetUp();
+    SortTest::SetUp();
     usort = s->make_sort("U", 0);
     a = s->make_symbol("a", usort);
     b = s->make_symbol("b", usort);
@@ -365,7 +364,7 @@ class UninterpretedSorts : public UnitSortTests
   Term a, b, f, one, two;
 };
 
-TEST_P(UninterpretedSorts, NullarySort)
+TEST_P(UninterpretedSortTest, NullarySort)
 {
   EXPECT_EQ(usort->get_kind(), SortKind::UNINTERPRETED);
   EXPECT_EQ(usort->get_uninterpreted_name(), "U");
@@ -374,7 +373,7 @@ TEST_P(UninterpretedSorts, NullarySort)
   EXPECT_TRUE(usort->get_uninterpreted_param_sorts().empty());
 }
 
-TEST_P(UninterpretedSorts, EqualTermsHaveEqualValues)
+TEST_P(UninterpretedSortTest, EqualTermsHaveEqualValues)
 {
   if (s->get_kind() == solvers::GENERIC)
   {
@@ -401,14 +400,14 @@ TEST_P(UninterpretedSorts, EqualTermsHaveEqualValues)
   EXPECT_TRUE(s->check_sat().is_unsat());
 }
 
-TEST_P(UninterpretedSorts, FunctionTellsTermsApart)
+TEST_P(UninterpretedSortTest, FunctionTellsTermsApart)
 {
   s->assert_formula(s->make_term(Op::Equal, apply_f(a), one));
   s->assert_formula(s->make_term(Op::Equal, apply_f(b), two));
   EXPECT_TRUE(s->check_sat().is_sat());
 }
 
-TEST_P(UninterpretedSorts, FunctionIsCongruentThroughIte)
+TEST_P(UninterpretedSortTest, FunctionIsCongruentThroughIte)
 {
   Term c = s->make_symbol("c", boolsort);
   s->assert_formula(c);
@@ -418,7 +417,7 @@ TEST_P(UninterpretedSorts, FunctionIsCongruentThroughIte)
   EXPECT_TRUE(s->check_sat().is_unsat());
 }
 
-TEST_P(UninterpretedSorts, ArrayIndexedBySortReadsItsStore)
+TEST_P(UninterpretedSortTest, ArrayIndexedBySortReadsItsStore)
 {
   Term arr =
       s->make_symbol("arr", s->make_sort(SortKind::ARRAY, usort, bvsort));
@@ -428,7 +427,7 @@ TEST_P(UninterpretedSorts, ArrayIndexedBySortReadsItsStore)
   EXPECT_TRUE(s->check_sat().is_unsat());
 }
 
-TEST_P(UninterpretedSorts, AssertedEqualityIsUsed)
+TEST_P(UninterpretedSortTest, AssertedEqualityIsUsed)
 {
   s->assert_formula(s->make_term(Op::Equal, a, b));
   s->assert_formula(s->make_term(Op::Equal, apply_f(a), one));
@@ -436,30 +435,30 @@ TEST_P(UninterpretedSorts, AssertedEqualityIsUsed)
   EXPECT_TRUE(s->check_sat().is_unsat());
 }
 
-TEST_P(UninterpretedSorts, NameAsMadePrintedInBars)
+TEST_P(UninterpretedSortTest, NameAsMadePrintedInBars)
 {
   Sort sort = s->make_sort("my sort", 0);
   EXPECT_EQ(sort->get_uninterpreted_name(), "my sort");
   EXPECT_EQ(sort->to_string(), "|my sort|");
 }
 
-TEST_P(UninterpretedSorts, ReservedWordNamePrintedInBars)
+TEST_P(UninterpretedSortTest, ReservedWordNamePrintedInBars)
 {
   EXPECT_EQ(s->make_sort("par", 0)->to_string(), "|par|");
 }
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(UninterpretedSortEquality);
-class UninterpretedSortEquality : public UninterpretedSorts
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(UninterpretedSortEqualityTest);
+class UninterpretedSortEqualityTest : public UninterpretedSortTest
 {
 };
 
-TEST_P(UninterpretedSortEquality, DisequalityIsSat)
+TEST_P(UninterpretedSortEqualityTest, DisequalityIsSat)
 {
   s->assert_formula(s->make_term(Op::Distinct, a, b));
   EXPECT_TRUE(s->check_sat().is_sat());
 }
 
-TEST_P(UninterpretedSortEquality, EqualityInDisjunction)
+TEST_P(UninterpretedSortEqualityTest, EqualityInDisjunction)
 {
   Term c = s->make_symbol("c", usort);
   s->assert_formula(s->make_term(
@@ -470,13 +469,13 @@ TEST_P(UninterpretedSortEquality, EqualityInDisjunction)
   EXPECT_TRUE(s->check_sat().is_unsat());
 }
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(SortConstructors);
-class SortConstructors : public UnitSortTests
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(SortConstructorTest);
+class SortConstructorTest : public SortTest
 {
  protected:
   void SetUp() override
   {
-    UnitSortTests::SetUp();
+    SortTest::SetUp();
     elem = s->make_sort("E", 0);
     list = s->make_sort("List", 1);
   }
@@ -484,7 +483,7 @@ class SortConstructors : public UnitSortTests
   Sort elem, list;
 };
 
-TEST_P(SortConstructors, ReservedWordNamePrintedInBars)
+TEST_P(SortConstructorTest, ReservedWordNamePrintedInBars)
 {
   Sort sort_con = s->make_sort("par", 1);
   EXPECT_EQ(sort_con->to_string(), "|par|");
@@ -492,7 +491,7 @@ TEST_P(SortConstructors, ReservedWordNamePrintedInBars)
 }
 
 // the sort of a term is the applied sort, with its name and parameters
-TEST_P(SortConstructors, ConstructorOfArityFour)
+TEST_P(SortConstructorTest, ConstructorOfArityFour)
 {
   Sort sort_cons = s->make_sort("sort-con", 4);
   EXPECT_EQ(sort_cons->get_kind(), SortKind::UNINTERPRETED_CONS);
@@ -527,7 +526,7 @@ TEST_P(SortConstructors, ConstructorOfArityFour)
   EXPECT_EQ(sort_cons->to_string(), "sort-con");
 }
 
-TEST_P(SortConstructors, SortOfATerm)
+TEST_P(SortConstructorTest, SortOfATerm)
 {
   Sort list_e = s->make_sort(list, SortVec{ elem });
   Sort sort = s->make_symbol("x", list_e)->get_sort();
@@ -539,7 +538,7 @@ TEST_P(SortConstructors, SortOfATerm)
   EXPECT_EQ(sort->to_string(), "(List E)");
 }
 
-TEST_P(SortConstructors, FunctionOverAppliedSortIsCongruent)
+TEST_P(SortConstructorTest, FunctionOverAppliedSortIsCongruent)
 {
   Sort list_e = s->make_sort(list, SortVec{ elem });
   Term x = s->make_symbol("x", list_e);
@@ -557,7 +556,7 @@ TEST_P(SortConstructors, FunctionOverAppliedSortIsCongruent)
   EXPECT_TRUE(s->check_sat().is_unsat());
 }
 
-TEST_P(SortConstructors, ConstructorIsNotATermSort)
+TEST_P(SortConstructorTest, ConstructorIsNotATermSort)
 {
   if (s->get_kind() == solvers::GENERIC)
   {
@@ -578,7 +577,7 @@ TEST_P(SortConstructors, ConstructorIsNotATermSort)
   EXPECT_THROW(s->make_sort(list, SortVec{ list }), IncorrectUsageException);
 }
 
-TEST_P(SortConstructors, SameNamedConstructorsDiffer)
+TEST_P(SortConstructorTest, SameNamedConstructorsDiffer)
 {
   if (s->get_kind() == solvers::GENERIC)
   {
@@ -595,12 +594,12 @@ TEST_P(SortConstructors, SameNamedConstructorsDiffer)
             s->make_sort(list, SortVec{ elem }));
 }
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(QuantifiedSortConstructors);
-class QuantifiedSortConstructors : public SortConstructors
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(QuantifiedSortConstructorTest);
+class QuantifiedSortConstructorTest : public SortConstructorTest
 {
 };
 
-TEST_P(QuantifiedSortConstructors, BinderPrintsAppliedSort)
+TEST_P(QuantifiedSortConstructorTest, BinderPrintsAppliedSort)
 {
   if (!GetParam().is_logging_solver
       && GetParam().solver_kind == solvers::GENERIC)
@@ -619,7 +618,7 @@ TEST_P(QuantifiedSortConstructors, BinderPrintsAppliedSort)
                      testing::Not(testing::HasSubstr("smt_switch_internal_"))));
 }
 
-TEST_P(QuantifiedSortConstructors, BarredSymbolPrintsAsNamed)
+TEST_P(QuantifiedSortConstructorTest, BarredSymbolPrintsAsNamed)
 {
   if (!GetParam().is_logging_solver
       && GetParam().solver_kind == solvers::GENERIC)
@@ -638,40 +637,42 @@ TEST_P(QuantifiedSortConstructors, BarredSymbolPrintsAsNamed)
 }
 
 INSTANTIATE_TEST_SUITE_P(
-    ParameterizedUnitSortTests,
-    UnitSortTests,
-    testing::ValuesIn(available_solver_configurations_with_generic()));
+    ,
+    SortTest,
+    testing::ValuesIn(available_solver_configurations_with_generic()),
+    ConfigName());
 
 INSTANTIATE_TEST_SUITE_P(
-    ParameterizedUnitSortArithTests,
-    UnitSortArithTests,
+    ,
+    SortArithTest,
     testing::ValuesIn(filter_solver_configurations_with_generic(
-        { SolverAttribute::THEORY_INT, SolverAttribute::THEORY_REAL })));
+        { SolverAttribute::THEORY_INT, SolverAttribute::THEORY_REAL })),
+    ConfigName());
 
 INSTANTIATE_TEST_SUITE_P(
-    UnitSort,
-    UninterpretedSorts,
+    ,
+    UninterpretedSortTest,
     testing::ValuesIn(filter_solver_configurations_with_generic(
         { SolverAttribute::UNINTERP_SORT })),
     ConfigName());
 
 INSTANTIATE_TEST_SUITE_P(
-    UnitSort,
-    UninterpretedSortEquality,
+    ,
+    UninterpretedSortEqualityTest,
     testing::ValuesIn(filter_solver_configurations_with_generic(
         { SolverAttribute::UNINTERP_SORT, SolverAttribute::UNINTERP_SORT_EQ })),
     ConfigName());
 
 INSTANTIATE_TEST_SUITE_P(
-    UnitSort,
-    SortConstructors,
+    ,
+    SortConstructorTest,
     testing::ValuesIn(filter_solver_configurations_with_generic(
         { SolverAttribute::PARAM_UNINTERP_SORT })),
     ConfigName());
 
 INSTANTIATE_TEST_SUITE_P(
-    UnitSort,
-    QuantifiedSortConstructors,
+    ,
+    QuantifiedSortConstructorTest,
     testing::ValuesIn(filter_solver_configurations_with_generic(
         { SolverAttribute::PARAM_UNINTERP_SORT,
           SolverAttribute::QUANTIFIERS })),

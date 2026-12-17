@@ -21,19 +21,19 @@
 #include "smt-switch/sort.h"
 #include "smt-switch/term.h"
 #include "smt-switch/term_translator.h"
+#include "solver_test.h"
 
 namespace smt::tests {
 
 namespace {
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(ArrayModelTests);
-class ArrayModelTests : public testing::Test,
-                        public testing::WithParamInterface<SolverConfiguration>
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(ArrayModelTest);
+class ArrayModelTest : public SolverTest
 {
  protected:
   void SetUp() override
   {
-    s = create_solver(GetParam());
+    SolverTest::SetUp();
     s->set_opt("produce-models", "true");
     // distinct index and element sorts, so a check cannot mix them up
     idxsort = s->make_sort(SortKind::BV, 4);
@@ -45,7 +45,6 @@ class ArrayModelTests : public testing::Test,
     one = s->make_term(1, elemsort);
     two = s->make_term(2, elemsort);
   }
-  SmtSolver s;
   Sort idxsort, elemsort, arrsort;
   Term arr, i, j, one, two;
 };
@@ -61,7 +60,7 @@ Term model_value_at(const UnorderedTermMap & array_vals,
   return entry == array_vals.end() ? const_base : entry->second;
 }
 
-TEST_P(ArrayModelTests, TestArrayModel)
+TEST_P(ArrayModelTest, ValuesHoldTheAssertedReads)
 {
   Term constraint1 =
       s->make_term(Op::Equal, s->make_term(Op::Select, arr, i), one);
@@ -88,7 +87,7 @@ TEST_P(ArrayModelTests, TestArrayModel)
   EXPECT_EQ(model_value_at(array_vals, const_base, jv), two);
 }
 
-TEST_P(ArrayModelTests, UnconstrainedArray)
+TEST_P(ArrayModelTest, UnconstrainedArray)
 {
   ASSERT_TRUE(s->check_sat().is_sat());
   Term const_base;
@@ -97,21 +96,18 @@ TEST_P(ArrayModelTests, UnconstrainedArray)
 }
 
 INSTANTIATE_TEST_SUITE_P(
-    ParameterizedArrayModelTests,
-    ArrayModelTests,
+    ,
+    ArrayModelTest,
     testing::ValuesIn(filter_solver_configurations_with_generic(
-        { SolverAttribute::ARRAY_MODELS })));
+        { SolverAttribute::ARRAY_MODELS })),
+    ConfigName());
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(ArrayTests);
-class ArrayTests : public testing::Test,
-                   public testing::WithParamInterface<SolverConfiguration>
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(ArrayTest);
+class ArrayTest : public SolverTest
 {
- protected:
-  void SetUp() override { s = create_solver(GetParam()); }
-  SmtSolver s;
 };
 
-TEST_P(ArrayTests, EqualIndicesEqualReads)
+TEST_P(ArrayTest, EqualIndicesEqualReads)
 {
   Sort bvsort32 = s->make_sort(SortKind::BV, 32);
   Sort array32_32 = s->make_sort(SortKind::ARRAY, bvsort32, bvsort32);
@@ -119,17 +115,15 @@ TEST_P(ArrayTests, EqualIndicesEqualReads)
   Term y = s->make_symbol("y", bvsort32);
   Term arr = s->make_symbol("arr", array32_32);
 
-  s->assert_formula(s->make_term(
-      Op::Not,
-      s->make_term(Op::Implies,
-                   s->make_term(Op::Equal, x, y),
-                   s->make_term(Op::Equal,
-                                s->make_term(Op::Select, arr, x),
-                                s->make_term(Op::Select, arr, y)))));
-  EXPECT_TRUE(s->check_sat().is_unsat());
+  EXPECT_TRUE(
+      valid(s->make_term(Op::Implies,
+                         s->make_term(Op::Equal, x, y),
+                         s->make_term(Op::Equal,
+                                      s->make_term(Op::Select, arr, x),
+                                      s->make_term(Op::Select, arr, y)))));
 }
 
-TEST_P(ArrayTests, StoreOp)
+TEST_P(ArrayTest, StoreOp)
 {
   Sort bvsort4 = s->make_sort(SortKind::BV, 4);
   Sort bvsort8 = s->make_sort(SortKind::BV, 8);
@@ -142,7 +136,7 @@ TEST_P(ArrayTests, StoreOp)
   EXPECT_EQ(new_array->get_op(), Op::Store);
 }
 
-TEST_P(ArrayTests, SelectsAgreeWithModel)
+TEST_P(ArrayTest, SelectsAgreeWithModel)
 {
   s->set_opt("produce-models", "true");
   Sort bvsort32 = s->make_sort(SortKind::BV, 32);
@@ -168,18 +162,17 @@ TEST_P(ArrayTests, SelectsAgreeWithModel)
 
 INSTANTIATE_TEST_SUITE_P(
     ,
-    ArrayTests,
+    ArrayTest,
     testing::ValuesIn(available_solver_configurations_with_generic()),
     ConfigName());
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(ConstArrayTests);
-class ConstArrayTests : public testing::Test,
-                        public testing::WithParamInterface<SolverConfiguration>
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(ConstArrayTest);
+class ConstArrayTest : public SolverTest
 {
  protected:
   void SetUp() override
   {
-    s = create_solver(GetParam());
+    SolverTest::SetUp();
     bvsort4 = s->make_sort(SortKind::BV, 4);
     bvsort8 = s->make_sort(SortKind::BV, 8);
     arrsort = s->make_sort(SortKind::ARRAY, bvsort4, bvsort8);
@@ -188,12 +181,11 @@ class ConstArrayTests : public testing::Test,
     zero = s->make_term(0, bvsort8);
     const_arr = s->make_term(zero, arrsort);
   }
-  SmtSolver s;
   Sort bvsort4, bvsort8, arrsort;
   Term idx0, idx1, zero, const_arr;
 };
 
-TEST_P(ConstArrayTests, IsValueWithBaseChild)
+TEST_P(ConstArrayTest, IsValueWithBaseChild)
 {
   EXPECT_TRUE(const_arr->is_value());
   EXPECT_FALSE(const_arr->is_symbolic_const());
@@ -204,12 +196,12 @@ TEST_P(ConstArrayTests, IsValueWithBaseChild)
   }
 }
 
-TEST_P(ConstArrayTests, SameBaseIsSameTerm)
+TEST_P(ConstArrayTest, SameBaseIsSameTerm)
 {
   EXPECT_EQ(s->make_term(zero, arrsort), const_arr);
 }
 
-TEST_P(ConstArrayTests, StoreOverConstArray)
+TEST_P(ConstArrayTest, StoreOverConstArray)
 {
   // a read at any index other than the stored one sees the base
   Term val = s->make_symbol("val", bvsort8);
@@ -220,7 +212,7 @@ TEST_P(ConstArrayTests, StoreOverConstArray)
   EXPECT_TRUE(s->check_sat().is_unsat());
 }
 
-TEST_P(ConstArrayTests, TransfersToAnotherSolver)
+TEST_P(ConstArrayTest, TransfersToAnotherSolver)
 {
   SmtSolver s2 = create_solver(GetParam());
   s2->set_opt("incremental", "true");
@@ -254,30 +246,30 @@ TEST_P(ConstArrayTests, TransfersToAnotherSolver)
 
 INSTANTIATE_TEST_SUITE_P(
     ,
-    ConstArrayTests,
+    ConstArrayTest,
     testing::ValuesIn(filter_solver_configurations_with_generic(
         { SolverAttribute::CONSTARR })),
     ConfigName());
 
-GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(ConstArrayEquality);
-class ConstArrayEquality : public ConstArrayTests
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(ConstArrayEqualityTest);
+class ConstArrayEqualityTest : public ConstArrayTest
 {
  protected:
   void SetUp() override
   {
-    ConstArrayTests::SetUp();
+    ConstArrayTest::SetUp();
     const_arr1 = s->make_term(s->make_term(1, bvsort8), arrsort);
   }
   Term const_arr1;
 };
 
-TEST_P(ConstArrayEquality, DifferentBasesAreUnequal)
+TEST_P(ConstArrayEqualityTest, DifferentBasesAreUnequal)
 {
   s->assert_formula(s->make_term(Op::Equal, const_arr, const_arr1));
   EXPECT_TRUE(s->check_sat().is_unsat());
 }
 
-TEST_P(ConstArrayEquality, StoresOverDifferentBasesAreUnequal)
+TEST_P(ConstArrayEqualityTest, StoresOverDifferentBasesAreUnequal)
 {
   Term val = s->make_symbol("val", bvsort8);
   s->assert_formula(
@@ -289,7 +281,7 @@ TEST_P(ConstArrayEquality, StoresOverDifferentBasesAreUnequal)
 
 INSTANTIATE_TEST_SUITE_P(
     ,
-    ConstArrayEquality,
+    ConstArrayEqualityTest,
     testing::ValuesIn(filter_solver_configurations_with_generic(
         { SolverAttribute::CONSTARR, SolverAttribute::CONSTARR_EQ })),
     ConfigName());
