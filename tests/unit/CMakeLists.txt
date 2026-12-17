@@ -43,4 +43,5 @@ switch_add_unit_test(unit-walker)
 set_target_properties(unit-formatters PROPERTIES CXX_STANDARD 20)
 
 target_link_libraries(unit-foreign-objects PRIVATE GTest::gmock)
+target_link_libraries(unit-op PRIVATE magic_enum::magic_enum)
 target_link_libraries(unit-sort PRIVATE GTest::gmock)

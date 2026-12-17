@@ -94,6 +94,23 @@ if(NOT GTest_FOUND)
   set_directory_properties(PROPERTIES COMPILE_OPTIONS "${original_options}")
 endif()
 
+# Names enumerators in test case names, for enums without a printer that
+# gives valid GoogleTest names
+include(FetchContent)
+FetchContent_Declare(
+  magic_enum
+  URL "https://github.com/Neargye/magic_enum/archive/refs/tags/v0.9.7.tar.gz"
+  URL_HASH "SHA256=b403d3dad4ef542fdc3024fa37d3a6cedb4ad33c72e31b6d9bab89dcaf69edf7"
+)
+FetchContent_MakeAvailable(magic_enum)
+# Its header does not build clean under the tests' warning flags. CMake
+# before 3.25 has no SYSTEM option for FetchContent_Declare.
+get_target_property(magic_enum_includes magic_enum INTERFACE_INCLUDE_DIRECTORIES)
+set_target_properties(
+  magic_enum
+  PROPERTIES INTERFACE_SYSTEM_INCLUDE_DIRECTORIES "${magic_enum_includes}"
+)
+
 # Static, because a shared library would carry its own copy of a static
 # GTest, and the tests would work only while the linker happens to resolve
 # their GTest symbols to that copy rather than to a second one.
