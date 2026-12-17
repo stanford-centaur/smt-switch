@@ -153,17 +153,21 @@ add_subdirectory(portfolio)
 
 # general tests
 
-add_library(available-solvers STATIC "${PROJECT_SOURCE_DIR}/tests/available_solvers.cpp")
-target_include_directories(available-solvers PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
-target_link_libraries(available-solvers PUBLIC test-solvers)
-
-add_library(term-utils STATIC "${PROJECT_SOURCE_DIR}/tests/term_utils.cpp")
-target_include_directories(term-utils PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
-target_link_libraries(term-utils PUBLIC available-solvers GTest::gtest)
+# The helpers for tests over solvers. The backend tests that link a backend
+# directly use exec-utils alone, because test-solvers would give them the
+# backend a second time.
+add_library(
+  testing-utils
+  STATIC
+  "${PROJECT_SOURCE_DIR}/tests/available_solvers.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/term_utils.cpp"
+)
+target_include_directories(testing-utils PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(testing-utils PUBLIC test-solvers GTest::gtest)
 
 macro(switch_add_test name)
   add_executable(${name} "${PROJECT_SOURCE_DIR}/tests/${name}.cpp")
-  target_link_libraries(${name} PRIVATE available-solvers)
+  target_link_libraries(${name} PRIVATE testing-utils)
   target_link_libraries(${name} PRIVATE GTest::gtest_main)
   add_test(NAME ${name}_test COMMAND ${name})
 endmacro()
@@ -193,7 +197,6 @@ switch_add_test(test-variadic-ops)
 target_link_libraries(test-dt PRIVATE GTest::gmock)
 target_link_libraries(test-generic-sort PRIVATE GTest::gmock)
 target_link_libraries(test-printing PRIVATE exec-utils)
-target_link_libraries(test-term-translation PRIVATE term-utils)
 
 # Linked to a shared libsmt-switch alone, so that every backend it reaches
 # is one that create_solver loaded. A static one is linked with them all.
