@@ -16,6 +16,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <memory>
 #include <ostream>
 #include <string>
@@ -145,6 +146,10 @@ class Op
   /** How many kinds there are, Op::NONE included */
   static constexpr std::size_t num_kinds = Apply_Constructor + 1;
 
+  /** The most arguments arity() reports for an operator without a limit */
+  static constexpr std::size_t unbounded_arity =
+      std::numeric_limits<std::size_t>::max();
+
   /** The SMT-LIB theory that declares an operator, or for an operator no
    *  theory declares, the part of SMT-LIB that provides it
    */
@@ -208,7 +213,8 @@ class Op
   // Properties of the operator
 
   Kind kind() const;
-  /** The fewest and most arguments the operator accepts
+  /** The fewest and most arguments the operator accepts, the most being
+   *  Op::unbounded_arity when there is no limit
    *  @throws IncorrectUsageException for a null Op
    */
   std::pair<std::size_t, std::size_t> arity() const;

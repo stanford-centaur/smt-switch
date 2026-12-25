@@ -9,7 +9,6 @@
 #include <magic_enum/magic_enum.hpp>
 
 #include <array>
-#include <climits>
 #include <cstddef>
 #include <cstdint>
 #include <limits>
@@ -95,7 +94,7 @@ TEST_P(OpKindTest, NaryArity)
   if (attributes)
   {
     // TermTranslator checks the number of arguments against the arity
-    const std::pair<std::size_t, std::size_t> from_two(2, INT_MAX);
+    const std::pair<std::size_t, std::size_t> from_two(2, Op::unbounded_arity);
     EXPECT_EQ(op.arity(), from_two);
   }
 }
