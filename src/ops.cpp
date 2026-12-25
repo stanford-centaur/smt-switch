@@ -11,7 +11,6 @@
 
 #include <algorithm>
 #include <array>
-#include <climits>
 #include <cstddef>
 #include <cstdint>
 #include <format>
@@ -57,34 +56,35 @@ struct KindInfo
 // Shorthands for the table
 using enum Op::Kind;
 using enum Theory;
+constexpr std::size_t unbounded = Op::unbounded_arity;
 
 // one row per kind but Op::NONE, in the order of the enum
 constexpr std::array<KindInfo, Op::num_kinds - 1> kind_info = { {
-    { And, "and", CORE, 0, 2, INT_MAX, Assoc::LEFT },
-    { Or, "or", CORE, 0, 2, INT_MAX, Assoc::LEFT },
-    { Xor, "xor", CORE, 0, 2, INT_MAX, Assoc::LEFT },
+    { And, "and", CORE, 0, 2, unbounded, Assoc::LEFT },
+    { Or, "or", CORE, 0, 2, unbounded, Assoc::LEFT },
+    { Xor, "xor", CORE, 0, 2, unbounded, Assoc::LEFT },
     { Not, "not", CORE, 0, 1, 1 },
-    { Implies, "=>", CORE, 0, 2, INT_MAX, Assoc::RIGHT },
+    { Implies, "=>", CORE, 0, 2, unbounded, Assoc::RIGHT },
     { Ite, "ite", CORE, 0, 3, 3 },
-    { Equal, "=", CORE, 0, 2, INT_MAX, Assoc::CHAINABLE },
-    { Distinct, "distinct", CORE, 0, 2, INT_MAX, Assoc::PAIRWISE },
+    { Equal, "=", CORE, 0, 2, unbounded, Assoc::CHAINABLE },
+    { Distinct, "distinct", CORE, 0, 2, unbounded, Assoc::PAIRWISE },
     // at least the function and one argument
     // of course, to be well-sorted the number of arguments must
     // match the function domain
-    { Apply, "apply", UF, 0, 2, INT_MAX },
-    { Plus, "+", ARITH, 0, 2, INT_MAX, Assoc::LEFT },
-    { Minus, "-", ARITH, 0, 2, INT_MAX, Assoc::LEFT },
+    { Apply, "apply", UF, 0, 2, unbounded },
+    { Plus, "+", ARITH, 0, 2, unbounded, Assoc::LEFT },
+    { Minus, "-", ARITH, 0, 2, unbounded, Assoc::LEFT },
     { Negate, "-", ARITH, 0, 1, 1 },
-    { Mult, "*", ARITH, 0, 2, INT_MAX, Assoc::LEFT },
-    { Div, "/", REALS, 0, 2, INT_MAX, Assoc::LEFT },
-    { Lt, "<", ARITH, 0, 2, INT_MAX, Assoc::CHAINABLE },
-    { Le, "<=", ARITH, 0, 2, INT_MAX, Assoc::CHAINABLE },
-    { Gt, ">", ARITH, 0, 2, INT_MAX, Assoc::CHAINABLE },
-    { Ge, ">=", ARITH, 0, 2, INT_MAX, Assoc::CHAINABLE },
+    { Mult, "*", ARITH, 0, 2, unbounded, Assoc::LEFT },
+    { Div, "/", REALS, 0, 2, unbounded, Assoc::LEFT },
+    { Lt, "<", ARITH, 0, 2, unbounded, Assoc::CHAINABLE },
+    { Le, "<=", ARITH, 0, 2, unbounded, Assoc::CHAINABLE },
+    { Gt, ">", ARITH, 0, 2, unbounded, Assoc::CHAINABLE },
+    { Ge, ">=", ARITH, 0, 2, unbounded, Assoc::CHAINABLE },
     { Mod, "mod", INTS, 0, 2, 2 },
     { Abs, "abs", INTS, 0, 1, 1 },
     { Pow, "**", INTS, 0, 2, 2 },
-    { IntDiv, "div", INTS, 0, 2, INT_MAX, Assoc::LEFT },
+    { IntDiv, "div", INTS, 0, 2, unbounded, Assoc::LEFT },
     { Divisible, "divisible", INTS, 1, 1, 1 },
     { To_Real, "to_real", REALS_INTS, 0, 1, 1 },
     { To_Int, "to_int", REALS_INTS, 0, 1, 1 },
@@ -93,15 +93,15 @@ constexpr std::array<KindInfo, Op::num_kinds - 1> kind_info = { {
     { Extract, "extract", BITVECTORS, 2, 1, 1 },
     { BVNot, "bvnot", BITVECTORS, 0, 1, 1 },
     { BVNeg, "bvneg", BITVECTORS, 0, 1, 1 },
-    { BVAnd, "bvand", BITVECTORS, 0, 2, INT_MAX, Assoc::LEFT },
-    { BVOr, "bvor", BITVECTORS, 0, 2, INT_MAX, Assoc::LEFT },
-    { BVXor, "bvxor", BITVECTORS, 0, 2, INT_MAX, Assoc::LEFT },
+    { BVAnd, "bvand", BITVECTORS, 0, 2, unbounded, Assoc::LEFT },
+    { BVOr, "bvor", BITVECTORS, 0, 2, unbounded, Assoc::LEFT },
+    { BVXor, "bvxor", BITVECTORS, 0, 2, unbounded, Assoc::LEFT },
     { BVNand, "bvnand", BITVECTORS, 0, 2, 2 },
     { BVNor, "bvnor", BITVECTORS, 0, 2, 2 },
     { BVXnor, "bvxnor", BITVECTORS, 0, 2, 2 },
-    { BVAdd, "bvadd", BITVECTORS, 0, 2, INT_MAX, Assoc::LEFT },
+    { BVAdd, "bvadd", BITVECTORS, 0, 2, unbounded, Assoc::LEFT },
     { BVSub, "bvsub", BITVECTORS, 0, 2, 2 },
-    { BVMul, "bvmul", BITVECTORS, 0, 2, INT_MAX, Assoc::LEFT },
+    { BVMul, "bvmul", BITVECTORS, 0, 2, unbounded, Assoc::LEFT },
     { BVUdiv, "bvudiv", BITVECTORS, 0, 2, 2 },
     { BVSdiv, "bvsdiv", BITVECTORS, 0, 2, 2 },
     { BVUrem, "bvurem", BITVECTORS, 0, 2, 2 },
@@ -127,10 +127,10 @@ constexpr std::array<KindInfo, Op::num_kinds - 1> kind_info = { {
     { UBV_To_Int, "ubv_to_int", BITVECTORS, 0, 1, 1 },
     { SBV_To_Int, "sbv_to_int", BITVECTORS, 0, 1, 1 },
     { Int_To_BV, "int_to_bv", BITVECTORS, 1, 1, 1 },
-    { StrLt, "str.<", STRINGS, 0, 2, INT_MAX, Assoc::CHAINABLE },
-    { StrLeq, "str.<=", STRINGS, 0, 2, INT_MAX, Assoc::CHAINABLE },
+    { StrLt, "str.<", STRINGS, 0, 2, unbounded, Assoc::CHAINABLE },
+    { StrLeq, "str.<=", STRINGS, 0, 2, unbounded, Assoc::CHAINABLE },
     { StrLen, "str.len", STRINGS, 0, 1, 1 },
-    { StrConcat, "str.++", STRINGS, 0, 2, INT_MAX, Assoc::LEFT },
+    { StrConcat, "str.++", STRINGS, 0, 2, unbounded, Assoc::LEFT },
     { StrSubstr, "str.substr", STRINGS, 0, 3, 3 },
     { StrAt, "str.at", STRINGS, 0, 2, 2 },
     { StrContains, "str.contains", STRINGS, 0, 2, 2 },
@@ -149,7 +149,7 @@ constexpr std::array<KindInfo, Op::num_kinds - 1> kind_info = { {
     { Apply_Selector, "apply_selector", DATATYPES, 0, 2, 2 },
     { Apply_Tester, "apply_tester", DATATYPES, 0, 2, 2 },
     // a nullary constructor is applied to nothing but itself
-    { Apply_Constructor, "apply_constructor", DATATYPES, 0, 1, INT_MAX },
+    { Apply_Constructor, "apply_constructor", DATATYPES, 0, 1, unbounded },
 } };
 
 static_assert(
