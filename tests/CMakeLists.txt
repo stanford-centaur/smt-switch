@@ -73,15 +73,16 @@ else()
   set(GTest_FOUND FALSE)
 endif()
 
+include(FetchContent)
+# Give extracted files the time of extraction, so that changing a URL
+# rebuilds what it downloads. CMake before 3.24 has neither the policy nor
+# the DOWNLOAD_EXTRACT_TIMESTAMP option.
+if(POLICY CMP0135)
+  cmake_policy(SET CMP0135 NEW)
+endif()
+
 if(NOT GTest_FOUND)
-  include(FetchContent)
   set(INSTALL_GTEST OFF)
-  # Give extracted files the time of extraction, so that changing the URL
-  # rebuilds GoogleTest. CMake before 3.24 has neither the policy nor the
-  # DOWNLOAD_EXTRACT_TIMESTAMP option.
-  if(POLICY CMP0135)
-    cmake_policy(SET CMP0135 NEW)
-  endif()
   FetchContent_Declare(
     googletest
     URL "https://github.com/google/googletest/archive/refs/tags/v1.18.0.tar.gz"
@@ -96,7 +97,6 @@ endif()
 
 # Names enumerators in test case names, for enums without a printer that
 # gives valid GoogleTest names
-include(FetchContent)
 FetchContent_Declare(
   magic_enum
   URL "https://github.com/Neargye/magic_enum/archive/refs/tags/v0.9.7.tar.gz"
