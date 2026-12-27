@@ -9,7 +9,6 @@
 #include <gtest/gtest.h>
 
 #include <cstddef>
-#include <map>
 #include <memory>
 #include <string>
 #include <unordered_map>
@@ -302,26 +301,6 @@ TEST_P(WalkerTest, KeepsOwnSolverPointer)
   EXPECT_EQ(yp1, iw->visit(xp1));
 }
 
-/* helper function to test equivalency of passed_map that TreeWalker builds up
- * against expected_map that should have been built up. gets used for all tests
- * using TreeWalker */
-void mapEqual(std::map<Term, std::pair<Term, std::vector<int>>> & expected_map,
-              TreeWalker::UnorderedTermPairMap const & passed_map)
-{
-  // test equivalence of expected_map and cache populated during the traversal
-  for (auto const & x : passed_map)
-  {
-    // testing equivalence of topmost node (first element in pair)
-    EXPECT_EQ(x.second.first, expected_map[x.first].first);
-    ASSERT_EQ(x.second.second.size(), expected_map[x.first].second.size());
-    // testing path equivalence
-    for (std::size_t i = 0; i < x.second.second.size(); i++)
-    {
-      EXPECT_EQ(x.second.second[i], expected_map[x.first].second[i]);
-    }
-  }
-}
-
 TEST_P(WalkerTest, SimpleTree)
 {
   // traversal of simple formula using TreeWalker, test that cache gets built up
@@ -347,7 +326,7 @@ TEST_P(WalkerTest, SimpleTree)
     // x+1: <x+1, []>
     // x: <x+1, [0]>
     // 1: <x+1, [1]>
-    std::map<Term, std::pair<Term, std::vector<int>>> expected_map;
+    TreeWalker::UnorderedTermPairMap expected_map;
     std::pair<Term, std::vector<int>> n0;
     n0.first = xp1;
     std::vector<int> n0path;
@@ -365,7 +344,7 @@ TEST_P(WalkerTest, SimpleTree)
     expected_map[s->make_term(1, bvsort)] = n2;
 
     // test equivalence of expected_map and cache populated during the traversal
-    mapEqual(expected_map, *passed_map);
+    EXPECT_EQ(*passed_map, expected_map);
   }
 }
 
@@ -391,7 +370,7 @@ TEST_P(WalkerTest, PathDecomp)
      * x: <y=x+1+y, [1,0,0]>
      * 1: <y=x+1+y, [1,0,1]>
      */
-    std::map<Term, std::pair<Term, std::vector<int>>> expected_map;
+    TreeWalker::UnorderedTermPairMap expected_map;
     // y=x+1+y -> <y=x+1+y, []>
     std::pair<Term, std::vector<int>> n0;
     n0.first = yexp1py;
@@ -438,7 +417,7 @@ TEST_P(WalkerTest, PathDecomp)
 
     // check that the cache populated by TreeWalker is equivalent to the
     // expected map
-    mapEqual(expected_map, *passed_map);
+    EXPECT_EQ(*passed_map, expected_map);
   }
 }
 
@@ -471,7 +450,7 @@ TEST_P(WalkerTest, PathsRepeated)
      * 2: <(x+x)={(y+y)+[(x+2)-(x+x)]}, [1,1,0,1]>
      * (x+2)-(x+x): <(x+x)={(y+y)+[(x+2)-(x+x)]}, [1,1]>
      */
-    std::map<Term, std::pair<Term, std::vector<int>>> expected_map;
+    TreeWalker::UnorderedTermPairMap expected_map;
     // (x+x)={(y+y)+[(x+2)-(x+x)]} -> <(x+x)={(y+y)+[(x+2)-(x+x)]}, []>
     std::pair<Term, std::vector<int>> n0;
     n0.first = fullform;
@@ -534,7 +513,7 @@ TEST_P(WalkerTest, PathsRepeated)
     p1 = iw.visit(fullform);
 
     // check the cache populated by TreeWalker is equivalent to the expected map
-    mapEqual(expected_map, *passed_map);
+    EXPECT_EQ(*passed_map, expected_map);
   }
 }
 
@@ -555,7 +534,7 @@ TEST_P(WalkerTest, PathsSymbol)
     /* expected_map:
      * x: <x, []>
      */
-    std::map<Term, std::pair<Term, std::vector<int>>> expected_map;
+    TreeWalker::UnorderedTermPairMap expected_map;
     std::pair<Term, std::vector<int>> n0;
     n0.first = x;
     std::vector<int> n0path;
@@ -563,7 +542,7 @@ TEST_P(WalkerTest, PathsSymbol)
     expected_map[x] = n0;
 
     // check the cache populated by TreeWalker is equivalent to the expected map
-    mapEqual(expected_map, *passed_map);
+    EXPECT_EQ(*passed_map, expected_map);
   }
 }
 
@@ -585,7 +564,7 @@ TEST_P(WalkerTest, PathsValue)
     /* expected_map:
      * 2: <2, []>
      */
-    std::map<Term, std::pair<Term, std::vector<int>>> expected_map;
+    TreeWalker::UnorderedTermPairMap expected_map;
     std::pair<Term, std::vector<int>> n0;
     n0.first = bv2;
     std::vector<int> n0path;
@@ -593,7 +572,7 @@ TEST_P(WalkerTest, PathsValue)
     expected_map[bv2] = n0;
 
     // check the cache populated by TreeWalker is equivalent to the expected map
-    mapEqual(expected_map, *passed_map);
+    EXPECT_EQ(*passed_map, expected_map);
   }
 }
 
@@ -626,7 +605,7 @@ TEST_P(WalkerTest, PathsIte)
      * 3: <(ite (x=2) x 3) = y, [0,2]>
      * y: <(ite (x=2) x 3) = y, [1]>
      */
-    std::map<Term, std::pair<Term, std::vector<int>>> expected_map;
+    TreeWalker::UnorderedTermPairMap expected_map;
     // (ite (x=2) x 3)=y-> <(ite (x=2) x 3) = y, []>
     std::pair<Term, std::vector<int>> n0;
     n0.first = fullform;
@@ -671,7 +650,7 @@ TEST_P(WalkerTest, PathsIte)
     expected_map[y] = n6;
 
     // check the cache populated by TreeWalker is equivalent to the expected map
-    mapEqual(expected_map, *passed_map);
+    EXPECT_EQ(*passed_map, expected_map);
   }
 }
 
@@ -704,7 +683,7 @@ TEST_P(WalkerTest, PathsUf)
      * g: <f(x)=g(x), [1,0]>
      * x: <f(x)=g(x), [0,1]>
      */
-    std::map<Term, std::pair<Term, std::vector<int>>> expected_map;
+    TreeWalker::UnorderedTermPairMap expected_map;
     std::pair<Term, std::vector<int>> n0;
     // f(x)=g(x)-> <f(x)=g(x), []>
     n0.first = fullform;
@@ -743,7 +722,7 @@ TEST_P(WalkerTest, PathsUf)
     expected_map[x] = n5;
 
     // check the cache populated by TreeWalker is equivalent to the expected map
-    mapEqual(expected_map, *passed_map);
+    EXPECT_EQ(*passed_map, expected_map);
   }
 }
 
@@ -781,7 +760,7 @@ TEST_P(WalkerTest, PathsBinaryUf)
      * g: <f(y,z) = g(x), [1,0]>
      * x: <f(y,z) = g(x), [1,1]>
      */
-    std::map<Term, std::pair<Term, std::vector<int>>> expected_map;
+    TreeWalker::UnorderedTermPairMap expected_map;
     // f(y,z) = g(x) -> <f(y,z) = g(x), []>
     std::pair<Term, std::vector<int>> n0;
     n0.first = fullform;
@@ -832,7 +811,7 @@ TEST_P(WalkerTest, PathsBinaryUf)
     expected_map[x] = n7;
 
     // check the cache populated by TreeWalker is equivalent to the expected map
-    mapEqual(expected_map, *passed_map);
+    EXPECT_EQ(*passed_map, expected_map);
   }
 }
 
