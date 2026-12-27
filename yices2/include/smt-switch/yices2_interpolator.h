@@ -8,11 +8,13 @@
 #ifndef SMT_SWITCH_YICES2_INTERPOLATOR_H
 #define SMT_SWITCH_YICES2_INTERPOLATOR_H
 
+#include <chrono>
 #include <string>
 #include <utility>
 #include <vector>
 
 #include "smt-switch/interpolator.h"
+#include "smt-switch/option_utils.h"
 #include "smt-switch/smt_defs.h"
 #include "smt-switch/yices2_term_builder.h"
 
@@ -67,7 +69,9 @@ class Yices2Interpolator : public AbsSmtInterpolator, public Yices2TermBuilder
 
   std::string logic = "";  ///< empty until set_logic
   std::vector<std::pair<std::string, std::string>>
-      options = {};  ///< in the order they were set
+      options = {};  ///< in the order they were set, except time-limit
+  backend::options::TimeLimit time_limit = {};  ///< per query, zero for none
+  mutable std::chrono::steady_clock::time_point deadline = {};
 };
 
 using Yices2InterpolatingSolver [[deprecated("use Yices2Interpolator")]] =
