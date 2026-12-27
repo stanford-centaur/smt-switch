@@ -54,7 +54,7 @@ jobs:
       # Pin to an exact version: as of v3 this action no longer publishes
       # moving `v3`/`v3.0` tags.
       - name: Run the pre-commit hooks
-        uses: j178/prek-action@v3.1.2
+        uses: j178/prek-action@v3.1.3
   # Outputs the list of solvers that we can test here and marks the ones that
   # have builds missing from the cache.
   plan:
