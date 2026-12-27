@@ -125,6 +125,9 @@ class Yices2Solver : public AbsSmtSolver, public Yices2TermBuilder
    *  was terminated due to the time limit.
    */
   bool timelimit_end();
+
+  // to time the checks of a whole query against one limit
+  friend class Yices2Interpolator;
 };
 }  // namespace smt
 

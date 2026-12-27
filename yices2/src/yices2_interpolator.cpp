@@ -14,6 +14,9 @@
 #include <gmp.h>  // IWYU pragma: keep (required by yices.h)
 #include <yices.h>
 
+#include <algorithm>
+#include <chrono>
+#include <compare>
 #include <cstddef>
 #include <cstdint>
 #include <format>
@@ -34,6 +37,9 @@
 #include "smt-switch/yices2_term.h"
 
 namespace smt {
+
+using namespace std::chrono_literals;
+using backend::options::TimeLimit;
 
 namespace {
 
@@ -101,6 +107,12 @@ void Yices2Interpolator::do_set_opt(const std::string & option,
     throw IncorrectUsageException(
         "The Yices2 interpolator does not allow the option " + option);
   }
+  if (option == "time-limit")
+  {
+    // shared out among a query's checks rather than given whole to each
+    time_limit = backend::options::to_time_limit(value);
+    return;
+  }
   // refused here what a Yices2 solver would refuse, rather than in a query
   Yices2Solver::check_option(option, value);
   options.emplace_back(option, value);
@@ -116,6 +128,7 @@ void Yices2Interpolator::initialize()
 {
   logic.clear();
   options.clear();
+  time_limit = {};
 }
 
 SmtSolver Yices2Interpolator::new_solver() const
@@ -200,14 +213,23 @@ Result Yices2Interpolator::refute_model(const Term & A,
     solver_b = new_solver();
     solver_a->assert_formula(A);
     solver_b->assert_formula(B);
+    const auto now = std::chrono::steady_clock::now();
+    const auto never = std::chrono::steady_clock::time_point::max();
+    deadline = time_limit < never - now ? now + time_limit : never;
   }
   // for the Yices calls that have no AbsSmtSolver method
-  context_t * ctx_a =
-      std::static_pointer_cast<Yices2Solver>(solver_a)->get_context().get();
-  context_t * ctx_b =
-      std::static_pointer_cast<Yices2Solver>(solver_b)->get_context().get();
+  const auto yices_a = std::static_pointer_cast<Yices2Solver>(solver_a);
+  const auto yices_b = std::static_pointer_cast<Yices2Solver>(solver_b);
+  context_t * ctx_a = yices_a->get_context().get();
+  context_t * ctx_b = yices_b->get_context().get();
 
   // B's answer if it has no model
+  if (time_limit != 0s)
+  {
+    // at least 1ns, as zero would mean no limit
+    yices_b->time_limit =
+        std::max<TimeLimit>(deadline - std::chrono::steady_clock::now(), 1ns);
+  }
   Result r = solver_b->check_sat();
   if (!r.is_sat())
   {
@@ -234,14 +256,19 @@ Result Yices2Interpolator::refute_model(const Term & A,
         value == NULL_TERM ? Term() : std::make_shared<Yices2Term>(value));
   }
 
-  // and otherwise A's, with the shared symbols fixed to their values in it
+  // and otherwise A's, with the shared symbols fixed to their values in it.
+  // Narrowed before the timer is claimed, which a throw would leave claimed.
+  const std::uint32_t num_shared = backend::narrow<std::uint32_t>(
+      shared.size(), "a number of shared symbols");
+  if (time_limit != 0s)
+  {
+    yices_a->time_limit =
+        std::max<TimeLimit>(deadline - std::chrono::steady_clock::now(), 1ns);
+  }
+  yices_a->timelimit_start();
   smt_status_t status_a = yices_check_context_with_model(
-      ctx_a,
-      nullptr,
-      model_b.get(),
-      backend::narrow<std::uint32_t>(shared.size(),
-                                     "a number of shared symbols"),
-      shared.data());
+      ctx_a, nullptr, model_b.get(), num_shared, shared.data());
+  const bool timed_out = yices_a->timelimit_end();
   if (status_a == YICES_STATUS_ERROR)
   {
     Yices2InstanceRef::throw_error();
@@ -262,6 +289,10 @@ Result Yices2Interpolator::refute_model(const Term & A,
     model_interpolant = std::make_shared<Yices2Term>(refutation);
     solver_b->assert_formula(model_interpolant);
     r = Result::unsat();
+  }
+  else if (timed_out)
+  {
+    r = Result::unknown("Time limit reached.");
   }
   else
   {
