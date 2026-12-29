@@ -10,6 +10,9 @@
  */
 #include <gtest/gtest.h>
 
+#include <memory>
+#include <string>
+
 #include "smt-switch/exceptions.h"
 #include "smt-switch/msat_factory.h"
 #include "smt-switch/ops.h"

@@ -68,16 +68,15 @@ msat_term ext_msat_make_intdiv(msat_env e, msat_term t1, msat_term t2)
   // one, so that the remainder is never negative. MathSAT only has floor, and
   // ceil(u) = -floor(-u), whereas floor(u) + 1 is one too large for an
   // integer u.
-  msat_term res;
-  msat_term div = msat_make_divide(e, t1, t2);
+  msat_term res = msat_make_divide(e, t1, t2);
   // fails unless both arguments are numeric, so the calls below cannot
-  if (MSAT_ERROR_TERM(div))
+  if (MSAT_ERROR_TERM(res))
   {
-    return div;
+    return res;
   }
-  msat_term div_floor = msat_make_floor(e, div);
+  msat_term div_floor = msat_make_floor(e, res);
   msat_term div_ceil =
-      ext_msat_make_negate(e, msat_make_floor(e, ext_msat_make_negate(e, div)));
+      ext_msat_make_negate(e, msat_make_floor(e, ext_msat_make_negate(e, res)));
 
   if (msat_term_is_number(e, t2))
   {
@@ -148,13 +147,13 @@ msat_term ext_msat_make_ite(const MsatEnv & env,
 
 msat_term ext_msat_make_mod(msat_env e, msat_term t0, msat_term t1)
 {
-  msat_term t0_div_t1 = ext_msat_make_intdiv(e, t0, t1);
-  if (MSAT_ERROR_TERM(t0_div_t1))
+  msat_term res = ext_msat_make_intdiv(e, t0, t1);
+  if (!MSAT_ERROR_TERM(res))
   {
-    return t0_div_t1;
+    res = msat_make_plus(
+        e, t0, ext_msat_make_negate(e, msat_make_times(e, t1, res)));
   }
-  return msat_make_plus(
-      e, t0, ext_msat_make_negate(e, msat_make_times(e, t1, t0_div_t1)));
+  return res;
 }
 
 msat_term ext_msat_make_pow(msat_env e, msat_term t0, msat_term t1)
