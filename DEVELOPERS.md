@@ -13,9 +13,9 @@ wheels and upload them to PyPi.
 ## Updating Dependency Pins
 
 Each dependency the build can provision is pinned in
-`cmake/provision/<name>/pin.cmake`, by a tag and the SHA-256 of the archive that
-tag serves. MathSAT is not provisioned, as its licence does not let us download
-it on anyone's behalf, so its version and checksums live in
+`cmake/provision/<name>/pin.cmake`, by a tag or a commit and the SHA-256 of the
+archive it serves. MathSAT is not provisioned, as its licence does not let us
+download it on anyone's behalf, so its version and checksums live in
 [ci-scripts/download-mathsat.sh](./ci-scripts/download-mathsat.sh) instead.
 
 To see the edits that would bring every pin up to its latest release:
@@ -41,10 +41,20 @@ because a push authenticated with the workflow's own `GITHUB_TOKEN` raises no
 events, which would leave the pull request with no checks.
 
 The script uses the latest *release* instead of the latest tag, because several
-of these projects carry tags that are not releases. It leaves a pin naming a
-`COMMIT` rather than a `TAG` alone, on the grounds that a commit was chosen by
-hand for a reason. And it refuses a candidate that is not shaped like the pin it
-would replace, or that is older.
+of these projects carry tags that are not releases. It refuses a candidate that
+is not shaped like the tag it would replace, or that is older.
+
+To pin a commit that no release contains yet, replace the `TAG` line in the
+dependency's `pin.cmake` with `COMMIT` and the full hash, then record the new
+checksum:
+
+```sh
+cmake -P cmake/provision/update-checksums.cmake bitwuzla
+```
+
+The script moves such a pin back to a `TAG` once the latest release descends
+from the commit. Until then it leaves the pin alone, so an update never drops
+what the commit was chosen for.
 
 Bumping any pin invalidates that dependency's build cache, since
 [compute-dep-cache-entry.sh](./ci-scripts/compute-dep-cache-entry.sh) keys each

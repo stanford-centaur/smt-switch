@@ -10,8 +10,11 @@ export APT_PACKAGES="gperf libfl-dev libgmp-dev libmpfr-dev"
 export BREW_PACKAGES="autoconf bison"
 
 # Where the install-extra-libraries scripts keep what they build, which CI
-# caches.
-export EXTRA_LIBRARIES_DIR=${RUNNER_TEMP:?}/extra-libraries
+# caches. Only those scripts need it, and they run only on GitHub's runners, so
+# it is left unset elsewhere, where RUNNER_TEMP is not set either.
+if [[ -n ${RUNNER_TEMP-} ]]; then
+  export EXTRA_LIBRARIES_DIR=$RUNNER_TEMP/extra-libraries
+fi
 
 # The LibPoly release the install-extra-libraries scripts build, the one
 # cvc5 requires, and the option they turn on in its packaging to build the
