@@ -4,7 +4,8 @@
 #
 # The pins are cmake/provision/*/pin.cmake, plus the MathSAT version and
 # checksums in ci-scripts/download-mathsat.sh. A pin naming a COMMIT rather than
-# a TAG is left alone. Rewriting a solver's pin also rewrites its newest tested
+# a TAG moves to the latest release once that release contains the commit, and is
+# left alone until then. Rewriting a solver's pin also rewrites its newest tested
 # release in the README's version table.
 set -euo pipefail
 shopt -s inherit_errexit
@@ -89,6 +90,22 @@ latest_release_tag() {
   echo "$tag"
 }
 
+# The status of a pin at a commit, given the latest release's tag: behind only
+# if the release descends from the commit, held if the two have diverged.
+commit_status() {
+  local repo=$1 commit=$2 tag=$3 body status message
+  # The first page lists every changed file with its diff, the others do not.
+  body=$(gh_api "repos/$repo/compare/$commit...$tag?per_page=1&page=2")
+  # GitHub says where the tag stands, which is the reverse of the pin's status.
+  status=$(jq -r '{ahead: "behind", behind: "ahead", identical: "current",
+    diverged: "held"}[.status // ""] // "failed"' <<<"$body")
+  if [[ $status == failed ]]; then
+    message=$(jq -r '.message // "no comparison"' <<<"$body")
+    warn "$repo: comparing $commit with $tag: $message"
+  fi
+  echo "$status"
+}
+
 # The newest release tarball in a GNU project's mirror directory.
 latest_gnu_version() {
   local project=$1 listing
@@ -158,6 +175,8 @@ sed_escape() {
   echo "$escaped"
 }
 
+# Rewrites the one line that starts with a prefix to hold the given value. Only
+# releases are ever written, so a COMMIT becomes a TAG.
 replace_line() {
   local file=$1 prefix=$2 value=$3 count escaped
   if [[ -z $value ]]; then
@@ -168,7 +187,7 @@ replace_line() {
   if ((count != 1)); then
     die "$file: '$prefix' matched $count lines in $file, expected 1"
   fi
-  sed -i -E "s|^($prefix).*|\\1$escaped|" "$file"
+  sed -i -E "s|^$prefix.*|${prefix/COMMIT/TAG}$escaped|" "$file"
 }
 
 # Brings the "Newest tested" cell of a solver's row in the README's version
@@ -257,8 +276,8 @@ latest_mathsat_version() {
   echo "$newest"
 }
 
-# Rewrites a provisioned pin's TAG or VERSION, then has CMake record the
-# checksum of whatever the new URL serves.
+# Rewrites a provisioned pin's TAG or VERSION, or its COMMIT to a TAG, then has
+# CMake record the checksum of whatever the new URL serves.
 apply_provisioned() {
   local pin=$1 file=$2 prefix=$3 value=$4
   replace_line "$file" "$prefix" "$value"
@@ -283,7 +302,8 @@ apply_mathsat() {
 show_edit() {
   local file=$1 prefix=$2 value=$3 old
   old=$(grep -E "^$prefix" "$file")
-  printf '%s\n-%s\n+%s%s\n' "${file#"$root_dir/"}" "$old" "$prefix" "$value"
+  printf '%s\n-%s\n+%s%s\n' "${file#"$root_dir/"}" "$old" \
+    "${prefix/COMMIT/TAG}" "$value"
   echo "  its checksum is recorded afterwards, on --apply"
 }
 
@@ -305,7 +325,7 @@ record() {
     failed) ;; # specific warnings are emitted before calling record
     held)
       if [[ $mode == list ]]; then
-        echo "$pin: held at a commit, not checked"
+        echo "$pin: held at $current, which upstream's $latest lacks"
       fi
       ;;
     current)
@@ -343,8 +363,8 @@ record() {
 
 # Reports one pin, and edits it when it is behind.
 handle_pin() {
-  local pin=$1 file prefix keyword current latest commit tag version
-  local project errmsg repo winner notes changes
+  local pin=$1 file prefix keyword="" current latest commit tag
+  local version project errmsg repo status winner notes changes
 
   if [[ $pin == mathsat ]]; then
     file=$mathsat_script
@@ -353,13 +373,12 @@ handle_pin() {
   else
     file=$(pin_file "$pin")
     commit=$(pin_value "$pin" COMMIT)
-    if [[ -n $commit ]]; then
-      record "$pin" held "$commit" "$commit"
-      return
-    fi
     tag=$(pin_value "$pin" TAG)
     version=$(pin_value "$pin" VERSION)
-    if [[ -n $tag ]]; then
+    if [[ -n $commit ]]; then
+      keyword=COMMIT
+      current=$commit
+    elif [[ -n $tag ]]; then
       keyword=TAG
       current=$tag
     elif [[ -n $version ]]; then
@@ -390,25 +409,36 @@ handle_pin() {
     return
   fi
 
-  errmsg=$(check_candidate "$current" "$latest")
-  if [[ -n $errmsg ]]; then
-    warn "$pin: $errmsg"
-    record "$pin" failed "$current" "$latest"
-    failed=true
-    return
-  fi
+  if [[ $keyword == COMMIT ]]; then
+    status=$(commit_status "$repo" "$current" "$latest")
+    if [[ $status != behind ]]; then
+      if [[ $status == failed ]]; then
+        failed=true
+      fi
+      record "$pin" "$status" "$current" "$latest"
+      return
+    fi
+  else
+    errmsg=$(check_candidate "$current" "$latest")
+    if [[ -n $errmsg ]]; then
+      warn "$pin: $errmsg"
+      record "$pin" failed "$current" "$latest"
+      failed=true
+      return
+    fi
 
-  if [[ $latest == "$current" ]]; then
-    record "$pin" current "$current" "$latest"
-    return
-  fi
+    if [[ $latest == "$current" ]]; then
+      record "$pin" current "$current" "$latest"
+      return
+    fi
 
-  # Upstream can mark an older release as its latest one again.
-  winner=$(newer_of "$current" "$latest")
-  if [[ $winner == "$current" ]]; then
-    warn "$pin: upstream '$latest' is older than pinned '$current'"
-    record "$pin" ahead "$current" "$latest"
-    return
+    # Upstream can mark an older release as its latest one again.
+    winner=$(newer_of "$current" "$latest")
+    if [[ $winner == "$current" ]]; then
+      warn "$pin: upstream '$latest' is older than pinned '$current'"
+      record "$pin" ahead "$current" "$latest"
+      return
+    fi
   fi
 
   notes=$(release_notes_url "$pin" "$latest")
