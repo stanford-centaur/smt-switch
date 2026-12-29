@@ -37,6 +37,25 @@ namespace smt {
 
 namespace {
 
+/** Calls the MathSAT function make with args, unless one is an error term.
+ *  MathSAT answers an ill-sorted call with an error term, but crashes on a
+ *  call that is given one, so an error term among args is returned instead.
+ */
+template <typename... Terms>
+msat_term checked_call(msat_term (*make)(msat_env, Terms...),
+                       msat_env e,
+                       Terms... args)
+{
+  for (msat_term arg : { args... })
+  {
+    if (MSAT_ERROR_TERM(arg))
+    {
+      return arg;
+    }
+  }
+  return make(e, args...);
+}
+
 msat_term ext_msat_make_negate(msat_env e, msat_term t)
 {
   msat_term negone = msat_make_number(e, "-1");
@@ -51,6 +70,11 @@ msat_term ext_msat_make_intdiv(msat_env e, msat_term t1, msat_term t2)
   // integer u.
   msat_term res;
   msat_term div = msat_make_divide(e, t1, t2);
+  // fails unless both arguments are numeric, so the calls below cannot
+  if (MSAT_ERROR_TERM(div))
+  {
+    return div;
+  }
   msat_term div_floor = msat_make_floor(e, div);
   msat_term div_ceil =
       ext_msat_make_negate(e, msat_make_floor(e, ext_msat_make_negate(e, div)));
@@ -125,6 +149,10 @@ msat_term ext_msat_make_ite(const MsatEnv & env,
 msat_term ext_msat_make_mod(msat_env e, msat_term t0, msat_term t1)
 {
   msat_term t0_div_t1 = ext_msat_make_intdiv(e, t0, t1);
+  if (MSAT_ERROR_TERM(t0_div_t1))
+  {
+    return t0_div_t1;
+  }
   return msat_make_plus(
       e, t0, ext_msat_make_negate(e, msat_make_times(e, t1, t0_div_t1)));
 }
@@ -170,9 +198,13 @@ msat_term ext_msat_make_bv_smod(msat_env e, msat_term s, msat_term t)
   //                (bvneg u))))))))
 
   std::size_t width;
-  if (!msat_is_bv_type(e, msat_term_get_type(s), &width))
+  std::size_t t_width;
+  if (!msat_is_bv_type(e, msat_term_get_type(s), &width)
+      || !msat_is_bv_type(e, msat_term_get_type(t), &t_width)
+      || width != t_width)
   {
-    throw IncorrectUsageException("Expecting a bit-vector type in bvsmod");
+    throw IncorrectUsageException(
+        "Expecting two bit-vectors of the same width in bvsmod");
   }
   // the one value of width 0, which has no sign bit to read
   if (width == 0)
@@ -287,13 +319,14 @@ msat_term unary_term(msat_env e, const Op & op, msat_term a)
     case Not: return msat_make_not(e, a);
     case Negate: return ext_msat_make_negate(e, a);
     case Abs:
-      return msat_make_term_ite(e,
-                                msat_make_leq(e, a, msat_make_number(e, "-1")),
-                                ext_msat_make_negate(e, a),
-                                a);
+      return checked_call(msat_make_term_ite,
+                          e,
+                          msat_make_leq(e, a, msat_make_number(e, "-1")),
+                          ext_msat_make_negate(e, a),
+                          a);
     case To_Real: return a;
     case To_Int: return msat_make_floor(e, a);
-    case Is_Int: return msat_make_eq(e, a, msat_make_floor(e, a));
+    case Is_Int: return checked_call(msat_make_eq, e, a, msat_make_floor(e, a));
     case Divisible:
       if (op.indices[0] < 1)
       {
@@ -358,19 +391,23 @@ msat_term binary_term(msat_env e, const Op & op, msat_term a, msat_term b)
     case And: return msat_make_and(e, a, b);
     case Or: return msat_make_or(e, a, b);
     case Xor:
-      return msat_make_and(
-          e, msat_make_or(e, a, b), msat_make_not(e, msat_make_and(e, a, b)));
-    case Implies: return msat_make_or(e, msat_make_not(e, a), b);
+      return checked_call(
+          msat_make_and,
+          e,
+          msat_make_or(e, a, b),
+          checked_call(msat_make_not, e, msat_make_and(e, a, b)));
+    case Implies: return checked_call(msat_make_or, e, msat_make_not(e, a), b);
     case Equal: return msat_make_eq(e, a, b);
-    case Distinct: return msat_make_not(e, msat_make_eq(e, a, b));
+    case Distinct: return checked_call(msat_make_not, e, msat_make_eq(e, a, b));
     case Plus: return msat_make_plus(e, a, b);
-    case Minus: return msat_make_plus(e, a, ext_msat_make_negate(e, b));
+    case Minus:
+      return checked_call(msat_make_plus, e, a, ext_msat_make_negate(e, b));
     case Mult: return msat_make_times(e, a, b);
     case Div: return msat_make_divide(e, a, b);
     case IntDiv: return ext_msat_make_intdiv(e, a, b);
-    case Lt: return msat_make_not(e, msat_make_leq(e, b, a));
+    case Lt: return checked_call(msat_make_not, e, msat_make_leq(e, b, a));
     case Le: return msat_make_leq(e, a, b);
-    case Gt: return msat_make_not(e, msat_make_leq(e, a, b));
+    case Gt: return checked_call(msat_make_not, e, msat_make_leq(e, a, b));
     case Ge: return msat_make_leq(e, b, a);
     case Mod: return ext_msat_make_mod(e, a, b);
     case Pow: return ext_msat_make_pow(e, a, b);
@@ -378,9 +415,12 @@ msat_term binary_term(msat_env e, const Op & op, msat_term a, msat_term b)
     case BVAnd: return msat_make_bv_and(e, a, b);
     case BVOr: return msat_make_bv_or(e, a, b);
     case BVXor: return msat_make_bv_xor(e, a, b);
-    case BVNand: return msat_make_bv_not(e, msat_make_bv_and(e, a, b));
-    case BVNor: return msat_make_bv_not(e, msat_make_bv_or(e, a, b));
-    case BVXnor: return msat_make_bv_not(e, msat_make_bv_xor(e, a, b));
+    case BVNand:
+      return checked_call(msat_make_bv_not, e, msat_make_bv_and(e, a, b));
+    case BVNor:
+      return checked_call(msat_make_bv_not, e, msat_make_bv_or(e, a, b));
+    case BVXnor:
+      return checked_call(msat_make_bv_not, e, msat_make_bv_xor(e, a, b));
     case BVComp: return msat_make_bv_comp(e, a, b);
     case BVAdd: return msat_make_bv_plus(e, a, b);
     case BVSub: return msat_make_bv_minus(e, a, b);
@@ -395,12 +435,16 @@ msat_term binary_term(msat_env e, const Op & op, msat_term a, msat_term b)
     case BVLshr: return msat_make_bv_lshr(e, a, b);
     case BVUlt: return msat_make_bv_ult(e, a, b);
     case BVUle: return msat_make_bv_uleq(e, a, b);
-    case BVUgt: return msat_make_not(e, msat_make_bv_uleq(e, a, b));
-    case BVUge: return msat_make_not(e, msat_make_bv_ult(e, a, b));
+    case BVUgt:
+      return checked_call(msat_make_not, e, msat_make_bv_uleq(e, a, b));
+    case BVUge:
+      return checked_call(msat_make_not, e, msat_make_bv_ult(e, a, b));
     case BVSlt: return msat_make_bv_slt(e, a, b);
     case BVSle: return msat_make_bv_sleq(e, a, b);
-    case BVSgt: return msat_make_not(e, msat_make_bv_sleq(e, a, b));
-    case BVSge: return msat_make_not(e, msat_make_bv_slt(e, a, b));
+    case BVSgt:
+      return checked_call(msat_make_not, e, msat_make_bv_sleq(e, a, b));
+    case BVSge:
+      return checked_call(msat_make_not, e, msat_make_bv_slt(e, a, b));
     case Select: return msat_make_array_read(e, a, b);
     default: backend::throw_unsupported(op, 2);
   }
