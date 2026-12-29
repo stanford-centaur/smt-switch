@@ -99,7 +99,6 @@ Cache Variables
 #]=======================================================================]
 
 option(SMT_SWITCH_AUTO_DEPS "Download and build dependencies that cannot be found" ON)
-option(SMT_SWITCH_ALLOW_GPL "Permit automatic download of GPL-licensed dependencies (Yices2)" OFF)
 foreach(
   _name
   IN
@@ -317,19 +316,6 @@ function(_smt_switch_run_provision_driver target)
   endif()
 endfunction()
 
-# Yices2 is GPLv3. Everything else here is permissively licensed, so this is
-# the one dependency that is not fetched unless it is asked for.
-function(_smt_switch_check_licence target reason)
-  if(target STREQUAL "yices2" AND NOT SMT_SWITCH_ALLOW_GPL)
-    message(
-      FATAL_ERROR
-      "${reason} It is licensed under the GPLv3, so it is only downloaded "
-      "when you say so: pass --allow-gpl to accept that, or point "
-      "--yices2-dir at an installation you built yourself."
-    )
-  endif()
-endfunction()
-
 function(smt_switch_provision_if_missing package target)
   string(TOUPPER "${target}" _upper)
   if(NOT SMT_SWITCH_SYSTEM_${_upper})
@@ -340,7 +326,6 @@ function(smt_switch_provision_if_missing package target)
         "--no-auto-deps turns downloading off. Pass only one of them."
       )
     endif()
-    _smt_switch_check_licence("${target}" "--no-system-${target} asks for Yices2 to be downloaded.")
     # Built before looking rather than after the lookup fails: the root is
     # searched before anywhere else, so once the package is there an
     # installed copy is never reached. Once it is built, this does nothing.
@@ -373,6 +358,5 @@ function(smt_switch_provision_if_missing package target)
     )
   endif()
 
-  _smt_switch_check_licence("${target}" "Yices2 was not found.")
   _smt_switch_run_provision_driver("${target}")
 endfunction()

@@ -24,7 +24,6 @@ Configures the CMAKE build environment.
 --build-dir=STR         custom build directory  (default: build)
 --static                create static libraries (default: off)
 --no-auto-deps          do not build dependencies that cannot be found (default: off)
---allow-gpl             permit downloading GPL dependencies, i.e. yices2 (default: off)
 --strict                treat compiler warnings as errors (default: off)
 --without-tests         build without the smt-switch test suite (default: off)
 --no-system-gtest       do not use system GTest sources; forces download (default: off)
@@ -66,7 +65,6 @@ msat_dir=default
 yices2_dir=default
 static=default
 auto_deps=default
-allow_gpl=default
 strict=default
 build_tests=default
 system_gtest=default
@@ -172,9 +170,6 @@ while [ "$i" -lt "$argc" ]; do
       ;;
     --no-auto-deps)
       auto_deps=no
-      ;;
-    --allow-gpl)
-      allow_gpl=yes
       ;;
     --strict)
       strict=yes
@@ -358,9 +353,6 @@ esac
 
 [ "$auto_deps" != default ] &&
   set -- "$@" "-DSMT_SWITCH_AUTO_DEPS=OFF"
-
-[ "$allow_gpl" != default ] &&
-  set -- "$@" "-DSMT_SWITCH_ALLOW_GPL=ON"
 
 [ "$strict" != default ] &&
   set -- "$@" "-DSMT_SWITCH_STRICT=ON"
