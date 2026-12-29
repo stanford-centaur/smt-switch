@@ -180,7 +180,7 @@ jobs:
           CMAKE_GENERATOR: Ninja
           VIRTUAL_ENV: ${{ github.workspace }}/.venv
           SOLVER: ${{ matrix.solver }}
-        run: ./configure.sh --allow-gpl "--$SOLVER"
+        run: ./configure.sh "--$SOLVER"
       - name: Save the solver build to the cache
         uses: actions/cache/save@v6
         with:

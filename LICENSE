@@ -37,14 +37,15 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 smt-switch can optionally be linked with third-party software which has its own
 copyright and licensing terms.
 
-smt-switch can be linked with the Boolector and cvc5 SMT solvers. Both of these
-libraries are compatible with the BSD license above. Linking against these
-libraries does not affect the license terms of smt-switch.
+smt-switch can be linked with the Boolector and cvc5 SMT solvers, and with the
+Yices2 SMT solver from version 2.8.0 on. All of these libraries are compatible
+with the BSD license above. Linking against these libraries does not affect the
+license terms of smt-switch.
 
 smt-switch can be linked with the MathSAT5 SMT solver. If you choose to link
 against this library, you are responsible for meeting the conditions of the
 MathSAT5 license as described here: https://mathsat.fbk.eu/download.html
 
-smt-switch can be linked with the Yices2 SMT solver which is covered by the
-GPLv3 license. If you choose to link against this library, the combined work
-is covered by the GPLv3 license.
+smt-switch can also be linked with version 2.7.0 of the Yices2 SMT solver, which
+is covered by the GPLv3 license. If you choose to link against that version, the
+combined work is covered by the GPLv3 license.

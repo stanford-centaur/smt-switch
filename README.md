@@ -134,7 +134,7 @@ Enable a solver by passing its `--<solver>` flag to `configure.sh`. By default
 only `libsmt-switch.so` is built, with no solvers at all.
 
 A solver that cannot be found is downloaded and built automatically (with the
-exceptions described below), as a position-independent static library with its
+exception described below), as a position-independent static library with its
 own prefix under `deps/`: the sources are unpacked into
 `deps/<solver>/src/<solver>` and the build is installed into `deps/<solver>`.
 Pass `--no-auto-deps` to turn that off and be told what is missing instead.
@@ -145,7 +145,7 @@ To use the pinned version even when another one is installed, pass
 `--no-system-<solver>` (or `--no-system-bison` for the SMT-LIB reader's parser
 generator): the copy under `deps/` is then used, and downloaded first if it is
 not there yet. This cannot be combined with that solver's `--<solver>-dir` or
-with `--no-auto-deps`, and Yices2 still needs `--allow-gpl`.
+with `--no-auto-deps`.
 
 Each enabled solver produces a `libsmt-switch-<solver>.so`.
 `cmake --install build` installs those and the public headers under the
@@ -165,15 +165,12 @@ built automatically by smt-switch.
 - **Bitwuzla** — Meson, GMP, MPFR
 - **Boolector**
 - **cvc5** — GMP
+- **Yices2** — Autoconf, gperf, GMP
 - **Z3** — CMake >= 3.26, GMP and its C++ bindings
 
-### Licensed under the GPL
-
-- **Yices2** — Autoconf, gperf, GMP
-
-Yices2 is under the GPLv3, so linking against it puts the whole smt-switch build
-under the GPLv3 as well. Automatically downloading it needs to be explicitly
-enabled with `--allow-gpl`.
+Yices2 is permissively licensed from 2.8.0 on, which includes the version built
+automatically. Yices2 2.7.0 is under the GPLv3, so linking against it puts the
+whole smt-switch build under the GPLv3 as well.
 
 ### Custom License
 
