@@ -219,7 +219,7 @@ ones may work too. What is built automatically is pinned in
 
 | Solver    | Oldest | Newest tested |
 | --------- | ------ | ------------- |
-| Bitwuzla  | 0.4.0  | 0.9.1         |
+| Bitwuzla  | 0.4.0  | 0.11.1        |
 | Boolector | 3.2.2  | 3.2.4         |
 | cvc5      | 1.4.0  | 1.5.0         |
 | MathSAT   | 5.6.12 | 5.6.20        |

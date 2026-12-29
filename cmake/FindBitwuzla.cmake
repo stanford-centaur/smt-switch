@@ -61,7 +61,8 @@ Cache Variables
   it states, not resolved through pkg-config.
 ``Bitwuzla_bitwuzla_LIBRARY``, ``Bitwuzla_bitwuzlals_LIBRARY``,
 ``Bitwuzla_bitwuzlabv_LIBRARY``, ``Bitwuzla_bitwuzlabb_LIBRARY``
-  The paths to the four libraries Bitwuzla installs.
+  The paths to the libraries Bitwuzla installs.  Since 0.10.0 there is only
+  the first; the other three are looked for beside it and may be missing.
 
 #]=======================================================================]
 
@@ -73,16 +74,29 @@ find_package(MPFR QUIET)
 
 find_path(Bitwuzla_INCLUDE_DIR NAMES bitwuzla/cpp/bitwuzla.h)
 
-# Bitwuzla splits itself across four archives, and they have to be linked in
-# this order: the later ones resolve what the earlier ones leave undefined.
-set(_bitwuzla_libraries bitwuzla bitwuzlals bitwuzlabv bitwuzlabb)
-set(_bitwuzla_required_vars Bitwuzla_INCLUDE_DIR)
-foreach(_bitwuzla_library IN LISTS _bitwuzla_libraries)
-  find_library(Bitwuzla_${_bitwuzla_library}_LIBRARY NAMES "${_bitwuzla_library}")
-  mark_as_advanced(Bitwuzla_${_bitwuzla_library}_LIBRARY)
-  list(APPEND _bitwuzla_required_vars Bitwuzla_${_bitwuzla_library}_LIBRARY)
-endforeach()
-mark_as_advanced(Bitwuzla_INCLUDE_DIR)
+find_library(Bitwuzla_bitwuzla_LIBRARY NAMES bitwuzla)
+mark_as_advanced(Bitwuzla_INCLUDE_DIR Bitwuzla_bitwuzla_LIBRARY)
+
+# Before 0.10.0 Bitwuzla splits itself across four archives, and they have to
+# be linked in this order: the later ones resolve what the earlier ones leave
+# undefined. The other three are only looked for beside the first, so as not to
+# pick up those of another Bitwuzla.
+set(_bitwuzla_libraries bitwuzla)
+if(Bitwuzla_bitwuzla_LIBRARY)
+  get_filename_component(_bitwuzla_library_dir "${Bitwuzla_bitwuzla_LIBRARY}" DIRECTORY)
+  foreach(_bitwuzla_library IN ITEMS bitwuzlals bitwuzlabv bitwuzlabb)
+    find_library(
+      Bitwuzla_${_bitwuzla_library}_LIBRARY
+      NAMES "${_bitwuzla_library}"
+      PATHS "${_bitwuzla_library_dir}"
+      NO_DEFAULT_PATH
+    )
+    mark_as_advanced(Bitwuzla_${_bitwuzla_library}_LIBRARY)
+    if(Bitwuzla_${_bitwuzla_library}_LIBRARY)
+      list(APPEND _bitwuzla_libraries "${_bitwuzla_library}")
+    endif()
+  endforeach()
+endif()
 
 # The only place Bitwuzla records its version is the pkg-config file, which is
 # read here rather than queried through pkg-config: the Requires: line above
@@ -179,16 +193,15 @@ endforeach()
 include(FindPackageHandleStandardArgs)
 find_package_handle_standard_args(
   Bitwuzla
-  REQUIRED_VARS ${_bitwuzla_required_vars} MPFR_FOUND
+  REQUIRED_VARS Bitwuzla_INCLUDE_DIR Bitwuzla_bitwuzla_LIBRARY MPFR_FOUND
   VERSION_VAR Bitwuzla_VERSION
 )
 
 if(Bitwuzla_FOUND)
   set(Bitwuzla_INCLUDE_DIRS "${Bitwuzla_INCLUDE_DIR}" ${MPFR_INCLUDE_DIRS})
-  get_filename_component(_bitwuzla_library_dir "${Bitwuzla_bitwuzla_LIBRARY}" DIRECTORY)
   set(Bitwuzla_LIBRARY_DIRS "${_bitwuzla_library_dir}" ${MPFR_LIBRARY_DIRS})
-  # MPFR brings GMP with it, and the SAT backends come last because the four
-  # libraries above call into them. This is the order bitwuzla.pc listed.
+  # MPFR brings GMP with it, and the SAT backends come last because Bitwuzla's
+  # own libraries call into them. This is the order bitwuzla.pc listed.
   set(Bitwuzla_LINK_LIBRARIES ${_bitwuzla_libraries} ${MPFR_LINK_LIBRARIES})
 
   list(APPEND Bitwuzla_LIBRARY_DIRS ${_bitwuzla_extra_library_dirs})
@@ -207,8 +220,6 @@ if(Bitwuzla_FOUND)
         INTERFACE_LINK_LIBRARIES "${Bitwuzla_LINK_LIBRARIES}"
     )
   endif()
-
-  unset(_bitwuzla_library_dir)
 endif()
 
 unset(_bitwuzla_dep)
@@ -217,8 +228,8 @@ unset(_bitwuzla_extra_library_dirs)
 unset(_bitwuzla_libs)
 unset(_bitwuzla_libraries)
 unset(_bitwuzla_library)
+unset(_bitwuzla_library_dir)
 unset(_bitwuzla_line)
-unset(_bitwuzla_required_vars)
 unset(_bitwuzla_requires)
 unset(_bitwuzla_stated_deps)
 unset(_bitwuzla_token)
