@@ -689,9 +689,20 @@ Term MsatTermBuilder::make_term(const Term & val, const Sort & sort) const
   }
   std::shared_ptr<MsatSort> msort = get_msat_sort(sort);
   std::shared_ptr<MsatTerm> mval = get_msat_term(val);
-  return std::make_shared<MsatTerm>(
-      env,
-      msat_make_array_const(env->get(), msort->get_msat_type(), mval->term));
+  // a function has no msat_term, and MathSAT crashes when given none
+  if (mval->is_uf)
+  {
+    throw IncorrectUsageException(std::format(
+        "Can't make a constant array from {}, which is a function", val));
+  }
+  msat_term res =
+      msat_make_array_const(env->get(), msort->get_msat_type(), mval->term);
+  if (MSAT_ERROR_TERM(res))
+  {
+    throw IncorrectUsageException(std::format(
+        "Can't make a constant array of sort {} from {}", sort, val));
+  }
+  return std::make_shared<MsatTerm>(env, res);
 }
 
 Term MsatTermBuilder::make_symbol(const std::string & name,
@@ -805,7 +816,14 @@ Term MsatTermBuilder::make_term(Op op, const TermVec & terms) const
   mterms.reserve(size);
   for (const auto & t : terms)
   {
-    mterms.push_back(get_msat_term(t)->term);
+    std::shared_ptr<MsatTerm> mterm = get_msat_term(t);
+    // a function has no msat_term, and MathSAT crashes when given none
+    if (mterm->is_uf && (op.kind() != Op::Apply || !mterms.empty()))
+    {
+      throw IncorrectUsageException(
+          std::format("Can't apply {} to {}, which is a function", op, t));
+    }
+    mterms.push_back(mterm->term);
   }
 
   msat_term res;
@@ -822,6 +840,13 @@ Term MsatTermBuilder::make_term(Op op, const TermVec & terms) const
           std::format("Expecting an uninterpreted function to be used with "
                       "Apply but got {}",
                       terms[0]));
+    }
+    // MathSAT reads as many arguments as the function takes, however many it
+    // is given
+    if (size - 1 != msat_decl_get_arity(mterm->decl))
+    {
+      throw IncorrectUsageException(
+          std::format("Can't apply {} to {} arguments", terms[0], size - 1));
     }
     // the first term is the function, applied to the rest
     std::vector<msat_term> margs(mterms.begin() + 1, mterms.end());

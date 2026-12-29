@@ -90,6 +90,40 @@ TEST_F(MsatIllSorted, BitVectorOperators)
   }
 }
 
+TEST_F(MsatIllSorted, FunctionAsArgument)
+{
+  Sort boolsort = b->get_sort();
+  Term f = s->make_symbol(
+      "f", s->make_sort(SortKind::FUNCTION, SortVec{ boolsort, boolsort }));
+  EXPECT_THROW(s->make_term(Op::Not, f), IncorrectUsageException);
+  EXPECT_THROW(s->make_term(Op::Apply, f, f), IncorrectUsageException);
+  EXPECT_THROW(s->make_term(Op::Ite, b, f, f), IncorrectUsageException);
+  expect_refused(Op::And, b, f);
+  expect_refused(Op::Equal, b, f);
+}
+
+TEST_F(MsatIllSorted, FunctionAppliedToWrongNumberOfArguments)
+{
+  Sort bv4 = v4->get_sort();
+  Term f = s->make_symbol(
+      "f", s->make_sort(SortKind::FUNCTION, SortVec{ bv4, bv4, bv4 }));
+  EXPECT_THROW(s->make_term(Op::Apply, f, v4), IncorrectUsageException);
+  EXPECT_NO_THROW(s->make_term(Op::Apply, f, v4, v4));
+  EXPECT_THROW(s->make_term(Op::Apply, TermVec{ f, v4, v4, v4 }),
+               IncorrectUsageException);
+}
+
+TEST_F(MsatIllSorted, ConstantArrayOfWrongElement)
+{
+  Sort bv4 = v4->get_sort();
+  Sort arrsort = s->make_sort(SortKind::ARRAY, bv4, bv4);
+  Term f = s->make_symbol(
+      "f", s->make_sort(SortKind::FUNCTION, SortVec{ bv4, bv4 }));
+  EXPECT_THROW(s->make_term(v8, arrsort), IncorrectUsageException);
+  EXPECT_THROW(s->make_term(b, arrsort), IncorrectUsageException);
+  EXPECT_THROW(s->make_term(f, arrsort), IncorrectUsageException);
+}
+
 }  // namespace
 
 }  // namespace smt::tests
